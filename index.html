@@ -296,17 +296,18 @@ const GKEYS=Object.keys(GLOSS).sort((a,b)=>b.length-a.length);
 const core=t=>String(t).replace(/（[^）]*）/g,'').trim();
 let ANSMAP=null;
 function ansMap(){ if(ANSMAP) return ANSMAP; ANSMAP={}; for(const k in DECKS){ DECKS[k].forEach(c=>{ const a=core(c.a); if(a.length>=2&&!ANSMAP[a]) ANSMAP[a]=c.q.replace(/[？?]$/,''); }); } return ANSMAP; }
-function linksFor(opt){
-  const out=[]; const used=[];
-  const co=core(opt);
-  if(!GLOSS[co]){ const m=ansMap()[co]; if(m) out.push('「'+m+'？」の答え'); }
+function factsFor(opt){
+  const out=[]; const co=core(opt);
+  if(!GLOSS[co]){ let m=ansMap()[co]; if(m&&!/何|どれ|どこ|いつ|誰|だれ|◯|○/.test(m.replace(/(を何という|は何|とは|は)$/,''))){ m=m.replace(/(を何という|は何|とは|は)$/,''); out.push([co,m]); } }
   let rest=opt;
-  for(const k of GKEYS){ if(out.length>=3) break; if(rest.includes(k)){ out.push((k===core(opt)?'':'【'+k+'】')+GLOSS[k]); rest=rest.split(k).join('\u0000'); } }
-  return [...new Set(out)];
+  for(const k of GKEYS){ if(rest.includes(k)){ out.push([k,GLOSS[k]]); rest=rest.split(k).join('\u0000'); } }
+  return out;
 }
 function linkBox(opts,corr,picked){
-  const rows=opts.map((o,k)=>{ if(k===corr) return ''; const ls=linksFor(o); if(!ls.length) return `<li><b>${rb(esc(o))}</b><span class="lx">― ひっかけ用の組み合わせ（正しいのは上の正解）</span></li>`; return `<li class="${k===picked?'pk':''}"><b>${rb(esc(o))}</b>${k===picked?'<span class="yp">あなたの解答</span>':''}${ls.map(x=>`<span class="lx">→ ${rb(esc(x))}</span>`).join('')}</li>`; }).join('');
-  return `<div class="links"><h4>🔗 ほかの選択肢の正しいつながり</h4><ul>${rows}</ul></div>`;
+  const seen=new Set(), rows=[];
+  [opts[corr]].concat(opts.filter((o,k)=>k!==corr)).forEach(o=>factsFor(o).forEach(([t,f])=>{ if(seen.has(t)) return; seen.add(t); rows.push(`<li><b>${rb(esc(t))}</b><span class="lx">${rb(esc(f))}</span></li>`); }));
+  if(!rows.length) return '';
+  return `<div class="links"><h4>🔗 正しいつながり（まぎらわしい語）</h4><ul>${rows.join('')}</ul></div>`;
 }
 function choices(i){
   const cs=C(), c=cs[i], ans=c.a;
