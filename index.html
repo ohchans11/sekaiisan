@@ -133,6 +133,31 @@ html{background:#000}
 .gpick p{color:var(--sub);margin:0 0 10px}
 .gpick button{width:min(320px,90%);padding:20px;border:0;border-radius:16px;background:var(--ai);color:#fff;font:inherit;font-size:24px;font-weight:700;cursor:pointer}
 .gpick button small{display:block;font-size:13px;font-weight:400;opacity:.85;margin-top:4px}
+.opt4.pick{border-color:var(--ai);background:var(--bluebg)}
+.mk-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:14px;color:var(--sub)}
+.mk-top b{color:var(--ai)}
+.mk-dots{display:flex;gap:4px;margin-bottom:12px}.mk-dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}.mk-dots i.on{background:var(--ai)}
+.mk-res{text-align:left}
+.mk-res h2{font-family:"Zen Old Mincho",serif;font-size:22px;margin:0 0 4px;text-align:center}
+.mk-score{text-align:center;font-size:44px;font-weight:700;color:var(--ai);line-height:1.1}
+.mk-score small{font-size:18px;color:var(--sub)}
+.mk-pass{text-align:center;margin:4px 0 14px;font-weight:700}
+.mk-pass.ok{color:var(--ok)}.mk-pass.ng{color:var(--ng)}
+.mk-cat{display:grid;grid-template-columns:6.5em 1fr 3.6em;gap:6px 8px;align-items:center;font-size:14.5px;margin:0 0 14px}
+.mk-cat .bar2{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.mk-cat .bar2 i{display:block;height:100%;background:var(--ok)}
+.mk-cat .bar2 i.lo{background:var(--ng)}
+.mk-weak{background:var(--goldbg);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;line-height:1.7}
+.mk-weak h3{margin:0 0 4px;font-size:16px;color:var(--gold)}
+.mk-weak ul{margin:4px 0 0;padding-left:1.2em}
+.mk-list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}
+.mk-list li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.6}
+.mk-list li.ng{border-color:var(--ng)}
+.mk-list .mq{font-weight:700}.mk-list .mc{font-size:12px;color:var(--sub)}
+.mk-list .my{color:var(--ng)}.mk-list .mr{color:var(--ok);font-weight:700}
+.mk-list details{margin-top:4px}.mk-list summary{color:var(--ai);cursor:pointer;font-size:13.5px}
+.mk-list .links{margin-top:6px;padding-top:6px}
+.mk-hist{text-align:center;font-size:13px;color:var(--sub);margin:-8px 0 14px}
+.wk-tag{display:inline-block;background:var(--gold);color:#fff;border-radius:6px;font-size:12px;padding:1px 7px;margin-right:6px;font-weight:700}
 .links{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
 .links h4{margin:0 0 8px;font-size:15px;color:var(--ai)}
 .links ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -158,6 +183,7 @@ html{background:#000}
     <button id="m3" aria-pressed="true">▶ 3分</button>
     <button id="mDue" aria-pressed="false">今日の復習</button>
     <button id="mAll" aria-pressed="false">全問</button>
+    <button id="mMock" aria-pressed="false">📝 模試</button>
   </div>
   <div class="fmt" role="group" aria-label="答え方">
     <button id="fMc" aria-pressed="true">4択で解く</button>
@@ -249,7 +275,7 @@ function updateScore(){const N=C().length,k=C().filter((c,i)=>srs[i]&&srs[i].b>0
 const STORY2={1:'① 世界遺産の誕生',2:'② 決める人たち',3:'③ 登録までの道',4:'④ 考え方と危機',5:'⑤ 縄文から古墳へ',6:'⑥ 飛鳥から奈良へ',7:'⑦ 平安時代',8:'⑧ 信仰の山と道',9:'⑨ 武士と王国',10:'⑩ 江戸のくらし',11:'⑪ 近代化と戦争',12:'⑫ 日本の自然'};
 function fillStory2(d){const r=d==='k2b'?[1,2,3,4]:[5,6,7,8,9,10,11,12];$('storySel2').innerHTML='<option value="0">すべての物語</option>'+r.map(k=>`<option value="${k}">${STORY2[k]}</option>`).join('');}
 function migrateK2(d){try{if(ls.get('sekai3-srs-'+d))return;const old=JSON.parse(ls.get('sekai3-srs-k2s')||'null');if(!old)return;const n={};DECKS[d].forEach((c,i)=>{if(old[c.oi])n[i]=old[c.oi];});ls.set('sekai3-srs-'+d,JSON.stringify(n));}catch(e){}}
-function setDeck(d){deck=d;try{ls.set('sekai3-last-'+gradeOf(d),d)}catch(e){}if(d==='k2b'||d==='k2j'){migrateK2(d);fillStory2(d);}load();$('storyWrap').hidden=d!=='kaigai';$('storyWrap2').hidden=!(d==='k2b'||d==='k2j');document.querySelectorAll('.decks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.deck===d));$('sub').textContent=NAMES[d];save();
+function setDeck(d){deck=d;$('mMock').setAttribute('aria-pressed',false);try{ls.set('sekai3-last-'+gradeOf(d),d)}catch(e){}if(d==='k2b'||d==='k2j'){migrateK2(d);fillStory2(d);}load();$('storyWrap').hidden=d!=='kaigai';$('storyWrap2').hidden=!(d==='k2b'||d==='k2j');document.querySelectorAll('.decks button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.deck===d));$('sub').textContent=NAMES[d];save();
   const ss=loadSess();
   if(ss&&Array.isArray(ss.queue)&&ss.queue.length){
     if(ss.s1)$('storySel').value=ss.s1; if(ss.s2)$('storySel2').value=ss.s2;
@@ -259,7 +285,7 @@ function setDeck(d){deck=d;try{ls.set('sekai3-last-'+gradeOf(d),d)}catch(e){}if(
   }
   start('m3')}
 function start(m){
-  mode=m; $('m3').setAttribute('aria-pressed',m==='m3'); $('mDue').setAttribute('aria-pressed',m==='due'); $('mAll').setAttribute('aria-pressed',m==='all');
+  mode=m; WEAK=null; $('mMock').setAttribute('aria-pressed',false); $('m3').setAttribute('aria-pressed',m==='m3'); $('mDue').setAttribute('aria-pressed',m==='due'); $('mAll').setAttribute('aria-pressed',m==='all');
   const sf=deck==='kaigai'?parseInt($('storySel').value,10):((deck==='k2b'||deck==='k2j')?parseInt($('storySel2').value,10):0);const stOf=c=>(deck==='k2b'||deck==='k2j')?Math.floor(c.st/1000):Math.floor(c.st/100);
   const ids=C().map((c,i)=>i).filter(i=>(m==='all'||m==='m3'||isDue(i))&&(!sf||stOf(C()[i])===sf));
   if(m==='m3'){queue=build3(ids); sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); return;}
@@ -333,8 +359,8 @@ function render(){
     try{ls.set('sekai3-sess-'+deck,'null')}catch(e){}
     if(mode==='m3'){
       const fresh=C().filter((c,i)=>!srs[i]).length, wrong=C().filter((c,i)=>srs[i]&&srs[i].b===0).length;
-      st.innerHTML=`<div class="end"><h2>3分おつかれさま</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 覚えた</span></div><p>もう一度：${sessNg}問（次の3分で出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p><div class="actions"><button class="btn reveal" id="next3">▶ 次の3分</button></div>${reviewList()}</div>`;
-      $('next3').onclick=()=>start('m3'); updateScore(); return;
+      st.innerHTML=`<div class="end"><h2>${WEAK?'弱点強化 '+WEAK.step+'/'+WEAK.total+' おわり':'3分おつかれさま'}</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 覚えた</span></div><p>もう一度：${sessNg}問（次の3分で出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p><div class="actions"><button class="btn reveal" id="next3">▶ 次の3分</button></div>${reviewList()}</div>`;
+      $('next3').onclick=()=>start('m3'); $('stage').querySelector('.end .actions').insertAdjacentHTML('afterend',weakEndHtml()); bindWeakEnd(); WEAK=null; updateScore(); return;
     }
     const done=mode==='due'&&sessOk===0;
     st.innerHTML=`<div class="end">${done?`<h2>今日の復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>`:`<h2>今日の分はおしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> 問</span></div><p>今回「覚えた」にした問題数</p>`}
@@ -344,7 +370,7 @@ function render(){
   }
   const i=queue[0], c=C()[i], s=srs[i];
   const stage=!s?'はじめて':`${s.b>0?'復習'+s.b+'回目':'もう一度'}`;
-  st.innerHTML=`<div class="meta"><span class="site">${rb(esc(siteLabel(c)))}</span>${badge(c)}<span class="count">${stage}　${mode==='m3'?'あと':'残り'} ${queue.length} 問</span></div>
+  st.innerHTML=`<div class="meta"><span class="site">${rb(esc(siteLabel(c)))}</span>${badge(c)}<span class="count">${WEAK?`<span class="wk-tag">弱点強化 ${WEAK.step}/${WEAK.total}</span>`:''}${stage}　${mode==='m3'?'あと':'残り'} ${queue.length} 問</span></div>
     <p class="q">${rb(esc(c.q))}</p>
     <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a">${rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${rb(esc(c.n))}</p>${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
     <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
@@ -391,6 +417,117 @@ $('storySel').onchange=()=>start(mode);
 $('storySel2').onchange=()=>start(mode);
 $('reset').onclick=()=>{if(confirm(`「${NAMES[deck]}」の記録をすべて消しますか？`)){srs={};save();start('due')}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSess()});
+
+// ===== 模試10問と弱点強化 =====
+const CAT_NAME={k4b:'基礎知識',k4:'日本の遺産',k4w:'海外の遺産',kiso:'基礎知識',core:'日本の遺産',kaigai:'海外の遺産',k2b:'基礎知識',k2j:'日本の遺産',w1:'海外の遺産'};
+const MOCK_N=[3,3,4];
+const curGrade=()=>ls.get('sekai3-grade')||gradeOf(deck);
+function withDeck(d,fn){const o=deck; deck=d; try{return fn()}finally{deck=o}}
+const getJ=(k,def)=>{try{const v=JSON.parse(ls.get(k)||'null');return v==null?def:v}catch(e){return def}};
+const setJ=(k,v)=>{try{ls.set(k,JSON.stringify(v))}catch(e){}};
+const grpOf=c=>c.st!=null?(c.st>=1000?Math.floor(c.st/100):Math.floor(c.st/10)):(c.site||'');
+function newMock(g){
+  const items=[];
+  GRADE_DECKS[g].forEach((d,ci)=>{
+    const cs=DECKS[d]; const used=new Set(); let picked=0;
+    for(const i of shuffle(cs.map((c,j)=>j))){ if(picked>=MOCK_N[ci]) break; const gk=grpOf(cs[i]); if(used.has(gk)) continue; used.add(gk);
+      const ch=withDeck(d,()=>choices(i)); items.push({d,i,o:ch.opts,c:ch.opts.indexOf(ch.corr)}); picked++; }
+  });
+  const m={g,items:shuffle(items),ans:[]}; setJ('sekai3-mockcur',m); return m;
+}
+function openMock(){
+  const g=curGrade(); let m=getJ('sekai3-mockcur',null);
+  if(!m||m.g!==g||m.ans.length>=m.items.length) m=newMock(g);
+  ['m3','mDue','mAll'].forEach(x=>$(x).setAttribute('aria-pressed',false)); $('mMock').setAttribute('aria-pressed',true);
+  mode='mock'; $('sub').textContent=g+'級 模試10問'; renderMock(m);
+}
+function renderMock(m){
+  const st=$('stage'), k=m.ans.length;
+  if(k>=m.items.length) return mockResult(m);
+  const it=m.items[k], c=DECKS[it.d][it.i];
+  st.innerHTML=`<div class="mk-top"><span><b>📝 模試</b>　${esc(CAT_NAME[it.d])}</span><span>${k+1} / ${m.items.length}</span></div>
+   <div class="mk-dots">${m.items.map((x,j)=>`<i class="${j<=k?'on':''}"></i>`).join('')}</div>
+   <p class="q">${rb(esc(c.q))}</p>
+   <div class="opts4">${it.o.map((o,j)=>`<button class="opt4" data-k="${j}"><span class="no">${j+1}</span><span>${rb(esc(o))}</span></button>`).join('')}</div>
+   <p class="mk-hist">本番と同じく、答え合わせは10問のあとにまとめて出ます</p>`;
+  revealed=false;
+  st.querySelectorAll('.opt4').forEach(b=>b.onclick=()=>{ if(revealed) return; revealed=true; b.classList.add('pick'); m.ans.push(+b.dataset.k); setJ('sekai3-mockcur',m); setTimeout(()=>{renderMock(m); window.scrollTo({top:0});},180); });
+}
+function mockResult(m){
+  const g=m.g, t=today(), cats={};
+  GRADE_DECKS[g].forEach(d=>cats[d]={ok:0,n:0});
+  const wrong=[];
+  m.items.forEach((it,j)=>{ const ok=m.ans[j]===it.c; cats[it.d].n++; if(ok) cats[it.d].ok++; else wrong.push(it); });
+  const score=m.items.length-wrong.length;
+  if(!m.saved){
+    // 間違えた問題を各セットの「間違えたまま」に入れる（3分の練習にも出てくる）
+    const byD={}; wrong.forEach(it=>(byD[it.d]=byD[it.d]||[]).push(it.i));
+    Object.keys(byD).forEach(d=>{ const sr=getJ('sekai3-srs-'+d,{}); byD[d].forEach(i=>sr[i]={b:0,d:t,w:Date.now()}); setJ('sekai3-srs-'+d,sr); });
+    load();
+    // 弱点強化プログラム：正答率の低いセット順に、間違えた問題＋同じテーマの問題
+    const order=GRADE_DECKS[g].filter(d=>byD[d]).sort((a,b)=>cats[a].ok/cats[a].n-cats[b].ok/cats[b].n);
+    const prog=order.map(d=>({d,ids:weakIds(d,byD[d])}));
+    setJ('sekai3-weak-'+g,{steps:prog,total:prog.length});
+    const hist=getJ('sekai3-mockhist-'+g,[]); hist.push({t:Date.now(),s:score,n:m.items.length}); setJ('sekai3-mockhist-'+g,hist.slice(-20));
+    m.saved=1; setJ('sekai3-mockcur',m);
+  }
+  const hist=getJ('sekai3-mockhist-'+g,[]); const prev=hist.length>=2?hist[hist.length-2]:null;
+  const pass=score/m.items.length>=0.6, need=Math.ceil(m.items.length*0.6)-score;
+  const prog=getJ('sekai3-weak-'+g,{steps:[]});
+  const catRows=GRADE_DECKS[g].map(d=>{const c=cats[d], r=c.n?c.ok/c.n:1; return `<span>${CAT_NAME[d]}</span><span class="bar2"><i class="${r<0.6?'lo':''}" style="width:${Math.max(r*100,3)}%"></i></span><span>${c.ok}/${c.n}</span>`;}).join('');
+  const weakTopics=[...new Set(wrong.map(it=>{const s=DECKS[it.d][it.i].site||''; return s.includes('｜')?s.split('｜').slice(1).join('｜'):s;}).filter(Boolean))];
+  const weakBox=prog.steps.length?`<div class="mk-weak"><h3>🎯 弱点強化プログラム</h3>
+     いちばんの弱点は <b>${CAT_NAME[prog.steps[0].d]}</b>（${cats[prog.steps[0].d].ok}/${cats[prog.steps[0].d].n}問正解）。<br>
+     間違えた問題と、同じテーマの問題をまとめて練習します。${prog.steps.length>1?`<br>順番：${prog.steps.map((x,j)=>`${j+1}. ${CAT_NAME[x.d]}（${x.ids.length}問）`).join('　')}`:`（${prog.steps[0].ids.length}問）`}
+     ${weakTopics.length?`<div style="margin-top:6px;font-weight:700">間違えたテーマ</div><ul>${weakTopics.slice(0,6).map(x=>`<li>${rb(esc(x))}</li>`).join('')}</ul>`:''}</div>`
+     :`<div class="mk-weak"><h3>🎉 全問正解</h3>弱点は見つかりませんでした。もう一度模試で、別の問題に挑戦できます。</div>`;
+  const list=m.items.map((it,j)=>{ const c=DECKS[it.d][it.i], ok=m.ans[j]===it.c;
+    return `<li class="${ok?'':'ng'}"><div class="mc">${j+1}. ${CAT_NAME[it.d]}　${ok?'○ 正解':'✕ 不正解'}</div><div class="mq">${rb(esc(c.q))}</div>
+      ${ok?'':`<div class="my">あなたの解答：${rb(esc(it.o[m.ans[j]]))}</div>`}<div class="mr">正解：${rb(esc(it.o[it.c]))}</div>
+      <details><summary>解説と正しいつながり</summary><p class="n">${rb(esc(c.n||''))}</p>${linkBox(it.o,it.c,m.ans[j])}</details></li>`; }).join('');
+  $('stage').innerHTML=`<div class="mk-res"><h2>模試の結果</h2><div class="mk-score">${score}<small> / ${m.items.length}問</small></div>
+    <div class="mk-pass ${pass?'ok':'ng'}">${pass?'合格ライン（60%）クリア':'合格ライン（60%）まであと'+need+'問'}</div>
+    ${prev?`<div class="mk-hist">前回の模試：${prev.s}/${prev.n}問</div>`:''}
+    <div class="mk-cat">${catRows}</div>${weakBox}
+    <div class="actions">${prog.steps.length?`<button class="btn reveal" id="goWeak">▶ 弱点強化をはじめる</button>`:''}<button class="btn ng" id="reMock">📝 もう一度模試（別の10問）</button></div>
+    <ol class="mk-list">${list}</ol></div>`;
+  if($('goWeak')) $('goWeak').onclick=()=>startWeak(g);
+  $('reMock').onclick=()=>{ ls.set('sekai3-mockcur','null'); openMock(); };
+  updateScore(); window.scrollTo({top:0});
+}
+function weakIds(d,wr){
+  const cs=DECKS[d], sr=getJ('sekai3-srs-'+d,{}), out=[...wr], have=new Set(wr);
+  const groups=new Set(wr.map(i=>grpOf(cs[i])));
+  const rel=shuffle(cs.map((c,j)=>j).filter(j=>!have.has(j)&&groups.has(grpOf(cs[j]))));
+  rel.sort((a,b)=>((sr[a]&&sr[a].b>0)?1:0)-((sr[b]&&sr[b].b>0)?1:0));
+  const others=shuffle(cs.map((c,j)=>j).filter(j=>!have.has(j)&&!groups.has(grpOf(cs[j]))&&sr[j]&&sr[j].b===0));
+  for(const j of rel.concat(others)){ if(out.length>=SESSION) break; out.push(j); have.add(j); }
+  // 同じテーマの問題 → 間違えた問題、の順に並べる
+  const w=out.filter(i=>wr.includes(i)), r=out.filter(i=>!wr.includes(i)), q=[];
+  while(w.length||r.length){ if(r.length)q.push(r.shift()); if(w.length)q.push(w.shift()); }
+  return q;
+}
+let WEAK=null;
+function startWeak(g){
+  const p=getJ('sekai3-weak-'+g,{steps:[]}); if(!p.steps.length) return;
+  const step=p.steps[0];
+  try{ls.set('sekai3-sess-'+step.d,'null')}catch(e){}
+  $('mMock').setAttribute('aria-pressed',false);
+  setDeck(step.d);
+  WEAK={g,step:p.total-p.steps.length+1,total:p.total};
+  mode='m3'; queue=step.ids.slice(); sessOk=0; sessNg=0; sessList=[];
+  p.steps.shift(); setJ('sekai3-weak-'+g,p);
+  $('m3').setAttribute('aria-pressed',true); $('mDue').setAttribute('aria-pressed',false); $('mAll').setAttribute('aria-pressed',false);
+  saveSess(); updateScore(); render();
+}
+function weakEndHtml(){
+  const g=curGrade(), p=getJ('sekai3-weak-'+g,{steps:[]});
+  if(p.steps.length) return `<div class="mk-weak" style="text-align:left"><h3>🎯 弱点強化 つづき</h3>次は <b>${CAT_NAME[p.steps[0].d]}</b>（${p.steps[0].ids.length}問）</div><div class="actions"><button class="btn reveal" id="wkNext">▶ 弱点強化のつづき</button></div>`;
+  if(getJ('sekai3-mockhist-'+g,[]).length) return `<div class="actions"><button class="btn ng" id="wkMock">📝 もう一度模試で確認</button></div>`;
+  return '';
+}
+function bindWeakEnd(){ if($('wkNext')) $('wkNext').onclick=()=>startWeak(curGrade()); if($('wkMock')) $('wkMock').onclick=()=>{ls.set('sekai3-mockcur','null'); openMock();}; }
+$('mMock').onclick=openMock;
 const GRADE_DECKS={'4':['k4b','k4','k4w'],'3':['kiso','core','kaigai'],'2':['k2b','k2j','w1']};
 const gradeOf=d=>Object.keys(GRADE_DECKS).find(g=>GRADE_DECKS[g].includes(d))||'3';
 function showGrade(g){
