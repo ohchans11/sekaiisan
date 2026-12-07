@@ -96,6 +96,8 @@ ruby rt{font-size:.5em;font-weight:400;color:var(--sub,#6b6b6b)}
 .rev{text-align:left;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .rev h3{font-size:16px;margin:0 0 8px}
 .rev ol{padding-left:20px;margin:0}
+.rev .rg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.rev .rgq{list-style:none;padding:0;margin:0 0 6px}.rev .rgq li{margin:0 0 8px}
 .rev li{margin:0 0 14px;font-size:14px;line-height:1.65}
 .rev .rq{font-weight:700}
 .rev li.ngg .rq{color:var(--ng)}
@@ -337,11 +339,17 @@ function nextInfo(){
 }
 function reviewList(){
   if(!sessList.length) return '';
-  const cs=C();
-  const items=sessList.map(([i,ok],k)=>{const c=cs[i]; if(!c) return '';
-    const body=c.tx||c.n||''; const pg=c.pg?`<span class="pg">${esc(c.pg)}</span>`:'';
-    return `<li class="${ok?'okk':'ngg'}"><div class="rq">${ok?'○':'✕'} ${rb(esc(c.q))}</div><div class="ra">答え：${rb(esc(c.a))}</div>${(c.kw&&c.kw.length)?`<div class="rk">📕 テキストの赤字（原文の表記）：${c.kw.map(x=>'「'+rb(esc(x))+'」').join(' ')}</div>`:''}<div class="rt">📘 テキストの記述（要約）${pg}<br>${rb(esc(body))}</div>${(deck==='juyo'&&noteNo(c))?`<button class="tonote" data-note="${noteNo(c)}">📖 ノート No.${noteNo(c)}で確認する</button>`:''}</li>`;}).join('');
-  return `<div class="rev"><h3>今回の9問のふりかえり</h3><ol>${items}</ol><p class="revnote">「📕 テキストの赤字」は2級テキストの表記どおり、「📘 テキストの記述」は該当箇所の要点を言い換えたものです。全文はページ番号で確認してください。</p></div>`;
+  const cs=C(), J=deck==='juyo', groups=[], byKey={};
+  sessList.forEach(([i,ok])=>{ const c=cs[i]; if(!c) return; const body=c.tx||c.n||''; const key=(c.pg||'')+'|'+body;
+    if(!byKey[key]){ byKey[key]={c,body,qs:[],kw:[]}; groups.push(byKey[key]); }
+    const g=byKey[key]; g.qs.push([c,ok]); (c.kw||[]).forEach(x=>{ if(!g.kw.includes(x)) g.kw.push(x); }); });
+  let n=0;
+  const html=groups.map(g=>{ const c=g.c, pg=c.pg?`<span class="pg">${esc(c.pg)}</span>`:'';
+    const qs=g.qs.map(([q,ok])=>{ n++; return `<li class="${ok?'okk':'ngg'}"><div class="rq">${n}. ${ok?'○':'✕'} ${rb(esc(q.q))}</div><div class="ra">答え：${rb(esc(q.a))}</div></li>`; }).join('');
+    const kw=g.kw.length?`<div class="rk">📕 ${J?'覚える語':'テキストの赤字（原文の表記）'}：${g.kw.map(x=>'「'+rb(esc(x))+'」').join(' ')}</div>`:'';
+    const note=(J&&noteNo(c))?`<button class="tonote" data-note="${noteNo(c)}">📖 ノート No.${noteNo(c)}で確認する</button>`:'';
+    return `<div class="rg"><ul class="rgq">${qs}</ul>${kw}<div class="rt">📘 ${J?'この遺産のまとめ':'テキストの記述（要約）'}${pg}<br>${g.body.includes('／')?'・'+rb(esc(g.body)).split('／').join('<br>・'):rb(esc(g.body))}</div>${note}</div>`; }).join('');
+  return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3>${html}${J?'':'<p class="revnote">「📕 テキストの赤字」は2級テキストの表記どおり、「📘 テキストの記述」は該当箇所の要点を言い換えたものです。全文はページ番号で確認してください。</p>'}</div>`;
 }
 function siteLabel(c){
   const s=c.site||''; const core=t=>t.replace(/（[^）]*）/g,'').replace(/\d{4}年.*/,'').trim();
