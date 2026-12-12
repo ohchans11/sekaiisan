@@ -621,10 +621,12 @@ let ANSMAP=null;
 function ansMap(){ if(ANSMAP) return ANSMAP; ANSMAP={}; (DECKS.san3||[]).forEach(c=>{ const a=core(c.a); if(!ANSMAP[a]) ANSMAP[a]=(SAN3_FULL[c.a]?SAN3_FULL[c.a].join('。').replace(/[【】]/g,''):null)||c.q.split('\n').slice(1).map(x=>x.replace(/^・/,'').replace(/[【】]/g,'')).join('。'); }); for(const k in DECKS){ if(k==='san3') continue; DECKS[k].forEach(c=>{ const a=core(c.a); if(a.length>=2&&!ANSMAP[a]) ANSMAP[a]=c.q.replace(/[？?]$/,''); }); } return ANSMAP; }
 const toLines=t=>String(t).split('。').map(x=>x.trim().replace(/(したもの)$/,'した').replace(/もの$/,'')).filter(Boolean);
 let LINKQ='';
+// 説明文に登録基準が入っていない日本の自然遺産には、表示のときだけ登録基準を足す
+const KIJUN_EXTRA={'奄美大島、徳之島、沖縄島北部及び西表島':'登録基準は【(x)のみ】。日本の自然遺産で唯一、(ix)が認められていない','小笠原諸島':'登録基準は【(ix)のみ】','屋久島':'登録基準は【(vii)(ix)】'};
 function factsFor(opt){
   const out=[]; const co=core(opt);
   const yy=String(opt).match(/^(紀元前)?(\d{2,4})年/); if(yy){ const ev=YEARS[yy[2]]; return ev&&!yy[1]?[[yy[0],ev.slice()]]:[]; }
-  const f3=san3Full(opt); if(f3) return [[f3[0],f3[1].map(x=>'\u0001'+x)]];
+  const f3=san3Full(opt); if(f3){ const ls=f3[1].map(x=>'\u0001'+x); const ex=KIJUN_EXTRA[f3[0]]; if(ex&&!f3[1].some(x=>x.includes('登録基準'))) ls.push('\u0001'+ex); return [[f3[0],ls]]; }
   if(!GLOSS[co]){ let m=ansMap()[co]; if(m&&LINKQ.replace(/[？?]$/,'')!==m&&!/何|どれ|どこ|いつ|誰|だれ|◯|○/.test(m.replace(/(を何という|は何|とは|は)$/,''))){ m=m.replace(/(を何という|は何|とは|は)$/,''); out.push([co,toLines(m)]); } }
   let rest=opt;
   for(const k of GKEYS){ if(EXACTK.has(k)&&!(co===k||co.startsWith(k+'（'))) continue; if(rest.includes(k)){ out.push([k,toLines(GLOSS[k])]); rest=rest.split(k).join('\u0000'); } }
