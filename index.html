@@ -192,6 +192,9 @@ html{background:#000}
 .nv figure.ph{margin:0 0 12px}.nv figure.ph img{width:100%;border-radius:10px;margin:0;display:block}
 .nv figure.ph figcaption{font-size:14px;margin-top:4px}.nv figure.ph figcaption b{display:block;color:var(--ink)}
 .nv figure.ph figcaption a{display:block;font-size:11px;color:var(--sub);text-decoration:none}
+.vidbtn{display:block;width:100%;margin:0 0 12px;padding:12px;border:none;border-radius:12px;background:var(--ai);color:var(--ai-ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.nv video{width:100%;border-radius:12px;background:#000;margin-bottom:12px;display:block}
+.nidx .vmark{float:right;font-size:12px;color:var(--ai);font-weight:700}
 .links{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
 .links h4{margin:0 0 8px;font-size:15px;color:var(--ai)}
 .links ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -223,7 +226,7 @@ html{background:#000}
     <button id="fMc" aria-pressed="true">4択で解く</button>
     <button id="fQa" aria-pressed="false">一問一答で解く</button>
   </div>
-  <button class="notebtn" id="noteBtn" hidden>📖 まとめノートを読む（No.1〜10）</button>
+  <button class="notebtn" id="noteBtn" hidden>📖 まとめノート・解説動画（No.1〜10）</button>
   <label class="storyf" id="storyWrap2" hidden>物語でしぼる <select id="storySel2"><option value="0">すべての物語</option><option value="1">① 世界遺産の誕生</option><option value="2">② 決める人たち</option><option value="3">③ 登録までの道</option><option value="4">④ 考え方と危機</option><option value="5">⑤ 縄文から古墳へ</option><option value="6">⑥ 飛鳥から奈良へ</option><option value="7">⑦ 平安時代</option><option value="8">⑧ 信仰の山と道</option><option value="9">⑨ 武士と王国</option><option value="10">⑩ 江戸のくらし</option><option value="11">⑪ 近代化と戦争</option><option value="12">⑫ 日本の自然</option></select></label>
   <label class="storyf" id="storyWrap" hidden>物語でしぼる <select id="storySel"><option value="0">すべての物語</option><option value="1">① スペインと新大陸</option><option value="2">② 聖人めぐり</option><option value="3">③ イタリア</option><option value="4">④ 王様の宮殿</option><option value="5">⑤ 古代文明</option><option value="6">⑥ シルクロード</option><option value="7">⑦ アフリカと負の遺産</option><option value="8">⑧ 英国から世界へ</option></select></label>
   <main id="stage" class="card" aria-live="polite"></main>
@@ -488,7 +491,7 @@ const noteNo=c=>c&&c.st?Math.floor(c.st/100):0;
 let NOTE_BACK=null;
 function noteIndex(){
   NOTE_BACK=null;
-  $('stage').innerHTML=`<div class="nv"><h2>📖 重要遺産 まとめノート</h2><p style="font-size:14px;color:var(--sub)">読めば「重要遺産」の問題が解けるように書いてあります。重要な語は、問われる級の目安で色分けしています。</p>${LGD}<ul class="nidx">${NOTES.map(n=>`<li><button data-n="${n.no}"><b>No.${n.no}　${rb(esc(n.short))}</b><small>${esc(n.country)}／${esc(n.year)}／${esc(n.type)}</small></button></li>`).join('')}</ul>
+  $('stage').innerHTML=`<div class="nv"><h2>📖 重要遺産 まとめノート</h2><p style="font-size:14px;color:var(--sub)">読めば「重要遺産」の問題が解けるように書いてあります。重要な語は、問われる級の目安で色分けしています。</p>${LGD}<ul class="nidx">${NOTES.map(n=>`<li><button data-n="${n.no}"><span class="vmark">▶動画</span><b>No.${n.no}　${rb(esc(n.short))}</b><small>${esc(n.country)}／${esc(n.year)}／${esc(n.type)}</small></button></li>`).join('')}</ul>
    <div class="navb"><button class="pri" id="nvQ">▶ 問題にもどる</button></div></div>`;
   $('stage').querySelectorAll('.nidx button').forEach(b=>b.onclick=()=>openNote(+b.dataset.n,null));
   $('nvQ').onclick=()=>render(); window.scrollTo({top:0});
@@ -499,7 +502,7 @@ function hl(t,lv){ const ks=Object.keys(lv||{}).sort((a,b)=>b.length-a.length); 
 const LGD='<div class="lgd"><mark class="g4">4級レベル</mark><mark class="g3">3級レベル</mark><mark class="g2">2級レベル</mark></div>';
 function openNote(no,back){
   const n=NOTES.find(x=>x.no===no); if(!n) return; NOTE_BACK=back;
-  $('stage').innerHTML=`<div class="nv"><div class="nvno">重要遺産 No.${n.no}</div><h2>${rb(esc(n.name))}</h2>
+  $('stage').innerHTML=`<div class="nv"><div class="nvno">重要遺産 No.${n.no}</div><h2>${rb(esc(n.name))}</h2><button class="vidbtn" id="vidBtn">▶ 解説動画を見る（約1分半）</button><div id="vidBox"></div>
    <table><tr><td>国</td><td>${rb(esc(n.country))}</td></tr><tr><td>登録年</td><td>${esc(n.year)}</td></tr><tr><td>種類</td><td>${esc(n.type)}</td></tr><tr><td>登録基準</td><td>${esc(n.crit)}</td></tr><tr><td>出典</td><td>${esc(n.src||'')}</td></tr></table>
    <div class="why"><b>なぜ重要？</b>　${rb(esc(n.why))}</div><img src="${n.img}" alt="${esc(n.short)}の位置">
    <h3>写真で確認</h3>${n.photos.map(p=>`<figure class="ph"><img src="${p.src}" alt="${esc(p.cap)}" loading="lazy"><figcaption><b>${rb(esc(p.cap))}</b><a href="${p.url}" target="_blank" rel="noopener">${esc(p.cr)}（Wikimedia Commons）</a></figcaption></figure>`).join('')}
@@ -507,6 +510,7 @@ function openNote(no,back){
    <h3>ここが問われる</h3><ul class="pts">${n.points.map(t=>`<li>${hl(t,n.lv)}</li>`).join('')}</ul>
    <div class="navb"><button class="pri" id="nvBack">${back?'▶ 問題にもどる':'▶ この遺産の問題を解く（6問）'}</button><button id="nvIdx">≡ 目次</button><button id="nvNext">${n.no<NOTES.length?'次のノート →':'目次へ'}</button></div></div>`;
   $('nvBack').onclick=()=>{ if(back){ render(); } else { const ids=C().map((c,i)=>i).filter(i=>noteNo(C()[i])===no); mode='m3'; queue=shuffle(ids); sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); } window.scrollTo({top:0}); };
+  $('vidBtn').onclick=()=>{ $('vidBox').innerHTML=`<video src="video/juyo_${String(n.no).padStart(2,'0')}.mp4" controls playsinline autoplay preload="auto"></video>`; $('vidBtn').style.display='none'; };
   $('nvIdx').onclick=noteIndex;
   $('nvNext').onclick=()=>{ if(n.no<NOTES.length) openNote(n.no+1,back); else noteIndex(); };
   window.scrollTo({top:0});
