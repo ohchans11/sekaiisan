@@ -394,6 +394,16 @@ details.opt .storyf{margin:0 0 10px}
 .pk thead th{font-size:12px;color:var(--sub)}
 .pk tbody tr:last-child th,.pk tbody tr:last-child td{border-bottom:0}
 .pk td.ok{color:var(--ok);font-weight:700}.pk td.ng{color:var(--hi);font-weight:700}
+
+/* 過去問の解説：正解は枠つき、ほかの選択肢は1行。説明があるものだけ2行目を出す */
+.kk-exp{gap:7px}
+.kk-exp li.w{border:0;border-left:3px solid var(--line);border-radius:0;padding:2px 0 2px 10px}
+.kk-exp li.w .o{color:var(--sub)}
+.kk-exp li.w .x{color:var(--ink);margin-top:1px;font-size:14.5px}
+.kk-exp li.w .x b{color:var(--ok)}
+.kk-exp li.w.p{border-left-color:var(--ng)}
+.kk-exp li.w.p .o{color:var(--ng)}
+.kk-exp .o em{font-style:normal;font-size:11px;font-weight:700;color:var(--ng);border:1px solid var(--ng);border-radius:999px;padding:0 7px;margin-left:8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1066,10 +1076,22 @@ function kakoHome(){
   document.querySelectorAll('.kk-tabs button').forEach(b=>b.onclick=()=>{kakoSet(b.dataset.r,KAKO_R.g); kakoHome();});
   window.scrollTo({top:0});
 }
+// 解説：正解をくり返すだけの「正しくは〜」は出さない。その選択肢ならではの説明だけ出す
+const kkNorm=s=>String(s).replace(/[\s　「」『』（）()。、．.・―—–\-－:：,，＝=]/g,'');
+const kkSubseq=(a,b)=>{ let i=0; for(const ch of b){ if(ch===a[i]) i++; if(i===a.length) return true; } return false; };
+function kkTrim(e,q){ const t=String(e||'').replace(/^[○×]\s*/,'').trim();
+  if(/^(正しい説明|正しい文|正しい)。?$/.test(t)) return '';
+  const m=t.match(/^正しくは([^。]*)。?/); if(!m) return t;
+  const sent=m[1], nc=kkNorm(q.c[q.ans-1]);
+  const same=x=>{ const n=kkNorm(x); return !!n&&(nc.includes(n)||n.includes(nc)||(n.length>=6&&n.length/nc.length>=.4&&kkSubseq(n,nc))); };
+  const qs=[...sent.matchAll(/「([^」]+)」/g)].map(x=>x[1]);
+  const tail=sent.replace(/「[^」]+」/g,'').replace(/^[ABＡＢ]?(が|は)?/,'').replace(/[、・と\s]/g,'');
+  const redundant=qs.length?(!tail&&qs.every(same)):same(sent);
+  return redundant?t.slice(m[0].length).trim():t; }
 function kakoExp(q,picked){
-  return `${pgLine(q.pg!=null?q.pg:KAKOPG[q.n-1])}<ol class="kk-exp">${q.c.map((o,k)=>{ const e=q.e[k]||''; const ok=k===q.ans-1;
-     const mark=ok?(e.startsWith('×')?'✔ 正解（この文が誤り）':'✔ 正解'):(e.startsWith('○')?'○ 正しい文':'× 誤り'); const body=e.replace(/^[○×]\s*/,'');
-     return `<li class="${ok?'r':''}${k===picked&&!ok?' p':''}"><div class="o"><span>${NUM[k]}</span>${rb(esc(o))}</div><div class="x"><b>${mark}</b>${body?'　'+rb(esc(body)):''}</div></li>`; }).join('')}</ol>
+  return `${pgLine(q.pg!=null?q.pg:KAKOPG[q.n-1])}<ol class="kk-exp">${q.c.map((o,k)=>{ const e=q.e[k]||'', ok=k===q.ans-1, body=kkTrim(e,q), mine=k===picked&&!ok;
+     const tag=ok?(e.startsWith('×')?'✔ 正解（この文が誤り）':'✔ 正解'):(e.startsWith('○')?'○ 正しい文':'');
+     return `<li class="${ok?'r':'w'}${mine?' p':''}"><div class="o"><span>${NUM[k]}</span>${rb(esc(o))}${mine?'<em>あなたの答え</em>':''}</div>${(tag||body)?`<div class="x">${tag?`<b>${tag}</b>`:''}${tag&&body?'　':''}${body?rb(esc(body)):''}</div>`:''}</li>`; }).join('')}</ol>
    ${q.note?`<div class="kk-note">✅ 覚えること<br>${rb(esc(q.note))}</div>`:''}`;
 }
 function kakoHead(q,i,extra){ return `<div class="meta"><span class="site">問${q.n}　${esc(q.sec)}</span>${KQ.mode==='fix'?kakoLv(q.rate):''}<span class="count">${extra}</span></div>`; }
