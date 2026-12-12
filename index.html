@@ -237,6 +237,9 @@ html{background:#000}
 .nv table.kj-t td{width:auto;background:none;white-space:normal;padding:8px 4px}.nv table.kj-t td.kn{width:46px;white-space:nowrap}.nv table.kj-t td.kv{width:66px}
 .kk-tabs{display:flex;gap:6px;margin:0 0 10px}.kk-tabs button{flex:1;border:1.5px solid var(--line,#ccd);background:#fff;border-radius:10px;padding:8px 4px;font-size:14px;font-weight:700;color:#1f3a5f}.kk-tabs button small{display:block;font-weight:400;font-size:12px;color:#667}.kk-tabs button.on{background:#1f3a5f;color:#fff}.kk-tabs button.on small{color:#dde}
 .kk-ctx{margin:6px 0 10px;background:#f4f6fa;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.8}.kk-ctx summary{font-weight:700;color:#1f3a5f;cursor:pointer}
+.links .nt2{margin:8px 0;padding:10px 12px;border-left:5px solid #c9ced8;background:#f6f7f9;border-radius:10px}
+.links .nt2.ok{border-left-color:#3c8d3c;background:#eef7ee}.links .nt2.ng{border-left-color:#c0392b;background:#fbefee}
+.links .nt2 .nh{font-weight:800;font-size:16px;color:#1f3a5f;margin-bottom:2px}.links .nt2 .nb{font-size:15px;line-height:1.75;color:#333}
 .redw{color:#C0392B;font-weight:800}
 .links .s3{display:block}.links .s3 .redw{display:inline}
 
@@ -449,7 +452,7 @@ const lineHtml=l=>{ if(l[0]==='\u0001') return '<span class="s3">'+fq(l.slice(1)
 function linkBox(opts,corr,picked,q){
   LINKQ=q||'';
   const ents=[], seen=new Set();
-  [opts[corr]].concat(opts.filter((o,k)=>k!==corr)).forEach(o=>factsFor(o).forEach(([t,ls])=>{ if(seen.has(t)) return; seen.add(t); ents.push({t,ls,kids:[]}); }));
+  [opts[corr]].concat(opts.filter((o,k)=>k!==corr)).forEach(o=>factsFor(o).forEach(([t,ls])=>{ if(seen.has(t)) return; seen.add(t); ents.push({t,ls,kids:[],ok:o===opts[corr],ng:picked!=null&&picked!==corr&&o===opts[picked]}); }));
   // 長い語が短い語を含むときは、短い語の下にまとめる（すでに書いてある内容なら省く）
   const top=[];
   ents.forEach(e=>{ const p=ents.find(x=>x!==e&&x.t.length<e.t.length&&e.t.includes(x.t));
@@ -459,8 +462,9 @@ function linkBox(opts,corr,picked,q){
     p.kids.push({t:label,ls:e.ls}); });
   if(top.length&&top.every(e=>yv(e.t)!=null)) top.sort((a,b)=>yv(a.t)-yv(b.t));
   if(!top.length) return '';
-  const ul=ls=>`<ul>${ls.map(l=>`<li>${lineHtml(l)}</li>`).join('')}</ul>`;
-  const rows=top.map(e=>`<div class="nt"><div class="nh">${rb(esc(GTITLE[e.t]||e.t))}</div>${ul(e.ls)}${e.kids.map(k=>`<div class="nsub"><div class="nh2">${rb(esc(k.t))}</div>${ul(k.ls)}</div>`).join('')}</div>`).join('');
+  const plain=l=>l[0]==='\u0001'?l.slice(1):String(l).replace(/^区別＝/,'※').replace(/^[^＝]{1,14}＝/,'');
+  const para=ls=>rb(esc(ls.map(plain).filter(Boolean).join('。').replace(/。+/g,'。').replace(/^。|。$/g,'')+'。')).replace(/【(.+?)】/g,'<b class="redw">$1</b>');
+  const rows=top.map(e=>`<div class="nt2${e.ok?' ok':''}${e.ng?' ng':''}"><div class="nh">${e.ok?'✔ ':e.ng?'✕ ':''}${rb(esc(GTITLE[e.t]||e.t))}</div><div class="nb">${para(e.ls)}${e.kids.map(k=>`<br><b>${rb(esc(k.t))}</b>：${para(k.ls)}`).join('')}</div></div>`).join('');
   return `<div class="links"><h4>🔗 正しいつながり</h4>${rows}</div>`;
 }
 
