@@ -453,14 +453,21 @@ function linkBox(opts,corr,picked,q){
   const rows=top.map(e=>`<div class="nt"><div class="nh">${rb(esc(e.t))}</div>${ul(e.ls)}${e.kids.map(k=>`<div class="nsub"><div class="nh2">${rb(esc(k.t))}</div>${ul(k.ls)}</div>`).join('')}</div>`).join('');
   return `<div class="links"><h4>🔗 正しいつながり</h4>${rows}</div>`;
 }
+
+const SAN3_MIX=['ンゴロンゴロ','サーメ人','ピマチオウィン','テ・ヘヌア・エナタ','カカドゥ','ウィランドラ','マチュ・ピチュ','黄山','トンガリロ','メテオラ','パパハナウモクアケア','マロティ'];
+const SAN3_NAT=['屋久島','白神','知床','小笠原','奄美','ガラパゴス','イエローストーン','ナハニ','シミエン','ワッデン','カルパティア山脈'];
+function san3Type(x){ const a=x.a; if(SAN3_MIX.some(k=>a.includes(k))) return 'M'; if(SAN3_NAT.some(k=>a.includes(k))) return 'N'; const g=Math.floor(x.st/1000); return (g>=40&&g<=50)?'N':'C'; }
+const typeOK=(t,u)=>t==='M'?(u==='M'||u==='N'):(u===t||u==='M');
 function choices(i){
   const cs=C(), c=cs[i], ans=c.a;
   if(deck==='san3'){
-    // 正解以外は毎回入れかえる：同じ章から1つ、ほかの章から2つ（同じ答えの重複なし）
+    // 本番に合わせる：日本の遺産は日本から、海外は海外から。文化／自然の種類をそろえ、章はまたいで3つ（毎回入れかえ）
     const grpS=x=>Math.floor(x.st/1000);
-    const same=shuffle(cs.filter(x=>x!==c&&x.a!==ans&&grpS(x)===grpS(c)).map(x=>x.a));
-    const other=shuffle(cs.filter(x=>x!==c&&x.a!==ans&&grpS(x)!==grpS(c)).map(x=>x.a));
-    const pick=[]; for(const a of same.slice(0,1).concat(other)){ if(pick.length>=3) break; if(!pick.includes(a)) pick.push(a); }
+    const jp=x=>grpS(x)===1;
+    const pool=cs.filter(x=>x!==c&&x.a!==ans&&jp(x)===jp(c)&&typeOK(san3Type(c),san3Type(x)));
+    const other=shuffle(pool.filter(x=>jp(c)||grpS(x)!==grpS(c)).map(x=>x.a));
+    const same=shuffle(pool.filter(x=>!jp(c)&&grpS(x)===grpS(c)).map(x=>x.a));
+    const pick=[]; for(const a of other.concat(same)){ if(pick.length>=3) break; if(!pick.includes(a)) pick.push(a); }
     return {opts:shuffle([ans].concat(pick)), corr:ans};
   }
   if(c.mc) return {opts:ordYears(shuffle(c.mc.slice())), corr:c.mc[0]};
