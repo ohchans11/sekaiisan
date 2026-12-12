@@ -404,6 +404,12 @@ details.opt .storyf{margin:0 0 10px}
 .kk-exp li.w.p{border-left-color:var(--ng)}
 .kk-exp li.w.p .o{color:var(--ng)}
 .kk-exp .o em{font-style:normal;font-size:11px;font-weight:700;color:var(--ng);border:1px solid var(--ng);border-radius:999px;padding:0 7px;margin-left:8px;white-space:nowrap}
+
+.stp-e{font-size:12.5px;color:var(--ai-t);margin-top:6px}
+.stp-e b{font-size:14.5px}
+.stp-div{font-size:12.5px;color:var(--sub);text-align:center;padding:10px 0 2px}
+.stp.opt{box-shadow:none}
+.hero-hi{display:block;font-size:11.5px;opacity:.8;margin-top:2px}
 </style>
 </head>
 <body>
@@ -1240,36 +1246,42 @@ function kkInfo(r){ const s=getJ(kkKey(r),null), sc=a=>r.d.qs.reduce((x,q,i)=>x+
   if(s&&s.hist&&s.hist.length){ arr=s.last; best=Math.max(...s.hist.map(h=>h.s)); } else if(r.d.me){ arr=r.d.me; }
   if(arr){ last=sc(arr); if(best==null) best=last; const w=r.d.qs.map((q,i)=>i).filter(i=>arr[i]!==r.d.qs[i].ans); wr=w.length; fx=s&&s.fixed?w.filter(i=>s.fixed[i]).length:0; }
   return {last,best,wr,fx}; }
-function updHead(){ const g=curGrade(), e=estScore(g); $('estNum').textContent=e.tot; $('estPill').className='estpill'+(e.tot>=60?' ok':''); }
-function planSteps(g){ const S=[], i1=c=>(c.imp||2)===1, i2=c=>(c.imp||2)===2;
-  const dr=(t,why,d,flt)=>S.push({kind:'drill',t,why,d,flt}), kk=(id,t,why)=>{ if(kkRounds(g).find(r=>r.id===id)) S.push({kind:'kako',id,t,why}); };
+function updHead(){ const g=curGrade(), S=planSteps(g), pe=planEst(g,S,S.map(st=>stepInfo(st,g))), v=pe?pe.lo:estScore(g).tot; $('estNum').textContent=v; $('estPill').className='estpill'+(v>=60?' ok':''); }
+function planSteps(g){ const S=[], i1=c=>(c.imp||2)===1, i2=c=>(c.imp||2)===2, ord=c=>/年代順|設立年/.test(c.site||'');
+  // gain=[控えめ,楽観]：2025年の過去問3回で確かめた、その段階の上積み点。opt=余裕があれば
+  const dr=(t,why,d,flt,gain,opt)=>S.push({kind:'drill',t,why,d,flt,gain:gain||null,opt:!!opt}), kk=(id,t,why,gain,opt)=>{ if(kkRounds(g).find(r=>r.id===id)) S.push({kind:'kako',id,t,why,gain:gain||null,opt:!!opt}); };
   if(g==='2'){
-    kk('2503','過去問 2025年3月を解き直す','落とした問題のうち、受検者の7割以上が正解した問題から取り返す。');
-    dr('基礎知識 ★★★','制度の問題は約27点ぶん。条約・委員会・登録の流れは毎回出る。','k2b',c=>i1(c)&&!/年代順|設立年/.test(c.site||''));
-    dr('日本の遺産 ★★★','日本の遺産は約25点ぶん。','k2j',i1);
-    dr('登録基準 (i)〜(x)','毎回3〜4問、4〜7点ぶん出る。正答率の高い問題が多く、落とせない。','kijun',()=>true);
-    dr('年代順の並べ替え・設立年','3回とも出題。年表を覚えれば確実に取れる。','k2b',c=>/年代順|設立年/.test(c.site||''));
-    kk('2507','過去問 2025年7月を本番形式で解く','60問・60分。ここで60点に届くかを確かめる。');
-    dr('3文で当てる ★★★','海外は約48点ぶん。3つの説明文から遺産を選ぶ形が中心。','san3',i1);
-    dr('海外の遺産（3〜6章）★★★','最初の世界遺産、文化的景観、シリアル・サイト。','w1',i1);
-    dr('基礎知識 ★★','★★★が終わってから広げる。','k2b',c=>i2(c)&&!/年代順|設立年/.test(c.site||''));
-    dr('日本の遺産 ★★','','k2j',i2);
-    kk('2512','過去問 2025年12月で仕上げる','最後の確認。まちがえた問題だけ解説を読む。');
+    dr('基礎知識　ノート＋★★★','まずノートを読み、★★★の問題で確かめる。条約・委員会・登録の流れ・危機遺産。','k2b',c=>i1(c)&&!ord(c),[12.8,17.8]);
+    dr('日本の遺産　ノート＋★★★','ノートの表を遺産ごとに覚え、★★★の問題で確かめる。','k2j',i1,[13,17]);
+    dr('海外の遺産（3〜6章）ノート＋★★★','最初の世界遺産、文化的景観、シリアル・サイト。','w1',i1,[1,3]);
+    dr('登録基準 (i)〜(x)','毎回3〜4問出る。10項目の中身を言えるようにする。','kijun',()=>true,[1.5,1.5]);
+    dr('3文で当てる ★★★','海外の遺産の中心で、量が多い。ノートの赤字を見て遺産名が言えるかで進める。','san3',i1,[5.2,15.5]);
+    kk('2503','過去問 2025年3月を解き直す','知識の上積みは小さい。形式に慣れ、取りこぼしを確かめるために使う。',[2,1.5]);
+    kk('2507','過去問 2025年7月を本番形式で解く','60問・60分。時間配分の練習。',[.5,.5]);
+    dr('3文で当てる ★★','過去問の再現では上積みが出ないが、新しい試験ではここからも数点出る見込み。','san3',i2,[0,.5],1);
+    dr('年代順の並べ替え・設立年','基礎知識のノートの年表を覚えていれば解ける。','k2b',ord,[1,0],1);
+    dr('基礎知識 ★★','ノートを覚えていれば上積みはほぼない。','k2b',c=>i2(c)&&!ord(c),[0,0],1);
+    dr('日本の遺産 ★★','ノートを覚えていれば上積みはほぼない。','k2j',i2,[0,0],1);
+    kk('2512','過去問 2025年12月を解く','',[0,.5],1);
   } else if(g==='3'){
-    dr('基礎知識 ★★★','基礎知識は約18点ぶん。正答率の高い問題が多く、落とせない。','kiso',i1);
-    dr('日本の遺産 ★★★','日本の遺産は約31点ぶん。','core',i1);
-    dr('海外の遺産 ★★★','海外は約51点ぶん。最大の得点源。','kaigai',i1);
-    kk('2503','過去問 2025年3月を本番形式で解く','60問・50分。ここで60点に届くかを確かめる。');
-    dr('海外の遺産 ★★','','kaigai',i2);
-    dr('基礎知識 ★★','','kiso',i2);
-    dr('日本の遺産 ★★','','core',i2);
-    kk('2507','過去問 2025年7月を解く','まちがえた問題だけ解説を読む。');
-    kk('2512','過去問 2025年12月で仕上げる','');
-    dr('登録基準 (i)〜(x)','3級では出ても1問（0〜2点）。余裕があれば。','kijun',()=>true);
+    dr('基礎知識　ノート＋★★★','まずノートを読み、★★★の問題で確かめる。2級の基礎知識を覚えていれば確認だけでよい。','kiso',i1,[13.5,18.8]);
+    dr('日本の遺産　ノート＋★★★','ノートの表を遺産ごとに覚える。2級の日本の遺産を覚えていれば確認だけでよい。','core',i1,[13.8,16.5]);
+    dr('海外の遺産　ノート＋★★★','3級はここが最大の得点源。ノートの8つの表を覚える。','kaigai',i1,[12.2,22.5]);
+    kk('2503','過去問 2025年3月を本番形式で解く','60問・50分。知識の上積みは小さい。形式と時間配分に慣れる。',[2,1]);
+    kk('2507','過去問 2025年7月を解く','',[1,.2]);
+    dr('海外の遺産 ★★','ノートを覚えていれば上積みはほぼない。','kaigai',i2,[0,0],1);
+    dr('基礎知識 ★★','','kiso',i2,[0,0],1);
+    dr('日本の遺産 ★★','','core',i2,[0,0],1);
+    kk('2512','過去問 2025年12月を解く','',[0,.5],1);
+    dr('登録基準 (i)〜(x)','3級では出ても1問。','kijun',()=>true,[.8,0],1);
   } else {
     dr('基礎知識','','k4b',()=>true); dr('日本の遺産 ★★★','','k4',i1); kk('2503','過去問 2025年3月を本番形式で解く','50問・50分。60点以上で合格。'); dr('日本の遺産 ★★・★','','k4',c=>!i1(c)); dr('海外の遺産','','k4w',()=>true); kk('2507','過去問 2025年7月を解く',''); kk('2512','過去問 2025年12月を解く','');
   }
   return S; }
+// 段階ごとの上積み点（過去問で検証）×進み具合で出す推定。4級は従来の目安
+function planEst(g,S,infos){ if(!S.some(st=>st.gain)) return null; let lo=25,hi=25;
+  S.forEach((st,k)=>{ if(!st.gain) return; const f=infos[k]; const p=st.kind==='drill'?f.pct:(f.done?1:(f.f.best!=null?.5:0)); lo+=st.gain[0]*p; hi+=st.gain[1]*p; });
+  return {lo:Math.round(lo),hi:Math.round(hi)}; }
 function stepInfo(st,g){
   if(st.kind==='drill'){ const s=srsOf(st.d), ids=DECKS[st.d].map((c,i)=>i).filter(i=>st.flt(DECKS[st.d][i])); const ok=ids.filter(i=>s[i]&&s[i].b>0);
     return {ids,n:ids.length,k:ok.length,rest:ids.filter(i=>!(s[i]&&s[i].b>0)),done:ids.length>0&&ok.length/ids.length>=.9,pct:ids.length?ok.length/ids.length:0}; }
@@ -1285,19 +1297,25 @@ function renderPlan(){ const g=curGrade(), e=estScore(g), ex=EXAM_T[g], S=planSt
   $('sub').textContent=g+'級 合格プラン';
   let cd=''; if(ex){ const ms=Date.parse(ex[0])-Date.now(); if(ms>0){ const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000); cd=h>=48?`あと${Math.floor(h/24)}日`:`あと${h}時間${m}分`; } }
   const cats=Object.keys(CATL).map(c=>{ const p=e.parts[c]; return `<div class="hc"><div class="hc-l"><span>${CATL[c]}</span><b>${Math.round(p.pt)}<small> / ${p.w}点</small></b></div><div class="hc-b"><i style="width:${p.pt/p.w*100}%"></i><em style="left:${goal[c]/p.w*100}%"></em></div><div class="hc-g">目標 ${goal[c]}点</div></div>`; }).join('');
-  const infos=S.map(st=>stepInfo(st,g)); let cur=infos.findIndex(x=>!x.done); if(cur<0) cur=-1;
+  const infos=S.map(st=>stepInfo(st,g)); let cur=infos.findIndex((x,k)=>!x.done&&!S[k].opt); if(cur<0) cur=infos.findIndex(x=>!x.done);
+  const pe=planEst(g,S,infos); let cl=25,ch=25,num=0,divDone=false;
   const steps=S.map((st,k)=>{ const f=infos[k]; let stat,btn;
     if(st.kind==='drill'){ stat=`覚えた ${f.k} / ${f.n}問`; btn=`${st.d==='juyo'?'':`<button class="sb-n" data-k="${k}" data-w="note">📖 ノート</button>`}<button class="sb-q" data-k="${k}" data-w="q">${f.rest.length?`▶ 解く（残り${f.rest.length}問）`:'▶ もう一度解く'}</button>`; }
     else { const x=f.f; stat=x.best==null?`未受験・平均 ${f.r.avg}点`:`前回 ${x.last}点${x.wr?`・解き直し ${x.fx} / ${x.wr}問`:''}`; btn=`<button class="sb-q" data-k="${k}" data-w="q">${x.best==null?'▶ 本番形式で解く':(x.last>=60&&x.fx>=x.wr?'▶ 過去問をひらく':'▶ 解き直す')}</button>`; }
-    return `<li class="stp${f.done?' done':''}${k===cur?' cur':''}"><div class="stp-n">${f.done?'✓':k+1}</div><div class="stp-b"><div class="stp-t">${k===cur?'<span class="now">今やること</span>':''}${esc(st.t)}</div>${st.why?`<p>${esc(st.why)}</p>`:''}<div class="stp-p"><div class="bar"><i style="width:${Math.round(f.pct*100)}%"></i></div><span>${stat}</span></div><div class="stp-a">${btn}</div></div></li>`; }).join('');
+    let est='', div='';
+    if(st.gain){ cl+=st.gain[0]; ch+=st.gain[1];
+      est=st.opt?`<div class="stp-e">上積み ${st.gain[0]===st.gain[1]?st.gain[0]:`${Math.min(...st.gain)}〜${Math.max(...st.gain)}`}点</div>`:`<div class="stp-e">ここまで全部覚えると 仮想 <b>${Math.round(cl)}〜${Math.round(ch)}点</b></div>`; }
+    if(st.opt&&!divDone){ divDone=true; div='<li class="stp-div">ここから先は余裕があれば（過去問で確かめた上積みは0〜1点）</li>'; }
+    num++;
+    return `${div}<li class="stp${f.done?' done':''}${k===cur?' cur':''}${st.opt?' opt':''}"><div class="stp-n">${f.done?'✓':num}</div><div class="stp-b"><div class="stp-t">${k===cur?'<span class="now">今やること</span>':''}${esc(st.t)}</div>${st.why?`<p>${esc(st.why)}</p>`:''}${est}<div class="stp-p"><div class="bar"><i style="width:${Math.round(f.pct*100)}%"></i></div><span>${stat}</span></div><div class="stp-a">${btn}</div></div></li>`; }).join('');
   const kk=kkRounds(g).map(r=>{ const x=kkInfo(r); return `<tr><th>${r.lab}</th><td class="${x.best!=null&&x.best>=60?'ok':x.best!=null?'ng':''}">${x.best==null?'未受験':x.last+'点'}</td><td>${r.avg}点</td></tr>`; }).join('');
-  const gap=60-e.tot;
+  const tot=pe?pe.lo:e.tot, gap=60-tot;
   $('stage').innerHTML=`<div class="plan">
     <section class="hero"><div class="hero-top"><b>${g}級</b>${ex?`<span>${ex[1]}</span>`:''}${cd?`<em>${cd}</em>`:''}</div>
-      <div class="hero-main"><div class="hero-num"><small>推定得点</small><b>${e.tot}</b><span>/ 100点</span></div><div class="hero-msg">${gap>0?`合格ラインまで<b>あと${gap}点</b>`:`合格ライン<b>60点</b>を超える見込み`}</div></div>
-      <div class="gauge"><i style="width:${e.tot}%"></i><em></em></div><div class="gauge-l"><span>0</span><span class="g60">合格 60</span><span>100</span></div>
-      <div class="hero-cats">${cats}</div>
-      <p class="hero-note">推定得点は、このアプリで「覚えた」にした問題の割合と重要度から計算した目安です（4択の当て推量を含む）。実力は下の過去問の得点で確かめてください。</p></section>
+      <div class="hero-main"><div class="hero-num"><small>${pe?'推定得点（控えめ）':'推定得点'}</small><b>${tot}</b><span>/ 100点</span></div><div class="hero-msg">${gap>0?`合格ラインまで<b>あと${gap}点</b>`:`合格ライン<b>60点</b>を超える見込み`}${pe?`<span class="hero-hi">楽観的に見ると ${pe.hi}点</span>`:''}</div></div>
+      <div class="gauge"><i style="width:${tot}%"></i><em></em></div><div class="gauge-l"><span>0</span><span class="g60">合格 60</span><span>100</span></div>
+      ${pe?'':`<div class="hero-cats">${cats}</div>`}
+      <p class="hero-note">${pe?'2025年の過去問3回で、各段階を覚えると何点ぶん解けるようになるかを確かめ、いまの進み具合を掛けた点数です。控えめ＝覚えた語が正解の選択肢にそのまま出る問題だけを数えた場合。楽観＝解説の内容まで含めた場合。どちらも、残りの問題は4択の当て推量（25%）で計算しています。':'推定得点は、このアプリで「覚えた」にした問題の割合と重要度から計算した目安です（4択の当て推量を含む）。'}</p></section>
     <h2 class="plan-h">合格までの道筋<small>上から順に進めます</small></h2><ol class="steps">${steps}</ol>
     ${kk?`<section class="pcard"><h3>過去問の得点</h3><table class="pk"><thead><tr><th>回</th><th>あなた</th><th>受検者の平均</th></tr></thead><tbody>${kk}</tbody></table></section>`:''}
     ${ex?`<section class="pcard"><h3>当日の時間</h3><p>${ex[2]}</p></section>`:''}</div>`;
