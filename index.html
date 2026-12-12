@@ -629,6 +629,7 @@ function factsFor(opt){
 }
 const lineHtml=l=>{ if(l[0]==='\u0001') return '<span class="s3">'+fq(l.slice(1))+'</span>'; const m=l.match(/^([^＝]{1,14})＝(.+)$/); return m?`<span class="nk">${rb(esc(m[1]))}</span><span class="nd">―</span>${rb(esc(m[2]))}`:rb(esc(l)); };
 function linkBox(opts,corr,picked,q){
+  if(/^[A-D](\s*→\s*[A-D])+$/.test(String(opts[corr]))) return '';   // 並べ替えの問題には出さない（記号どうしを結びつけても意味がない）
   LINKQ=q||'';
   const ents=[], seen=new Set();
   [opts[corr]].concat(opts.filter((o,k)=>k!==corr)).forEach(o=>factsFor(o).forEach(([t,ls])=>{ if(seen.has(t)) return; seen.add(t); ents.push({t,ls,kids:[],ok:o===opts[corr],ng:picked!=null&&picked!==corr&&o===opts[picked]}); }));
@@ -1208,6 +1209,9 @@ $('kijunBtn').onclick=()=>{ $('stage').innerHTML=KIJUN_PAGE;
  up('core',28,{q:'原爆ドームは、どの登録基準で登録された？'});
  up('k2j',2,{q:'百舌鳥・古市古墳群の古墳を、墳丘の長い順に並べると？'});
  up('k2j',6,{q:'沖ノ島の祭祀の場所の変化を、古い順に並べると？'});
+ // 並べ替えの解説：正しい順を「記号＋できごと（年）」で矢印つなぎにする
+ (DECKS.k2b||[]).forEach(c=>{ if(!/^[A-D](→[A-D])+$/.test(c.a)) return; const m=String(c.n||'').match(/^正しい順：(.+?)。/); if(!m) return;
+   const ev=m[1].split('　'), L=c.a.split('→'); if(ev.length===L.length) c.n='正しい順：'+ev.map((e,i)=>L[i]+'. '+e).join(' → ')+'。'; });
  const sw=(d,i,a,b)=>{ const c=DECKS[d]&&DECKS[d][i]; if(c&&c.mc){ const k=c.mc.indexOf(a); if(k>0) c.mc[k]=b; } };
  sw('core',21,'島原の乱後の鎖国令','大坂の陣（おおさかのじん）'); sw('w1',13,'精霊崇拝のみ','太陽信仰'); sw('w1',13,'祖先崇拝','浄土信仰'); sw('w1',19,'カルスト','テプイ');
 })();
