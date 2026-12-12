@@ -455,6 +455,14 @@ function linkBox(opts,corr,picked,q){
 }
 function choices(i){
   const cs=C(), c=cs[i], ans=c.a;
+  if(deck==='san3'){
+    // 正解以外は毎回入れかえる：同じ章から1つ、ほかの章から2つ（同じ答えの重複なし）
+    const grpS=x=>Math.floor(x.st/1000);
+    const same=shuffle(cs.filter(x=>x!==c&&x.a!==ans&&grpS(x)===grpS(c)).map(x=>x.a));
+    const other=shuffle(cs.filter(x=>x!==c&&x.a!==ans&&grpS(x)!==grpS(c)).map(x=>x.a));
+    const pick=[]; for(const a of same.slice(0,1).concat(other)){ if(pick.length>=3) break; if(!pick.includes(a)) pick.push(a); }
+    return {opts:shuffle([ans].concat(pick)), corr:ans};
+  }
   if(c.mc) return {opts:ordYears(shuffle(c.mc.slice())), corr:c.mc[0]};
   const grp=x=>{const t=x.st; if(t==null) return x.site||''; return t>=1000?Math.floor(t/1000):(t>=100?Math.floor(t/100):t);};
   const core=x=>x.replace(/（[^）]*）/g,'');
@@ -492,7 +500,7 @@ function render(){
     <p class="q">${fq(c.q)}</p>
     <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a">${rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${rb(esc(c.n))}</p>${pgLine(c.pg2)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
     <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
-  if(fmt==='mc'){
+  if(fmt==='mc'||deck==='san3'){
     const ch=choices(i), opts=ch.opts, corr=opts.indexOf(ch.corr);
     const box=document.createElement('div'); box.className='opts4';
     box.innerHTML=opts.map((o,k)=>`<button class="opt4" data-k="${k}"><span class="no">${k+1}</span><span>${rb(esc(o))}</span></button>`).join('');
