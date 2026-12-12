@@ -281,6 +281,7 @@ html{background:#000}
   <button class="notebtn" id="kijunBtn" hidden>📖 登録基準1〜10の覚え方・動画</button>
   <button class="notebtn" id="sumBtn" hidden>📖 まとめ（項目ごと・年表）⇔ 問題</button>
   <button class="notebtn" id="noteBtn" hidden>📖 まとめノート・解説動画（No.1〜20）</button>
+  <label class="storyf" id="ordWrap">「全問」の出す順 <select id="ordSel"><option value="seq">テキストの順番</option><option value="rnd">ランダム</option></select></label>
   <label class="storyf" id="impWrap" hidden>重要度 <select id="impSel"><option value="0">すべて</option><option value="1">★★★ 最重要だけ</option><option value="2">★★★＋★★</option><option value="9">重要度の高い順に出す</option></select></label>
   <label class="storyf" id="storyWrap3" hidden>章でしぼる <select id="storySel3"><option value="0">すべて</option><option value="1">日本の遺産</option><option value="2">海外（3〜6章）</option><option value="17">第7章 歴史地区と旧市街</option><option value="18">第8章 都市計画</option><option value="19">第9章 キリスト教</option><option value="20">第10章 キリスト教（正教会）</option><option value="21">第11章 イスラム教</option><option value="22">第12章 仏教</option><option value="23">第13章 世界の宗教</option><option value="24">第14章 古代ギリシャとヘレニズム</option><option value="25">第15章 ローマ帝国</option><option value="26">第16章 先史時代</option><option value="27">第17章 古代文明</option><option value="28">第18章 アメリカ大陸の文明</option><option value="29">第19章 東南アジアと南アジア</option><option value="30">第20章 ヨーロッパの建築様式</option><option value="31">第21章 近現代建築</option><option value="32">第22章 十字軍と騎士団</option><option value="33">第23章 大航海時代</option><option value="34">第24章 商業・交易・貿易</option><option value="35">第25章 混ざり合う文化</option><option value="36">第26章 近代国家</option><option value="37">第27章 産業遺産</option><option value="38">第28章 未来への教訓</option><option value="39">第29章 記憶の場</option><option value="40">第30章 地球の歴史</option><option value="41">第31章 カルスト地形</option><option value="42">第32章 氷河地形</option><option value="43">第33章 湖・湿地帯</option><option value="44">第34章 森林・熱帯雨林</option><option value="45">第35章 草原</option><option value="46">第36章 火山</option><option value="47">第37章 化石出土地帯</option><option value="48">第38章 固有の生態系</option><option value="49">第39章 海洋生態系</option><option value="50">第40章 絶滅危惧種</option></select></label>
   <label class="storyf" id="storyWrap2" hidden>物語でしぼる <select id="storySel2"><option value="0">すべての物語</option><option value="1">① 世界遺産の誕生</option><option value="2">② 決める人たち</option><option value="3">③ 登録までの道</option><option value="4">④ 考え方と危機</option><option value="5">⑤ 縄文から古墳へ</option><option value="6">⑥ 飛鳥から奈良へ</option><option value="7">⑦ 平安時代</option><option value="8">⑧ 信仰の山と道</option><option value="9">⑨ 武士と王国</option><option value="10">⑩ 江戸のくらし</option><option value="11">⑪ 近代化と戦争</option><option value="12">⑫ 日本の自然</option></select></label>
@@ -384,7 +385,8 @@ const C=()=>DECKS[deck];
 const isDue=i=>!srs[i]||srs[i].d<=today();
 const dueCount=()=>C().filter((c,i)=>isDue(i)).length;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function updateScore(){const N=C().length,k=C().filter((c,i)=>srs[i]&&srs[i].b>0).length;$('known').textContent=k;$('total').textContent=N;$('barfill').style.width=(k/N*100)+'%';$('mDue').textContent='復習 '+dueCount()+'問';$('mAll').textContent=(deck==='juyo'||deck==='kaigai'||(deck==='k2b'||deck==='k2j')||deck==='w1')?'全'+N+'問（順）':'全'+N+'問'}
+function ordSeq(){ let v=null; try{v=ls.get('sekai3-order')}catch(e){} v=v||'seq'; const el=document.getElementById('ordSel'); if(el&&el.value!==v) el.value=v; return v==='seq'; }
+function updateScore(){const N=C().length,k=C().filter((c,i)=>srs[i]&&srs[i].b>0).length;$('known').textContent=k;$('total').textContent=N;$('barfill').style.width=(k/N*100)+'%';$('mDue').textContent='復習 '+dueCount()+'問';$('mAll').textContent='全'+N+'問'+(ordSeq()?'（順番）':'（ランダム）')}
 const STORY2={1:'① 世界遺産の誕生',2:'② 決める人たち',3:'③ 登録までの道',4:'④ 考え方と危機',5:'⑤ 縄文から古墳へ',6:'⑥ 飛鳥から奈良へ',7:'⑦ 平安時代',8:'⑧ 信仰の山と道',9:'⑨ 武士と王国',10:'⑩ 江戸のくらし',11:'⑪ 近代化と戦争',12:'⑫ 日本の自然'};
 function fillStory2(d){const r=d==='k2b'?[1,2,3,4]:[5,6,7,8,9,10,11,12];$('storySel2').innerHTML='<option value="0">すべての物語</option>'+r.map(k=>`<option value="${k}">${STORY2[k]}</option>`).join('');}
 function migrateK2(d){try{if(ls.get('sekai3-srs-'+d))return;const old=JSON.parse(ls.get('sekai3-srs-k2s')||'null');if(!old)return;const n={};DECKS[d].forEach((c,i)=>{if(old[c.oi])n[i]=old[c.oi];});ls.set('sekai3-srs-'+d,JSON.stringify(n));}catch(e){}}
@@ -404,7 +406,7 @@ function start(m){
   const ids=C().map((c,i)=>i).filter(i=>(m==='all'||m==='m3'||isDue(i))&&(!sf||stOf(C()[i])===sf)&&(!iv||(C()[i].imp||2)<=iv));
   const impSort=q=>{ if(iv0===9) q.sort((a,b)=>(C()[a].imp||2)-(C()[b].imp||2)); return q; };
   if(m==='m3'){queue=impSort(build3(ids)); sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); return;}
-  queue=((deck==='juyo'||deck==='kaigai'||(deck==='k2b'||deck==='k2j')||deck==='w1')&&m==='all')?ids.sort((a,b)=>C()[a].st-C()[b].st):shuffle(ids); impSort(queue); sessOk=0; saveSess(); updateScore(); render();
+  queue=(m==='all'&&ordSeq())?ids.sort((a,b)=>((C()[a].st??a)-(C()[b].st??b))||(a-b)):shuffle(ids); impSort(queue); sessOk=0; saveSess(); updateScore(); render();
 }
 function badge(c){ return badge0(c)+(c.imp&&deck!=='san3'?['','<span class="badge k3b">★★★</span>','<span class="badge k4">★★</span>','<span class="badge both">★</span>'][c.imp]:''); }
 function badge0(c){
@@ -607,6 +609,7 @@ $('storySel').onchange=()=>start(mode);
 $('storySel2').onchange=()=>start(mode);
 $('storySel3').onchange=()=>start(mode);
 $('impSel').onchange=()=>start(mode);
+$('ordSel').onchange=()=>{ try{ls.set('sekai3-order',$('ordSel').value)}catch(e){} updateScore(); start('all'); };
 $('reset').onclick=()=>{if(confirm(`「${NAMES[deck]}」の記録をすべて消しますか？`)){srs={};save();start('due')}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSess()});
 
