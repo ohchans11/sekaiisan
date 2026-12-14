@@ -483,6 +483,38 @@ html.phv-lock{overflow:hidden}
 .phsc-a{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .phsc-a button{font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ai);cursor:pointer}
 tr.phrow td{background:var(--paper)}
+/* v12：まず読む → 9問ずつ解く */
+.pre-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;margin:0 0 10px;color:var(--sub);white-space:nowrap}
+.pre-top b{background:var(--ai);color:var(--ai-ink);border-radius:999px;padding:4px 10px;font-size:13px}
+.pre-top span{border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+.pre-step{font-size:13px;font-weight:700;color:var(--ai);margin:0 0 6px}
+.pre-lead{font-size:14px;line-height:1.7;color:var(--sub);margin:0 0 12px}
+.pre-lead b{color:var(--ink)}
+.pre-lead b.redw{color:#C0392B}
+.pre-g{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;background:var(--paper)}
+.pre-g h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:16px;line-height:1.5;color:var(--ai)}
+.pre-g h3 small{font-weight:400;font-size:12.5px;color:var(--sub)}
+.pre-g ul{margin:0;padding-left:1.15em}
+.pre-g li{font-size:16px;line-height:1.75;margin:3px 0}
+.pre-g.qa h3{font-size:14.5px;color:var(--ink);font-weight:600}
+.pre-g.qa ul{list-style:none;padding-left:0}
+.pre-g.qa li::before{content:"→ ";color:var(--sub)}
+.pre .actions{margin-top:14px}
+.pre-off{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--sub);margin-top:12px}
+.pre-off input{width:18px;height:18px;flex:0 0 auto}
+.step-prog{margin:4px 0 16px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.step-prog b{display:block;font-size:14px;margin-bottom:6px}
+.sp-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.sp-bar i{display:block;height:100%;background:var(--ok)}
+.step-prog span{display:block;font-size:13px;color:var(--sub);margin-top:6px}
+.storyf.chk{gap:10px;line-height:1.5;align-items:flex-start}
+.storyf.chk input{width:20px;height:20px;flex:0 0 auto;margin:1px 0 0}
+.bar.two,.sp-bar.two{display:flex}
+.bar.two i,.sp-bar.two i{flex:0 0 auto}
+.bar i.pv,.sp-bar i.pv{opacity:.38}
+.pv-note{font-size:15px;color:var(--ink)!important;margin:-6px 0 16px!important;line-height:1.6}
+.pv-note small{display:block;font-size:13px;color:var(--sub);margin-top:4px;line-height:1.6}
+.pace-note{display:block;font-size:12px;opacity:.85;margin-top:4px;line-height:1.6}
 .nc-t th small.s3ex{color:var(--sub);letter-spacing:0;font-size:10.5px;line-height:1.4;margin-top:2px}
 .nt-th.s3rg button{flex:1 1 30%}
 .nt-th.s3rg button small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
@@ -515,6 +547,8 @@ tr.phrow td{background:var(--paper)}
     <button id="fMc" aria-pressed="true">4択で解く</button>
     <button id="fQa" aria-pressed="false">一問一答で解く</button>
   </div>
+  <label class="storyf chk"><input type="checkbox" id="preChk" checked> <span>はじめての問題は、先に「まず読む」を出す</span></label>
+  <label class="storyf chk"><input type="checkbox" id="easyChk" checked> <span>文章4択のはじめての文は、語を1つ選ぶ形で出す</span></label>
   <label class="storyf" id="ordWrap">「全問」の出す順 <select id="ordSel"><option value="seq">テキストの順番</option><option value="rnd">ランダム</option></select></label>
   <label class="storyf" id="impWrap" hidden>重要度 <select id="impSel"><option value="0">すべて</option><option value="1">★★★ 最重要だけ</option><option value="2">★★★＋★★</option><option value="9">重要度の高い順に出す</option></select></label>
   <label class="storyf" id="tfWrap" hidden>テーマでしぼる <select id="tfSel"><option value="">すべて</option></select></label>
@@ -617,20 +651,26 @@ function load(){
 const save=()=>{ls.set('sekai3-srs-'+deck,JSON.stringify(srs));ls.set('sekai3-deck',deck)};
 let fmt=(()=>{try{return localStorage.getItem('sekai3-fmt')||'mc'}catch(e){return 'mc'}})();
 let mode='m3', queue=[], sessOk=0, sessNg=0, sessList=[], revealed=false;
+let STEP=null, TF_W3=false, PRE_IDS=new Set(), PRE_DECK='', PRE_SKIP=false;   // v12：プランの段階／文章4択を語えらびの形で作る／この回の「まず読む」に出した問題
+const PRE_ON=()=>{ try{ return ls.get('sekai3-pre')!=='0'; }catch(e){ return true; } }, EASY_ON=()=>{ try{ return ls.get('sekai3-easy')!=='0'; }catch(e){ return true; } };
+// 覚えた＝あとの回に、本番と同じ形でも正解した問題。e＝読んですぐ（または語を選ぶ形で）正解しただけの「確かめ待ち」
+const KN=s=>!!(s&&s.b>0&&!s.e), PV=s=>!!(s&&s.b>0&&s.e), preHas=i=>PRE_DECK===deck&&PRE_IDS.has(i), preReset=skip=>{ PRE_IDS=new Set(); PRE_DECK=deck; PRE_SKIP=!!skip; };
 const SESSION=9;
 const ordered=()=>deck==='juyo'||deck==='kaigai'||(deck==='k2b'||deck==='k2j')||deck==='w1';
-function build3(ids){
+function build3(ids,inOrder){
   const t=today(), cs=C();
   const imp=i=>(cs[i].d||2);
   const wrong=ids.filter(i=>srs[i]&&srs[i].b===0).sort((a,b)=>imp(a)-imp(b)||(srs[a].w||0)-(srs[b].w||0));
-  const due=shuffle(ids.filter(i=>srs[i]&&srs[i].b>0&&srs[i].d<=t));
-  let fresh=shuffle(ids.filter(i=>!srs[i])); if(deck==='san3'||S3X.has(deck)) fresh.sort((a,b)=>(C()[a].imp||2)-(C()[b].imp||2));
+  const due=shuffle(ids.filter(i=>KN(srs[i])&&srs[i].d<=t));
+  const prov=shuffle(ids.filter(i=>PV(srs[i])));   // 確かめ待ち：前の回に、読んですぐ正解した問題
+  let fresh=inOrder?ids.filter(i=>!srs[i]):shuffle(ids.filter(i=>!srs[i])); if(deck==='san3'||S3X.has(deck)) fresh.sort((a,b)=>(C()[a].imp||2)-(C()[b].imp||2));
   if(TFD.has(deck)){ const o=tfOrd(); fresh.sort((a,b)=>((cs[a].imp||2)-(cs[b].imp||2))||(o[cs[a].h]-o[cs[b].h])); }
   const take=(arr,n)=>arr.splice(0,Math.max(0,n));
-  const w=take(wrong,3), d=take(due,2);
-  let f=take(fresh,SESSION-w.length-d.length);
-  let extra=[]; if(w.length+d.length+f.length<SESSION){extra=take(wrong,SESSION-w.length-d.length-f.length); if(w.length+d.length+f.length+extra.length<SESSION)extra=extra.concat(take(due,SESSION-w.length-d.length-f.length-extra.length));}
-  const rev=shuffle(w.concat(d,extra)); const out=[];
+  const w=take(wrong,3), pv=take(prov,Math.min(5,SESSION-w.length)), d=take(due,Math.min(2,SESSION-w.length-pv.length));
+  let f=take(fresh,SESSION-w.length-pv.length-d.length);
+  let extra=[]; const tot=()=>w.length+pv.length+d.length+f.length+extra.length;
+  if(tot()<SESSION){ pv.push(...take(prov,SESSION-tot())); if(tot()<SESSION) extra=take(wrong,SESSION-tot()); if(tot()<SESSION) extra=extra.concat(take(due,SESSION-tot())); }
+  const rev=shuffle(w.concat(d,extra)); const out=pv.slice();   // 先に「確かめ」（前の回の分を、本番と同じ形で）。そのあと、はじめての問題
   // 新しい問題の間に、復習・間違えた問題を混ぜる
   while(f.length||rev.length){ if(f.length)out.push(f.shift()); if(f.length)out.push(f.shift()); if(rev.length)out.push(rev.shift()); }
   return out;
@@ -649,7 +689,7 @@ const isDue=i=>!srs[i]||srs[i].d<=today();
 const dueCount=()=>C().filter((c,i)=>isDue(i)).length;
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function ordSeq(){ let v=null; try{v=ls.get('sekai3-order')}catch(e){} v=v||'seq'; const el=document.getElementById('ordSel'); if(el&&el.value!==v) el.value=v; return v==='seq'; }
-function updateScore(){const N=C().length,k=C().filter((c,i)=>srs[i]&&srs[i].b>0).length;$('known').textContent=k;$('total').textContent=N;$('barfill').style.width=(k/N*100)+'%';$('mDue').textContent='復習 '+dueCount()+'問';$('mAll').textContent='全'+N+'問'; ordSeq();}
+function updateScore(){const N=C().length,k=C().filter((c,i)=>KN(srs[i])).length;$('known').textContent=k;$('total').textContent=N;$('barfill').style.width=(k/N*100)+'%';$('mDue').textContent='復習 '+dueCount()+'問';$('mAll').textContent='全'+N+'問'; ordSeq();}
 const STORY2={1:'① 世界遺産の誕生',2:'② 決める人たち',3:'③ 登録までの道',4:'④ 考え方と危機',5:'⑤ 縄文から古墳へ',6:'⑥ 飛鳥から奈良へ',7:'⑦ 平安時代',8:'⑧ 信仰の山と道',9:'⑨ 武士と王国',10:'⑩ 江戸のくらし',11:'⑪ 近代化と戦争',12:'⑫ 日本の自然'};
 function fillStory2(d){const r=d==='k2b'?[1,2,3,4]:[5,6,7,8,9,10,11,12];$('storySel2').innerHTML='<option value="0">すべての物語</option>'+r.map(k=>`<option value="${k}">${STORY2[k]}</option>`).join('');}
 function migrateK2(d){try{if(ls.get('sekai3-srs-'+d))return;const old=JSON.parse(ls.get('sekai3-srs-k2s')||'null');if(!old)return;const n={};DECKS[d].forEach((c,i)=>{if(old[c.oi])n[i]=old[c.oi];});ls.set('sekai3-srs-'+d,JSON.stringify(n));}catch(e){}}
@@ -663,6 +703,7 @@ function setDeck(d){deck=d;$('noteBtn').hidden=d!=='juyo';$('kijunBtn').hidden=d
   }
   start('m3')}
 function start(m){
+  STEP=null; preReset(); try{ ls.set('sekai3-step','null'); }catch(e){}
   mode=m; WEAK=null; $('mMock').setAttribute('aria-pressed',false); $('m3').setAttribute('aria-pressed',m==='m3'); $('mDue').setAttribute('aria-pressed',m==='due'); $('mAll').setAttribute('aria-pressed',m==='all');
   const sf=deck==='kaigai'?parseInt($('storySel').value,10):((deck==='k2b'||deck==='k2j')?parseInt($('storySel2').value,10):(deck==='san3'?parseInt($('storySel3').value,10):0));const stOf=c=>(deck==='k2b'||deck==='k2j'||deck==='san3')?Math.floor(c.st/1000):Math.floor(c.st/100);
   const iv0=$('impWrap').hidden?0:parseInt($('impSel').value,10), iv=iv0===9?0:iv0;
@@ -1094,7 +1135,12 @@ function tfFill(d){ const w=$('tfWrap'), e=$('tfSel'); w.hidden=!TFD.has(d); if(
     else html+=o.map(opt).join('');
     e.innerHTML=html; e.dataset.d=d; e.value=''; } }
 function tfPrep(c,cs){
-  cs=cs||C(); tfInfo(c);
+  cs=cs||C(); tfInfo(c); c._w3=false;
+  if(TF_W3&&c._al.some(a=>a.length>1)){   // 語を1つ選ぶ形：同じ文の中で、語だけがちがう
+    const js=[]; c._al.forEach((a,j)=>{ if(a.length>1) js.push(j); }); const j=js[Math.floor(Math.random()*js.length)], br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'); let n=-1;
+    const A=c._al[j], hint=A[0].length>=2&&nm.includes(A[0])&&!A.slice(1).every(x=>nm.includes(x));   // 見出しの名前が答えのヒントになる文は、名前を出さない
+    c.q=(hint?'次の文の':nm+'について、')+'（　　）に当てはまるものはどれか。\n「'+c.s.replace(TFRE,(m,g)=>{ n++; return n===j?'（　　）':g.split('|')[0]; })+'」';
+    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(c._al[j].slice())); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; }
   const all=cs.filter(x=>x.h===c.h&&x!==c).map(tfInfo), lim=Math.max(2,c.imp||2);
   const pick=pool=>{ const out=[]; for(const x of shuffle(pool.slice())){ if(out.length>=3) break; if(!tfConf(c,x)&&out.every(y=>!tfConf(x,y))) out.push(x); } return out; };
   let sib=pick(all.filter(x=>(x.imp||2)<=lim));        // ★★★の文には、細かすぎる文を並べない
@@ -1176,8 +1222,8 @@ function render(){
     $('restart').onclick=()=>start('all'); updateScore(); return;
   }
   const i=queue[0], c=C()[i], s=srs[i];
-  if(c.kind==='st') stPrep(c); else if(c.kind==='tf') tfPrep(c);
-  const stage=!s?'はじめて':`${s.b>0?'復習'+s.b+'回目':'もう一度'}`;
+  if(c.kind==='st') stPrep(c); else if(c.kind==='tf'){ TF_W3=EASY_ON()&&!WEAK&&(!s||s.b===0); tfPrep(c); TF_W3=false; }
+  const stage=!s?'はじめて':PV(s)?'確かめ（前の回の分）':`${s.b>0?'復習'+s.b+'回目':'もう一度'}`;
   st.innerHTML=`<div class="meta"><span class="site">${rb(esc(siteLabel(c)))}</span>${badge(c)}<span class="count">${WEAK?`<span class="wk-tag">弱点強化 ${WEAK.step}/${WEAK.total}</span>`:''}${stage}　${mode==='m3'?'あと':'残り'} ${queue.length} 問</span></div>
     <p class="q">${fq(c.q)}</p>
     <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a${c.kind==='st'||c.kind==='tf'?' along':''}">${c.kind==='tf'?fq(c.am||c.a):rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${c.kind==='tf'?fq(c.n):rb(esc(c.n))}</p>${c.kind==='tf'&&!c.pg2?'<div class="pgref">📘 時事（2026年7月の世界遺産委員会までの内容。テキストには未掲載）</div>':pgLine(c.pg2)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
@@ -1218,7 +1264,9 @@ function reveal(){
 function mark(ok,quiet){
   const i=queue.shift(), t=today();
   if(mode==='m3') sessList.push([i,ok?1:0]);
-  if(ok){const b=Math.min(((srs[i]&&srs[i].b)||0)+1,INT.length); srs[i]={b,d:t+INT[b-1]*DAY}; sessOk++;}
+  if(ok){ const s0=srs[i], c0=C()[i], help=!WEAK&&((c0&&c0.kind==='tf'&&c0._w3)||preHas(i));
+    if(help) srs[i]={b:1,d:t,e:1}; else { const b=Math.min(((s0&&!s0.e&&s0.b)||0)+1,INT.length); srs[i]={b,d:t+INT[b-1]*DAY}; }
+    sessOk++; }
   else{ if(mode==='m3'){srs[i]={b:0,d:t,w:Date.now()}; sessNg++;} else {srs[i]={b:0,d:t+DAY,w:Date.now()}; queue.splice(Math.min(3,queue.length),0,i);} }
   save(); saveSess(); updateScore(); if(!quiet) render(); window.scrollTo({top:0});
 }
@@ -1431,9 +1479,10 @@ function openNoteFor(d){
   if(d==='kijun'){ openKijun(); return; }
   openSum();
 }
-function sumSolve(ids,k){ RET=(k!=null&&k>=0)?{type:'note',k}:RET; SUM_FROMQ=null; setViewUI('drill');
+function sumSolve(ids,k){ STEP=null; RET=(k!=null&&k>=0)?{type:'note',k}:RET; SUM_FROMQ=null; setViewUI('drill');
   ['m3','mDue','mAll','mMock'].forEach(x=>$(x).setAttribute('aria-pressed',false));
   mode='m3'; WEAK=null; queue=shuffle(ids.slice()); if(TFD.has(deck)){ const o=tfOrd(), cs=C(); queue.sort((a,b)=>o[cs[a].h]-o[cs[b].h]); }
+  preReset(true);   // ノートの行から解くときは「まず読む」を出さない（いま読んだところなので）
   sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); window.scrollTo({top:0}); }
 function sumLink(c,i,before){ if(deck==='juyo') return null;
   const b=document.createElement('button'); b.className='tonote';
@@ -1808,7 +1857,7 @@ const EXAM_T={'3':['2026-12-13T12:30:00+09:00','12月13日(日) 12:30〜13:20','
 const CATL={base:'基礎知識',japan:'日本の遺産',world:'海外の遺産'};
 const IW=[0,3,2,1];
 const srsOf=d=>{ if(d===deck) return srs||{}; try{return JSON.parse(ls.get('sekai3-srs-'+d)||'{}')||{}}catch(e){return {}} };
-function mastery(ds){ let a=0,b=0; ds.forEach(d=>{ const s=srsOf(d); DECKS[d].forEach((c,i)=>{ const w=IW[c.imp||2]; b+=w; if(s[i]&&s[i].b>0) a+=w; }); }); return b?a/b:0; }
+function mastery(ds){ let a=0,b=0; ds.forEach(d=>{ const s=srsOf(d); DECKS[d].forEach((c,i)=>{ const w=IW[c.imp||2]; b+=w; if(KN(s[i])) a+=w; }); }); return b?a/b:0; }
 function estScore(g){ const W=PLAN_W[g],cov=PLAN_COV[g],cat=PLAN_CAT[g]; let tot=0; const parts={};
   for(const c in W){ const m=mastery(cat[c]), p=W[c]*(0.25+0.75*cov[c]*m); parts[c]={pt:p,w:W[c],m}; tot+=p; }
   return {tot:Math.round(tot),parts}; }
@@ -1823,15 +1872,16 @@ function planSteps(g){ const S=[], i1=c=>(c.imp||2)===1, i2=c=>(c.imp||2)===2, o
   if(g==='2'){
     // 上積み点＝2025年の過去問3回（180問）と照合した実測（[控えめ,楽観]、3回の平均）。2026年12月の本試験は自己採点56点（基礎＋時事18/20・日本16/27・海外22/53）。
     const ov=c=>!c.jp, jp=c=>!!c.jp, i3=c=>(c.imp||2)===3;
-    dr('12月の復習　落とした所の関連','2026年12月の3級・2級で落とした問題と、？を付けた問題のまわり。まずここで穴をふさぐ。','fuku',()=>true,[1,1.8]);
+    dr('12月の復習 ① 日本の遺産（文章4択）','12月に落とした所と、そのまわりの文。本番の日本の問題と同じ「同じ遺産の文で、語が1つちがう」形で確かめる（過去問3回の日本55問のうち、46問がこの形）。「日本の遺産 文章4択」の一部なので、覚えた分はそちらにも数えられる。','jb',c=>!!c.fk,null);
+    dr('12月の復習 ② 海外の遺産・時事','3級・2級で落とした海外の遺産と、時事・用語のまわり。','fuku',c=>!c.fj,[0.6,1.1]);
     dr('基礎知識　文章4択 ★★★','条約・委員会・登録の流れ・危機遺産・時事を、4つの文から「正しいもの・正しくないもの」を選ぶ形で1文ずつ確かめる。過去問3回では、この187文でいちばん点が伸びた。','kb',i1,[18.5,21.5]);
     dr('必修リスト ★★★（最初の12件・日本の最初の4件・削除された遺産）','一覧で覚えるもの。「次のうち、1978年の最初の12件のひとつはどれか」のように、一覧から選ぶ形で確かめる。上積み点はまだ測っていない。','must',i1,null);
     dr('日本の遺産　文章4択 ★★★','27件を1件ずつ。選択肢の1文1文がテキストの記述で、本番の選択肢を1つずつ判定できるようにする。','jb',i1,[9.5,12.5]);
-    dr('海外の遺産　キーワード4択 ★★★','本番でいちばん多い形。遺産名を見て、赤字のキーワードを選ぶ。ここまでの約620問で、過去問3回の仮想点は合格ラインを超える。','rev',c=>ov(c)&&i1(c),[13,13.2]);
+    dr('海外の遺産　キーワード4択 ★★★','遺産名を見て、赤字のキーワードを選ぶ。海外の問題は、誤りの選択肢に「ほかの遺産のキーワード」が使われることが多い（過去問3回の海外60問のうち43問）。ここまでの約620問で、過去問3回の仮想点は合格ラインを超える。','rev',c=>ov(c)&&i1(c),[13,13.2]);
     dr('時事　2026年の世界遺産委員会','3月の試験も、直近の委員会は2026年7月の釜山。過去問の時事は当時の内容なので、上積みは小さく出ている。本番では毎回2〜3問出る。','jiji',()=>true,[1.2,.8]);
     dr('日本の遺産　文章4択 ★★','構成資産の説明や人物など、もう一段くわしい文。日本の満点をねらう。','jb',i2,[2,2.8]);
     dr('基礎知識　文章4択 ★★','機関の役割や制度のくわしい文。','kb',i2,[2,3.2]);
-    dr('海外の遺産　文章4択 ★★★','3つの説明文をもとにした文章4択。','st',c=>ov(c)&&i1(c),[3.8,5]);
+    dr('海外の遺産　文章4択 ★★★','3つの説明文をもとにした文章4択。誤りの文は、ほかの遺産の説明か、同じ遺産の語を1つ変えた文（本番の海外の文章問題と同じ作り）。','st',c=>ov(c)&&i1(c),[3.8,5]);
     dr('海外の遺産　テーマ別 文章4択 ★★★','テキストの'+WB_RANGE+'（'+WB_N+'件）。テキストの記述を1文ずつ、4つの文から選ぶ形で確かめる。'+(WB_LAST<40?'残りの章は順に追加する。':'')+'上積み点はまだ測っていない。','wb',i1,null);
     dr('必修リスト ★★（日本の遺産の登録年・危機遺産）','日本の27件の登録年と、テキストの危機遺産リストに載っている遺産。','must',i2,null,1);
     dr('国あて4択 ★★★','遺産名を見て、その遺産がある国を選ぶ。国が分かると、本番の選択肢を消しやすくなる。','kuni',i1,null,1);
@@ -1875,8 +1925,8 @@ function planEst(g,S,infos){ if(!S.some(st=>st.gain)) return null; let lo=25,hi=
   lo=Math.min(lo,95); hi=Math.min(hi,98);
   return {lo:Math.round(lo),hi:Math.round(hi)}; }
 function stepInfo(st,g){
-  if(st.kind==='drill'){ const s=srsOf(st.d), ids=DECKS[st.d].map((c,i)=>i).filter(i=>st.flt(DECKS[st.d][i])); const ok=ids.filter(i=>s[i]&&s[i].b>0);
-    return {ids,n:ids.length,k:ok.length,rest:ids.filter(i=>!(s[i]&&s[i].b>0)),done:ids.length>0&&ok.length/ids.length>=.9,pct:ids.length?ok.length/ids.length:0}; }
+  if(st.kind==='drill'){ const s=srsOf(st.d), ids=DECKS[st.d].map((c,i)=>i).filter(i=>st.flt(DECKS[st.d][i])); const ok=ids.filter(i=>KN(s[i]));
+    return {ids,n:ids.length,k:ok.length,pv:ids.filter(i=>PV(s[i])).length,rest:ids.filter(i=>!KN(s[i])),done:ids.length>0&&ok.length/ids.length>=.9,pct:ids.length?ok.length/ids.length:0}; }
   if(st.kind==='mock'){ const h=getJ('sekai3-mockhist-'+g,[]).filter(x=>x.n>=60); const ok=h.filter(x=>x.s/x.n>=.7).length, last=h.length?h[h.length-1]:null;
     return {mock:1,cnt:h.length,ok,last,done:ok>=2,pct:Math.min(1,ok/2)}; }
   const r=kkRounds(g).find(x=>x.id===st.id), f=kkInfo(r);
@@ -1887,7 +1937,7 @@ function planGo(st,what){ const g=curGrade();
   if(st.kind==='kako'){ kakoSet(st.id,g); setViewUI('kako'); kakoHome(); updHead(); window.scrollTo({top:0}); return; }
   if(deck!==st.d) setDeck(st.d);
   if(what==='note'){ setViewUI('note'); openNoteFor(st.d); window.scrollTo({top:0}); return; }
-  const inf=stepInfo(st,g); RET={type:'plan'}; sumSolve(inf.rest.length?inf.rest:inf.ids); }
+  stepSess(st); }
 function renderPlan(){ const g=curGrade(), e=estScore(g), ex=EXAM_T[g], S=planSteps(g), goal=PLAN_GOAL[g];
   $('sub').textContent=g+'級 合格プラン';
   let cd=''; if(ex){ const ms=Date.parse(ex[0])-Date.now(); if(ms>0){ const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000); cd=h>=48?`あと${Math.floor(h/24)}日`:`あと${h}時間${m}分`; } }
@@ -1895,7 +1945,7 @@ function renderPlan(){ const g=curGrade(), e=estScore(g), ex=EXAM_T[g], S=planSt
   const infos=S.map(st=>stepInfo(st,g)); let cur=infos.findIndex((x,k)=>!x.done&&!S[k].opt); if(cur<0) cur=infos.findIndex(x=>!x.done);
   const pe=planEst(g,S,infos); let cl=25,ch=25,num=0,divDone=false;
   const steps=S.map((st,k)=>{ const f=infos[k]; let stat,btn;
-    if(st.kind==='drill'){ stat=`覚えた ${f.k} / ${f.n}問`; btn=`${st.d==='juyo'?'':`<button class="sb-n" data-k="${k}" data-w="note">📖 ノート</button>`}<button class="sb-q" data-k="${k}" data-w="q">${f.rest.length?`▶ 解く（残り${f.rest.length}問）`:'▶ もう一度解く'}</button>`; }
+    if(st.kind==='drill'){ stat=`覚えた ${f.k} / ${f.n}問${f.pv?`・確かめ待ち ${f.pv}問`:''}`; btn=`${st.d==='juyo'?'':`<button class="sb-n" data-k="${k}" data-w="note">📖 ノート</button>`}<button class="sb-q" data-k="${k}" data-w="q">${f.rest.length?`▶ ${Math.min(SESSION,f.rest.length)}問解く（残り${f.rest.length}問）`:'▶ もう一度解く'}</button>`; }
     else if(st.kind==='mock'){ stat=f.cnt?`受けた回数 ${f.cnt}回・70点以上 ${f.ok}回${f.last?`・前回 ${Math.round(f.last.s/f.last.n*100)}点`:''}`:'まだ受けていない'; btn=`<button class="sb-q" data-k="${k}" data-w="q">▶ 模試を受ける（60問）</button>`; }
     else { const x=f.f; stat=x.best==null?`未受験・平均 ${f.r.avg}点`:`前回 ${x.last}点${x.wr?`・解き直し ${x.fx} / ${x.wr}問`:''}`; btn=`<button class="sb-q" data-k="${k}" data-w="q">${x.best==null?'▶ 本番形式で解く':(x.last>=60&&x.fx>=x.wr?'▶ 過去問をひらく':'▶ 解き直す')}</button>`; }
     let est='', div='';
@@ -1903,11 +1953,11 @@ function renderPlan(){ const g=curGrade(), e=estScore(g), ex=EXAM_T[g], S=planSt
       est=st.opt?(st.gain[1]>0?`<div class="stp-e">上積み ${st.gain[0]===st.gain[1]?st.gain[0]:`${Math.min(...st.gain)}〜${Math.max(...st.gain)}`}点</div>`:''):`<div class="stp-e">ここまで全部覚えると 仮想 <b>${Math.round(cl)===Math.round(ch)?Math.round(cl):Math.round(cl)+'〜'+Math.round(ch)}点</b></div>`; }
     if(st.opt&&!divDone){ divDone=true; div='<li class="stp-div">ここから先は余裕があれば</li>'; }
     num++;
-    return `${div}<li class="stp${f.done?' done':''}${k===cur?' cur':''}${st.opt?' opt':''}"><div class="stp-n">${f.done?'✓':num}</div><div class="stp-b"><div class="stp-t">${k===cur?'<span class="now">今やること</span>':''}${esc(st.t)}</div>${st.why?`<p>${esc(st.why)}</p>`:''}${est}<div class="stp-p"><div class="bar"><i style="width:${Math.round(f.pct*100)}%"></i></div><span>${stat}</span></div><div class="stp-a">${btn}</div></div></li>`; }).join('');
+    return `${div}<li class="stp${f.done?' done':''}${k===cur?' cur':''}${st.opt?' opt':''}"><div class="stp-n">${f.done?'✓':num}</div><div class="stp-b"><div class="stp-t">${k===cur?'<span class="now">今やること</span>':''}${esc(st.t)}</div>${st.why?`<p>${esc(st.why)}</p>`:''}${est}<div class="stp-p"><div class="bar two"><i style="width:${Math.round(f.pct*100)}%"></i>${f.pv?`<i class="pv" style="width:${Math.round(f.pv/Math.max(1,f.n)*100)}%"></i>`:''}</div><span>${stat}</span></div><div class="stp-a">${btn}</div></div></li>`; }).join('');
   const kk=kkRounds(g).map(r=>{ const x=kkInfo(r); return `<tr><th>${r.lab}</th><td class="${x.best!=null&&x.best>=60?'ok':x.best!=null?'ng':''}">${x.best==null?'未受験':x.last+'点'}</td><td>${r.avg}点</td></tr>`; }).join('');
   const tot=pe?pe.lo:e.tot, gap=60-tot;
   let pace=''; if(ex){ const days=Math.ceil((Date.parse(ex[0])-Date.now())/86400000); const rest=S.reduce((a,st,k)=>a+(st.kind==='drill'&&!st.opt?infos[k].rest.length:0),0);
-    if(days>10&&rest>0){ const per=Math.ceil(rest/(days-7)); pace=`<p class="hero-pace">残り <b>${rest}問</b>。1日 <b>${per}問</b>（3分の練習を${Math.max(1,Math.ceil(per/9))}回）で、試験の1週間前に全部終わります。</p>`; } }
+    if(days>10&&rest>0){ const need=S.reduce((a,st,k)=>{ if(st.kind!=='drill'||st.opt) return a; const ss=srsOf(st.d), help=PRE_ON()||(EASY_ON()&&TFD.has(st.d)); return a+infos[k].rest.reduce((x,i)=>x+((help&&!PV(ss[i]))?2:1),0); },0), per=Math.ceil(need/(days-7)); pace=`<p class="hero-pace">残り <b>${rest}問</b>。1日 <b>${per}問</b>ぶん（3分の練習を${Math.max(1,Math.ceil(per/9))}回）解くと、試験の1週間前に全部終わります。${need>rest?'<small class="pace-note">はじめての問題は「読んで解く」と「次の回の確かめ」の2回で数えています。</small>':''}</p>`; } }
   $('stage').innerHTML=`<div class="plan">
     <section class="hero"><div class="hero-top"><b>${g}級</b>${ex?`<span>${ex[1]}</span>`:''}${cd?`<em>${cd}</em>`:''}</div>
       <div class="hero-main"><div class="hero-num"><small>${pe?'推定得点（控えめ）':'推定得点'}</small><b>${tot}</b><span>/ 100点</span></div><div class="hero-msg">${gap>0?`合格ラインまで<b>あと${gap}点</b>`:`合格ライン<b>60点</b>を超える見込み`}${pe?`<span class="hero-hi">楽観的に見ると ${pe.hi}点</span>`:''}</div></div>
@@ -1933,6 +1983,92 @@ function optSum(){ const t=[fmt==='mc'?'4択':'一問一答', ordSeq()?'全問�
       b.onclick=()=>{ RET=null; if(r.type==='plan') setView('plan'); else { setViewUI('note'); openNoteFor(deck); const e=document.getElementById('nc'+r.k); if(e) setTimeout(()=>e.scrollIntoView({block:'start'}),30); } };
       a.prepend(b); } }
     updHead(); optSum(); }; }
+// 12月の復習：日本 文章4択のうち、落とした所とそのまわりの文（番号は公開後に変わらない）
+[55,43,44,347,348,21,19,32,20,34,35,25,290,291,293,294,705,301,308,65,66,64,83,73,63,162,161,169,168,160,506,511,516,510,509,507,508,515,517,139,140,151,212,481,482,499].forEach(i=>{ if(DECKS.jb[i]) DECKS.jb[i].fk=1; });
+(DECKS.fuku||[]).forEach((c,i)=>{ c.fj=(i<=12||(i>=30&&i<=35))?1:0; });   // fj＝日本の遺産の問題（①に置きかえた分）
+// ===== v12：「まず読む → 9問ずつ解く」（プランの段階・3分の練習） =====
+// STEP＝いまプランのどの段階を解いているか。PRE_IDS＝この回の「まず読む」に出した問題（読んですぐの正解は「確かめ待ち」にする）
+function stepIds(st){ return DECKS[st.d].map((c,i)=>i).filter(i=>st.flt(DECKS[st.d][i])); }
+function stepSess(st){ st=st||STEP; if(!st) return; if(deck!==st.d) setDeck(st.d); STEP=st;
+  try{ ls.set('sekai3-step',JSON.stringify({g:curGrade(),t:st.t})); }catch(e){}
+  const ids=stepIds(st), rest=ids.filter(i=>!KN(srs[i]));
+  setViewUI('drill'); ['m3','mDue','mAll','mMock'].forEach(x=>$(x).setAttribute('aria-pressed',false));
+  mode='m3'; WEAK=null; RET={type:'plan'}; SUM_FROMQ=null; preReset();
+  try{ $('sub').textContent=curGrade()+'級 '+(CAT_NAME[deck]||'')+' '+DECKS[deck].length+'問'; }catch(e){}   // 上の見出しを、プランからセットの名前に
+  queue=rest.length?build3(ids,true):shuffle(ids.slice()).slice(0,SESSION);
+  sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); window.scrollTo({top:0}); }
+// 今回はじめて出る問題の内容を、見出し（遺産・テーマ・問い）ごとにまとめる
+// 赤字の語に【】をつける（重なるときは長い語を優先）
+function markKw(x,kw){ const sp=[]; (kw||[]).slice().sort((a,b)=>b.length-a.length).forEach(k=>{ const p=k?x.indexOf(k):-1; if(p<0||sp.some(([a,b])=>p<b&&p+k.length>a)) return; sp.push([p,p+k.length]); });
+  sp.sort((a,b)=>b[0]-a[0]).forEach(([a,b])=>{ x=x.slice(0,a)+'【'+x.slice(a,b)+'】'+x.slice(b); }); return x; }
+// 「日本の遺産 本番形式」のカードから、正しい文だけを取り出す（誤りの選択肢は「まず読む」に並べない）
+const JPK=new Set(['ab','pas','s1','s0']);
+function jpLines(c){ const body=(String(c.q).split('\n')[1]||'').replace(/^「|」$/g,''), nt=String(c.n||'').split('。').map(x=>x.trim()).filter(x=>x&&!/2級|誤りの文|出た問題/.test(x));
+  if(c.kind==='ab'){ const m=/^A\. (.+?) — B\. (.+)$/.exec(String(c.a)); return m&&body.includes('（A）')&&body.includes('（B）')?[body.replace('（A）','【'+m[1]+'】').replace('（B）','【'+m[2]+'】')]:null; }
+  if(c.kind==='pas'){ const m=/「(.+?)」/.exec(String(c.n||'')); return m&&body.includes('【'+c.a+'】')?[body.replace('【'+c.a+'】','【'+m[1]+'】')]:null; }
+  const pre=/の構成資産として/.test(c.q)?'構成資産に含まれる：':'';
+  if(c.kind==='s1') return [String(c.a)].concat(nt);
+  if(c.kind==='s0'&&Array.isArray(c.mc)) return c.mc.filter(x=>x!==c.a).map(x=>pre+x).concat(nt);
+  return null; }
+function preFacts(nw){ const cs=C(), G=[], by={};
+  const add=(k,head,line,h,qa)=>{ let g=by[k]; if(!g){ g=by[k]={head,lines:[],h:h||'',qa:!!qa}; G.push(g); } if(line&&!g.lines.includes(line)) g.lines.push(line); };
+  nw.forEach(i=>{ const c=cs[i], rv=c.kind==='rev'?(String(c.q).split('\n')[1]||''):'';
+    if(c.kind==='tf'){ const br=c.jp||c.wq; add('h'+c.h,(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'),c.s.replace(TFRE,(m,g)=>'【'+g.split('|')[0]+'】'),(c.wq||(c.jp&&san3Idx(c.h)>=0))?c.h:''); }
+    else if(rv&&/（[\s　]+）/.test(rv)){ const base=rv.replace(/^「|」$/g,''), full=base.replace(/（[\s　]+）/,c.a), pos=base.search(/（[\s　]+）/); add('h'+c.h,'『'+c.h+'』','',c.h);
+      const g=by['h'+c.h]; g.rv=g.rv||[]; let e=g.rv.find(x=>x.full===full); if(!e){ e={full,m:[]}; g.rv.push(e); g.lines.push(e); } if(!e.m.some(x=>x[0]===pos)) e.m.push([pos,c.a.length]); }
+    else if(c.kind==='st'&&c.all&&c.all.length){ const j=san3Idx(c.h), kw=j>=0?(DECKS.san3[j].kw||[]):[]; c.all.forEach(x=>add('h'+c.h,'『'+c.h+'』',markKw(x,kw),c.h)); }
+    else if(deck==='san3'&&/^次の3つの説明文/.test(c.q)){ const t=(DECKS.st||[])[i], kw=c.kw||[];
+      ((t&&t.h===c.a&&t.all&&t.all.length)?t.all.map(x=>markKw(x,kw)):String(c.q).split('\n').slice(1).map(x=>x.replace(/^・/,''))).forEach(x=>add('h'+c.a,'『'+c.a+'』',x,c.a)); }
+    else if(JPK.has(c.kind)&&jpLines(c)){ const gen=!c.h||c.h==='日本の世界遺産'; jpLines(c).forEach(x=>add('h'+c.h,gen?(c.h||'日本の世界遺産'):'『'+c.h+'』',x,(!gen&&san3Idx(c.h)>=0)?c.h:'')); }
+    else if(/^次のA〜D/.test(c.q)&&/^正しい順：/.test(String(c.n||''))){   // 年代順の問題：出てくるできごとを、年表（古い順）にまとめる
+      const raw=String(c.n).replace(/^正しい順：/,'').replace(/。\s*$/,''), ps=raw.split(/\s*→\s*/).map(x=>/^(?:[A-D]\. )?(.+)（(\d{3,4})年）$/.exec(x.trim())), hd='年代順の問題に出るできごと（古い順）';
+      if(ps.length>1&&ps.every(Boolean)) ps.forEach(m=>add('ord',hd,'【'+m[2]+'年】 '+m[1])); else add('ord',hd,raw.replace(/[A-D]\. /g,'').replace(/（(\d{3,4}年)）/g,'（【$1】）'));
+      by.ord.ord=1; }
+    else { const q=String(c.q).split('\n').join(' '); add('q'+q,q,'【'+String(c.a)+'】','',1); } });
+  G.forEach(g=>{ g.lines=g.lines.map(l=>{ if(typeof l==='string') return l; let t=l.full; l.m.sort((a,b)=>b[0]-a[0]).forEach(([p,n])=>{ t=t.slice(0,p)+'【'+t.slice(p,p+n)+'】'+t.slice(p+n); }); return t; }); if(g.ord){ const y=x=>parseInt((/^【(\d+)年】/.exec(x)||[0,'99999'])[1],10); g.lines=g.lines.map((x,k)=>[x,k]).sort((p,q)=>y(p[0])-y(q[0])||p[1]-q[1]).map(x=>x[0]); } });
+  return G; }
+function showPre(nw){ const G=preFacts(nw), n=queue.length, tf=nw.some(i=>C()[i].kind==='tf')&&EASY_ON();
+  const nNew=nw.filter(i=>!srs[i]).length, nAg=nw.length-nNew;
+  const lead0=!nAg?`今回はじめて出る <b>${nNew}問</b>ぶんの内容です。`:!nNew?`前にまちがえた <b>${nAg}問</b>ぶんの内容です。`:`今回出る <b>${nw.length}問</b>（はじめて ${nNew}問・前にまちがえた ${nAg}問）ぶんの内容です。`;
+  const allSt=nw.every(i=>C()[i].kind==='st'), allS3=deck==='san3', plain=G.some(g=>!g.qa&&g.lines.some(l=>!/【/.test(l)));
+  const how=allSt?'説明文の<b class="redw">赤い語</b>は、テキストの赤字です。この文が、そのまま選択肢に出ます。':allS3?'説明文の<b class="redw">赤い語</b>は、テキストの赤字です。この3つの文から、遺産の名前を答えます。':'<b class="redw">赤い語</b>が問われます。'+(plain&&!tf?'赤い語のない文は、文として正しいかどうかが問われます。':'');
+  const head=g=>{ const j=g.h?san3Idx(g.h):-1, cty=j>=0?DECKS.san3[j].cty:'';
+    return `<h3><span>${g.qa?fq(g.head):rb(esc(g.head))}</span>${cty?`<small>${esc(cty)}</small>`:''}${g.h?`<button type="button" class="phb2" data-h="${esc(g.h)}" aria-label="写真を見る">📷 写真</button>`:''}</h3>`; };
+  $('stage').innerHTML=`<div class="pre"><div class="pre-top"><b>① まず読む</b><span>② 解く（${n}問）</span><span>③ 次回に確かめ</span></div>
+    ${STEP&&STEP.d===deck?`<p class="pre-step">${esc(STEP.t)}</p>`:''}
+    <p class="pre-lead">${lead0}${how}${tf?'②は語を1つ選ぶ形、③は本番と同じ「4つの文」の形です。':'②で正解した問題は、次の回にもう一度出ます（③）。'}③で正解すると「覚えた」になります。</p>
+    ${G.map(g=>`<section class="pre-g${g.qa?' qa':''}">${head(g)}<ul>${g.lines.map(l=>`<li>${fq(l)}</li>`).join('')}</ul></section>`).join('')}
+    <div class="actions"><button class="btn reveal" id="preGo">▶ 解く（${n}問）</button></div>
+    <label class="pre-off"><input type="checkbox" id="preOff"> 次からこの画面を出さない（「出題の設定」でもどせます）</label></div>`;
+  $('preGo').onclick=()=>{ if(PRE_DECK!==deck) preReset(); nw.forEach(i=>PRE_IDS.add(i)); if($('preOff').checked){ try{ ls.set('sekai3-pre','0'); }catch(e){} if($('preChk')) $('preChk').checked=false; } render(); window.scrollTo({top:0}); };
+  $('stage').querySelectorAll('.phb2').forEach(b=>b.onclick=()=>{ const sec=b.closest('section'), old=sec.querySelector('.phbox'); if(old){ old.remove(); return; }
+    sec.querySelector('h3').insertAdjacentHTML('afterend','<div class="phbox">'+photoHtml(b.dataset.h)+'</div>'); photoLoad(sec); }); }
+// 9問が終わった画面：「覚えた」と「確かめ待ち」を分けて出す。プランの段階なら、その段階の進み具合と「次の9問」
+function endFix(){ if(queue.length||mode!=='m3'||VIEW!=='drill') return; const e=$('stage').querySelector('.end'); if(!e||e.dataset.fx) return; e.dataset.fx='1';
+  const okAll=sessList.filter(x=>x[1]).length, pvS=sessList.filter(x=>x[1]&&PV(srs[x[0]])).length, tf=TFD.has(deck), big=e.querySelector('.big');
+  if(pvS&&big){ big.innerHTML=okAll+'<span style="font-size:20px"> 問 正解</span>';
+    const n=document.createElement('p'); n.className='pv-note';
+    n.innerHTML='覚えた <b>'+(okAll-pvS)+'問</b>　／　確かめ待ち <b>'+pvS+'問</b><small>確かめ待ちの問題は、次の回に'+(tf?'本番と同じ「4つの文」の形で':'')+'もう一度出ます。そこで正解すると「覚えた」になります。</small>';
+    big.after(n); }
+  const nt=e.querySelector('p.next');
+  if(!(STEP&&STEP.d===deck)){ const P=C().filter((c,i)=>PV(srs[i])).length; if(P&&nt) nt.textContent+='　／　確かめ待ち：'+P+'問'; return; }
+  const ids=stepIds(STEP), N=Math.max(1,ids.length), k=ids.filter(i=>KN(srs[i])).length, pv=ids.filter(i=>PV(srs[i])).length, rest=ids.length-k, nx=$('next3'), a=e.querySelector('.actions');
+  const p=document.createElement('div'); p.className='step-prog';
+  p.innerHTML='<b>'+esc(STEP.t)+'</b><div class="sp-bar two"><i style="width:'+Math.round(k/N*100)+'%"></i>'+(pv?'<i class="pv" style="width:'+Math.round(pv/N*100)+'%"></i>':'')+'</div><span>覚えた '+k+' / '+ids.length+'問'+(pv?'・確かめ待ち '+pv+'問':'')+(rest?'（まだの問題 '+(ids.length-k-pv)+'問）':'　✓ この段階は完了')+'</span>';
+  if(a) a.before(p);
+  if(nt) nt.remove();
+  e.querySelectorAll('p').forEach(x=>{ if(x.textContent.includes('次の3分で出てきます')) x.textContent=x.textContent.replace('次の3分で出てきます','次の回にまた出ます'); });
+  if(nx){ nx.textContent=rest?'▶ 次の'+Math.min(SESSION,rest)+'問へ':'▶ この段階をもう一度解く'; nx.onclick=()=>stepSess(); if(rest&&a){ a.prepend(nx); const pb=[...a.querySelectorAll('button')].find(b=>b!==nx&&/プランにもどる/.test(b.textContent)); if(pb) pb.className='btn ng'; } } }
+// 「まず読む」は、はじめての問題・前にまちがえた問題が出る直前に出す（その前に、前の回の「確かめ」が先に出る）
+const preNeed=i=>(!srs[i]||srs[i].b===0)&&!preHas(i);
+{ const _r0=render; render=function(){
+    if(VIEW==='drill'&&mode==='m3'&&!WEAK&&!(PRE_SKIP&&PRE_DECK===deck)&&queue.length&&PRE_ON()&&preNeed(queue[0])){ revealed=false; showPre(queue.filter(preNeed)); updHead(); optSum(); return; }
+    _r0(); endFix(); }; }
+{ const p=$('preChk'), e=$('easyChk');
+  if(p){ p.checked=PRE_ON(); p.onchange=()=>{ try{ ls.set('sekai3-pre',p.checked?'1':'0'); }catch(x){} if(VIEW==='drill'&&queue.length&&!revealed) render(); }; }
+  if(e){ e.checked=EASY_ON(); e.onchange=()=>{ try{ ls.set('sekai3-easy',e.checked?'1':'0'); }catch(x){} if(VIEW==='drill'&&queue.length&&!revealed) render(); }; } }
+// アプリを開き直したとき：途中の回がプランの段階のものなら、その段階のつづきとして扱う
+try{ const sv=JSON.parse(ls.get('sekai3-step')||'null'); if(sv&&sv.g===curGrade()&&queue.length&&mode==='m3'){ const st=planSteps(sv.g).find(x=>x.kind==='drill'&&x.t===sv.t&&x.d===deck); if(st){ STEP=st; RET={type:'plan'}; } } }catch(e){}
 (function(){ let v='plan'; try{ v=ls.get('sekai3-view')||'plan' }catch(e){} if(!['plan','drill','kako','note'].includes(v)) v='plan'; if(!$('gpick').hidden) v='plan'; setView(v); })();
 </script>
 </body>
