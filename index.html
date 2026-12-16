@@ -1554,7 +1554,7 @@ function openTfSum(focus){
   $('stage').innerHTML=`<div class="nt">${sumHead(`2級 ${wb?'海外の遺産（テーマ別）':jp?'日本の遺産':'基礎知識'}<small>くわしいノート</small>`)}
     ${thbar}<div class="nt-seg" id="tflvl"><button data-l="1" class="${lvl===1?'on':''}">★★★ だけ</button><button data-l="2" class="${lvl===2?'on':''}">★★ まで</button><button data-l="0" class="${lvl===0?'on':''}">すべて</button></div>
     <div class="nt-chips">${chips}</div>
-    <p class="nt-hint">2級テキストの記述を、${wb?'章（テーマ）ごと・遺産ごと':jp?'遺産ごと・項目ごと':'テーマごと・項目ごと'}にまとめたノートです。<b class="tfstar">★</b>は最重要の文、赤字は試験で入れ替えて問われる語。行をタップすると、その行の文が文章4択で出ます。${wb&&WB_LAST<40?`いまは${WB_RANGE}まで。残りの章は順に追加します。`:''}</p>${thgo}${body}</div>`;
+    <p class="nt-hint">2級テキストの記述を、${wb?'章（テーマ）ごと・遺産ごと':jp?'遺産ごと・項目ごと':'テーマごと・項目ごと'}にまとめたノートです。<b class="tfstar">★</b>は最重要の文、赤字は試験で入れ替えて問われる語。行をタップすると、その行の文が文章4択で出ます。${wb&&WB_LAST<40?`いまは${WB_RANGE}まで。残りの章は順に追加します。`:''}</p>${jp?jcJump():''}${thgo}${body}</div>`;
   sumBind();
   document.querySelectorAll('.phb2').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const sec=b.closest('section'), old=sec.querySelector('.phbox'); if(old){ old.remove(); return; }
     sec.querySelector('header').insertAdjacentHTML('afterend','<div class="phbox">'+photoHtml(b.dataset.h)+'</div>'); photoLoad(sec); });
@@ -2451,7 +2451,8 @@ function jcHtml(e){ const o=e&&e.jb?JCRIT.find(x=>x.h===e.jb):null; if(!o) retur
 function jcJump(){ return curGrade()==='2'&&SUM_OF[deck]==='japan'&&JC_MX>=0&&!SUM_FROMQ?`<button type="button" class="jcjump">📊 登録基準の一覧表と、基準ごとの理由<small>日本の27件・どの基準が、なぜ認められたか</small></button>`:''; }
 // ノートタブの一覧表：基準の見出しを押すと、その基準の項目へ動く（遺産ページの中では、その項目を開く＝既存の data-nk の処理）
 document.addEventListener('click',ev=>{ const q=ev.target&&ev.target.closest?ev.target.closest('.jcm th[data-nj], .jcjump'):null; if(!q||q.closest('#hsheet')) return;
-  const s=document.getElementById('nc'+(q.classList.contains('jcjump')?JC_MX:q.dataset.nj)); if(s){ ev.preventDefault(); s.scrollIntoView({behavior:'smooth',block:'start'}); } });
+  const j=q.classList.contains('jcjump')?JC_MX:+q.dataset.nj, s=document.getElementById('nc'+j); ev.preventDefault();
+  if(s&&s.classList.contains('jc')) s.scrollIntoView({behavior:'smooth',block:'start'}); else herOpen('@japan:'+j); });
 document.addEventListener('keydown',ev=>{ if(ev.key!=='Enter'&&ev.key!==' ') return; const t=ev.target&&ev.target.matches&&ev.target.matches('.jcm th[data-nj]')?ev.target:null; if(!t) return; ev.preventDefault(); t.click(); });
 
 (function(){ let v='plan'; try{ v=ls.get('sekai3-view')||'plan' }catch(e){} if(!['plan','drill','kako','note'].includes(v)) v='plan'; if(!$('gpick').hidden) v='plan'; setView(v); })();
