@@ -136,6 +136,7 @@ const byId = id => { const n = id.slice(0, 3), e = eps[n]; if (!e) return null; 
 // 一問一答の4択：ほかの問題の答えから、形の似たものを選ぶ
 function choices(c) {
   const ans = c.b, core = x => x.replace(/（[^）]*）/g, '');
+  if (c.d && c.d.length >= 3) { const opts = shuffle([ans].concat(c.d.slice(0, 3))); return { opts, corr: opts.indexOf(ans) }; }
   const kind = t => /[0-9０-９]/.test(t) ? 'num' : ((t.match(/[ァ-ヶー]/g) || []).length > t.length * 0.5 ? 'kata' : 'kanji');
   const A = core(ans), pool = [], seen = new Set([A]);
   shuffle(idx.flatMap(e => eps[e.num] ? eps[e.num].cards.map(x => ({ ...x, num: e.num })) : [])).forEach(x => {
@@ -144,6 +145,7 @@ function choices(c) {
     sc += Math.min(A.length, k.length) / Math.max(A.length, k.length) * 2;
     let suf = 0; while (suf < 3 && suf < A.length && suf < k.length && A[A.length - 1 - suf] === k[k.length - 1 - suf]) suf++; sc += suf * 2.5;
     sc += kind(A) === kind(k) ? 4 : -3;
+    if (c.k) sc += x.k === c.k ? 100 : (x.d ? -200 : -50);   // 同じ種類の答え（地域なら地域）から選ぶ
     pool.push([sc, x.b]); seen.add(k);
   });
   pool.sort((x, y) => y[0] - x[0]);
