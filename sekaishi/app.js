@@ -1,0 +1,403 @@
+{
+// ===== 記録：この端末（localStorage）と claude.ai のアカウント（db）の両方に保存 =====
+const PFX = 'sekaishi-';
+const MEM = {};
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PFX)) MEM[k] = localStorage.getItem(k); } } catch (e) {}
+let CLOUD = null, CLOUD_TIMER = null, CLOUD_READY = false;
+const ls = {
+  get(k) { return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : null; },
+  set(k, v) { MEM[k] = v; try { localStorage.setItem(k, v); } catch (e) {} if (CLOUD && CLOUD_READY) { clearTimeout(CLOUD_TIMER); CLOUD_TIMER = setTimeout(pushCloud, 1200); } },
+};
+async function pushCloud() { if (!CLOUD) return; const kv = {}; for (const k in MEM) if (k.startsWith(PFX) && MEM[k] != null) kv[k] = MEM[k]; try { await CLOUD.set({ kv, t: Date.now() }); } catch (e) {} }
+
+const DAY = 86400000, INT = [1, 3, 7, 14, 30], SESSION = 9;
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+let srs = {};
+const loadSrs = () => { try { srs = JSON.parse(ls.get(PFX + 'srs') || 'null') || {}; } catch (e) { srs = {}; } };
+const saveSrs = () => ls.set(PFX + 'srs', JSON.stringify(srs));
+// 以前の版の記録（正誤）を引き継ぐ
+const migrateOld = qs => { let n = 0; const t = today(); for (const [id, r] of Object.entries(qs || {})) if (!srs[id]) { srs[id] = r.last ? { b: 1, d: t + DAY } : { b: 0, d: t, w: r.t || Date.now() }; n++; } return n; };
+loadSrs();
+if (!ls.get(PFX + 'migrated')) { try { const o = JSON.parse(localStorage.getItem('mundi-prog-v1') || 'null'); if (o && o.q && migrateOld(o.q)) saveSrs(); } catch (e) {} ls.set(PFX + 'migrated', '1'); }
+
+(async () => { try {
+  if (!window.claude || !window.claude.use) return;
+  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  if (!db || !user) return;
+  const id = await user.id(); if (!id) return;
+  CLOUD = db.doc('data/users/' + id + '/lists/state/note');
+  const snap = await CLOUD.get();
+  const remote = (snap.exists && snap.data() && snap.data().kv) || null;
+  if (remote && Object.keys(remote).length) {
+    for (const k in remote) { MEM[k] = remote[k]; try { localStorage.setItem(k, remote[k]); } catch (e) {} }
+    loadSrs();
+  } else {
+    // 以前の版がアカウントに残した正誤の記録を引き継ぐ
+    try { const old = await db.collection('data/users/' + id).get(); const q = {}; old.docs.forEach(d => { if (d.id[0] === 'q') q[d.id.slice(1)] = d.data(); }); if (migrateOld(q)) saveSrs(); } catch (e) {}
+  }
+  CLOUD_READY = true; pushCloud();
+  $('sync').textContent = 'Claudeのアカウントにも保存しています（パソコンとスマホで共通）';
+  if (idx.length) { restoreView(); render(); }
+} catch (e) {} })();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveSess(); if (CLOUD && CLOUD_READY) { clearTimeout(CLOUD_TIMER); pushCloud(); } } });
+
+// ===== 共通 =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const strip = s => String(s).replace(/<[^>]+>/g, '');
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const SETN = { check: '確認問題', center: 'センター試験レベル', kako: '過去問' };
+const MARK = { check: ['A', 'B', 'C', 'D'], center: ['①', '②', '③', '④'], kako: ['①', '②', '③', '④'] };
+const TABN = { board: '板書', read: '要点', ichi: '一問一答', quiz: '問題演習', ws: 'プリント' };
+
+let idx = [], eps = {};
+let deck = ls.get(PFX + 'deck') || null, tab = ls.get(PFX + 'tab') || 'ichi', qset = ls.get(PFX + 'qset') || 'all', fmt = ls.get(PFX + 'fmt') || 'mc';
+let mode = 'm3', queue = [], sessOk = 0, sessNg = 0, sessList = [], revealed = false;
+const restoreView = () => { const d = ls.get(PFX + 'deck'); if (d && (d === 'all' || eps[d])) deck = d; tab = ls.get(PFX + 'tab') || tab; qset = ls.get(PFX + 'qset') || qset; fmt = ls.get(PFX + 'fmt') || fmt; };
+const nums = () => deck === 'all' ? idx.map(e => e.num) : [deck];
+const items = () => {
+  if (tab === 'ichi') return nums().flatMap(n => eps[n].cards.map(c => ({ ...c, num: n, kind: 'ichi' })));
+  return nums().flatMap(n => eps[n].questions.filter(q => qset === 'all' || q.set === qset).map(q => ({ ...q, num: n, kind: 'quiz' })));
+};
+const scope = () => deck + '|' + tab + '|' + (tab === 'quiz' ? qset : '');
+const saveSess = () => { if (tab === 'ichi' || tab === 'quiz') ls.set(PFX + 'sess-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
+const loadSess = () => { try { return JSON.parse(ls.get(PFX + 'sess-' + scope()) || 'null'); } catch (e) { return null; } };
+const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); ls.set(PFX + 'qset', qset); };
+
+// ===== 上の帯：回・学習のしかた・問題の種類 =====
+function drawBars() {
+  $('decks').innerHTML = idx.map(e => `<button data-deck="${e.num}" aria-pressed="${deck === e.num}">${e.num}<br>${esc(e.title)}</button>`).join('') +
+    (idx.length > 1 ? `<button data-deck="all" aria-pressed="${deck === 'all'}">全範囲<br>まとめて</button>` : '');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  const isQ = tab === 'ichi' || tab === 'quiz';
+  $('runs').hidden = !isQ; $('footq').hidden = !isQ; $('reset').hidden = !isQ;
+  $('fmts').hidden = tab !== 'ichi';
+  $('sets').hidden = tab !== 'quiz';
+  if (tab === 'quiz') {
+    const qs = nums().flatMap(n => eps[n].questions);
+    const has = k => qs.some(q => q.set === k);
+    $('sets').innerHTML = (SECRET && !UNLOCKED ? '' : '') + [['all', 'すべて'], ...Object.entries(SETN).filter(([k]) => has(k))].map(([k, v]) => [k, v.replace('試験レベル', '')]).map(([k, v]) => `<button data-set="${k}" aria-pressed="${qset === k}">${v}</button>`).join('') + (SECRET && !UNLOCKED ? '<button data-unlock="1">🔒 過去問</button>' : '');
+  }
+  $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
+  const e = idx.find(x => x.num === deck);
+  const one = deck === 'all' ? null : idx.find(x => x.num === deck);
+  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ YouTubeで「' + one.num + ' ' + one.title + '」を見る'; } else $('yt').hidden = true;
+  const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
+  $('tabws').hidden = !hasWs;
+  if (!hasWs && tab === 'ws') tab = 'board';
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  $('sub').textContent = deck === 'all' ? '全範囲（' + idx.length + '本）' : '第' + e.wa + '話 ' + e.chap + '　' + e.num + ' ' + e.title;
+  updateScore();
+}
+function updateScore() {
+  const it = (tab === 'ichi' || tab === 'quiz') ? items() : nums().flatMap(n => [...eps[n].cards, ...eps[n].questions]);
+  const k = it.filter(x => srs[x.id] && srs[x.id].b > 0).length, N = it.length;
+  $('known').textContent = k; $('total').textContent = N; $('barfill').style.width = (N ? k / N * 100 : 0) + '%';
+  if (tab === 'ichi' || tab === 'quiz') {
+    $('mDue').textContent = '復習 ' + it.filter(x => srs[x.id] && srs[x.id].d <= today()).length + '問';
+    $('mAll').textContent = '全' + N + '問（順）';
+    ['m3', 'mDue', 'mAll'].forEach(b => $(b).setAttribute('aria-pressed', ({ m3: 'm3', mDue: 'due', mAll: 'all' })[b] === mode));
+  }
+}
+
+// ===== 出題の組み立て（世界遺産アプリと同じ：新しい問題の間に、間違えた問題と復習を混ぜる） =====
+function build3(list) {
+  const t = today();
+  const wrong = list.filter(x => srs[x.id] && srs[x.id].b === 0).sort((a, b) => (b.star || 0) - (a.star || 0) || (srs[a.id].w || 0) - (srs[b.id].w || 0));
+  const due = shuffle(list.filter(x => srs[x.id] && srs[x.id].b > 0 && srs[x.id].d <= t));
+  const fresh = list.filter(x => !srs[x.id]);
+  const take = (arr, n) => arr.splice(0, Math.max(0, n));
+  const w = take(wrong, 3), d = take(due, 2), f = take(fresh, SESSION - w.length - d.length);
+  let extra = []; const have = () => w.length + d.length + f.length + extra.length;
+  if (have() < SESSION) extra = extra.concat(take(wrong, SESSION - have()));
+  if (have() < SESSION) extra = extra.concat(take(due, SESSION - have()));
+  const rev = shuffle(w.concat(d, extra)), out = [];
+  while (f.length || rev.length) { if (f.length) out.push(f.shift()); if (f.length) out.push(f.shift()); if (rev.length) out.push(rev.shift()); }
+  return out.map(x => x.id);
+}
+function start(m) {
+  mode = m; const list = items();
+  if (m === 'm3') queue = build3(list);
+  else if (m === 'due') queue = shuffle(list.filter(x => srs[x.id] && srs[x.id].d <= today()).map(x => x.id));
+  else queue = list.map(x => x.id);
+  sessOk = 0; sessNg = 0; sessList = []; saveSess(); updateScore(); renderRun();
+}
+function openRun() {
+  const ss = loadSess(), ids = new Set(items().map(x => x.id));
+  if (ss && Array.isArray(ss.queue) && ss.queue.length) {
+    mode = ss.mode || 'm3'; queue = ss.queue.filter(i => ids.has(i)); sessOk = ss.sessOk || 0; sessNg = ss.sessNg || 0; sessList = ss.sessList || [];
+    if (queue.length) { updateScore(); renderRun(); return; }
+  }
+  start('m3');
+}
+const byId = id => { const n = id.slice(0, 3), e = eps[n]; if (!e) return null; const c = e.cards.find(x => x.id === id); if (c) return { ...c, num: n, kind: 'ichi' }; const q = e.questions.find(x => x.id === id); return q ? { ...q, num: n, kind: 'quiz' } : null; };
+
+// 一問一答の4択：ほかの問題の答えから、形の似たものを選ぶ
+function choices(c) {
+  const ans = c.b, core = x => x.replace(/（[^）]*）/g, '');
+  const kind = t => /[0-9０-９]/.test(t) ? 'num' : ((t.match(/[ァ-ヶー]/g) || []).length > t.length * 0.5 ? 'kata' : 'kanji');
+  const A = core(ans), pool = [], seen = new Set([A]);
+  shuffle(idx.flatMap(e => eps[e.num] ? eps[e.num].cards.map(x => ({ ...x, num: e.num })) : [])).forEach(x => {
+    const k = core(x.b); if (seen.has(k) || k.includes(A) || A.includes(k)) return;
+    let sc = x.num === c.num ? 2 : 0;
+    sc += Math.min(A.length, k.length) / Math.max(A.length, k.length) * 2;
+    let suf = 0; while (suf < 3 && suf < A.length && suf < k.length && A[A.length - 1 - suf] === k[k.length - 1 - suf]) suf++; sc += suf * 2.5;
+    sc += kind(A) === kind(k) ? 4 : -3;
+    pool.push([sc, x.b]); seen.add(k);
+  });
+  pool.sort((x, y) => y[0] - x[0]);
+  const opts = shuffle([ans].concat(pool.slice(0, 3).map(x => x[1])));
+  return { opts, corr: opts.indexOf(ans) };
+}
+function nextInfo() { const t = today(); let tm = 0, wk = 0; items().forEach(x => { const s = srs[x.id]; if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
+function reviewList() {
+  if (!sessList.length) return '';
+  return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3><ol>${sessList.map(([id, ok]) => { const c = byId(id); if (!c) return '';
+    return c.kind === 'ichi'
+      ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.f}</div><div class="ra">答え：${esc(c.b)}${c.y ? '（' + esc(c.y) + '）' : ''}</div></li>`
+      : `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${MARK[c.set][c.ans]}　${esc(c.ch[c.ans])}</div><div class="rt">${esc(c.ex)}</div></li>`; }).join('')}</ol></div>`;
+}
+function renderRun() {
+  revealed = false; const st = $('stage');
+  if (!queue.length) {
+    ls.set(PFX + 'sess-' + scope(), 'null');
+    if (mode === 'm3') {
+      const it = items(), fresh = it.filter(x => !srs[x.id]).length, wrong = it.filter(x => srs[x.id] && srs[x.id].b === 0).length;
+      st.innerHTML = `<div class="end"><h2>3分おつかれさま</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 ${tab === 'quiz' ? '正解' : '覚えた'}</span></div><p>もう一度：${sessNg}問（次の3分で出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p><div class="actions"><button class="btn reveal" id="next3">▶ 次の3分</button></div>${reviewList()}</div>`;
+      $('next3').onclick = () => start('m3'); updateScore(); return;
+    }
+    const done = mode === 'due' && sessOk === 0 && sessNg === 0;
+    st.innerHTML = `<div class="end">${done ? '<h2>今日の復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> 問</span></div><p>今回「${tab === 'quiz' ? '正解' : '覚えた'}」の問題数</p>`}
+      <p class="next">${nextInfo()}</p><div class="actions"><button class="btn ng" id="restart">全${items().length}問をもう一度解く</button></div>${reviewList()}</div>`;
+    $('restart').onclick = () => start('all'); updateScore(); return;
+  }
+  const c = byId(queue[0]); if (!c) { queue.shift(); return renderRun(); }
+  const s = srs[c.id], stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
+  const where = deck === 'all' ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '';
+  const cnt = `<span class="count">${stage}　${mode === 'm3' ? 'あと' : '残り'} ${queue.length} 問</span>`;
+  if (c.kind === 'ichi') {
+    st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
+      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${noteBtn(c)}</div>
+      <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
+    if (fmt === 'mc') { mc(null, null, c); bindNote(c); return; }
+    $('rv').onclick = reveal; bindNote(c); return;
+  }
+  st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>
+    <p class="q">${esc(c.q.replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
+    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(c.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
+  mc(c.ch.map(esc), c.ans, c); bindNote(c);
+}
+function mc(opts, corr, c) {
+  if (c.kind === 'ichi') { const ch = choices(c); opts = ch.opts.map(esc); corr = ch.corr; }
+  const marks = c.kind === 'quiz' ? MARK[c.set] : ['1', '2', '3', '4'];
+  const box = document.createElement('div'); box.className = 'opts4';
+  box.innerHTML = opts.map((o, k) => `<button class="opt4" data-k="${k}"><span class="no">${marks[k]}</span><span>${o}</span></button>`).join('');
+  $('ans').before(box);
+  const verdict = document.createElement('div'); verdict.className = 'verdict'; $('ans').before(verdict);
+  $('act').innerHTML = c.kind === 'quiz' ? '<button class="btn ng" id="idk">わからない（答えを見る）</button>' : '';
+  const pick = k => {
+    if (revealed) return; revealed = true; const ok = k === corr;
+    box.querySelectorAll('.opt4').forEach((x, m) => { x.disabled = true; if (m === corr) x.classList.add('right'); else if (m === k) x.classList.add('wrong'); });
+    verdict.textContent = ok ? '○ 正解' : '✕ ざんねん　正解は ' + marks[corr]; verdict.className = 'verdict ' + (ok ? 'ok' : 'ng');
+    $('ans').classList.add('show');
+    $('act').className = 'actions'; $('act').innerHTML = '<button class="btn reveal" id="nx">次へ</button>';
+    $('nx').onclick = () => mark(ok); $('nx').focus({ preventScroll: true });
+  };
+  box.querySelectorAll('.opt4').forEach(b => b.onclick = () => pick(+b.dataset.k));
+  if ($('idk')) $('idk').onclick = () => pick(-1);
+}
+function reveal() {
+  if (revealed) return; revealed = true; $('ans').classList.add('show');
+  const act = $('act'); act.className = 'actions two';
+  act.innerHTML = '<button class="btn ng" id="ng">もう一度出す</button><button class="btn ok" id="ok">覚えた</button>';
+  $('ng').onclick = () => mark(false); $('ok').onclick = () => mark(true);
+}
+function mark(ok) {
+  const id = queue.shift(), t = today();
+  sessList.push([id, ok ? 1 : 0]);
+  if (ok) { const b = Math.min(((srs[id] && srs[id].b) || 0) + 1, INT.length); srs[id] = { b, d: t + INT[b - 1] * DAY }; sessOk++; }
+  else { sessNg++; if (mode === 'm3') srs[id] = { b: 0, d: t, w: Date.now() }; else { srs[id] = { b: 0, d: t + DAY, w: Date.now() }; queue.splice(Math.min(3, queue.length), 0, id); } }
+  saveSrs(); saveSess(); updateScore(); renderRun(); window.scrollTo({ top: 0 });
+}
+
+
+// ===== 問題 → ノート（要点のその部分と板書）=====
+const unesc = s => { const t = document.createElement('textarea'); t.innerHTML = strip(String(s).replace(/<rt>.*?<\/rt>/g, '')); return t.value; };
+function chunks(num) {
+  const sec = (eps[num].sections || []).find(s => /要点整理/.test(s.title)); if (!sec) return [];
+  const out = []; let cur = null;
+  for (const b of sec.blocks) { if (b.t === 'h2' || !cur) { cur = { title: b.t === 'h2' ? strip(b.h) : sec.title, bs: [] }; out.push(cur); } cur.bs.push(b); }
+  out.forEach(ch => ch.text = ch.bs.map(b => unesc(b.h || (b.rows ? b.rows.flat().join(' ') : '') || b.cap || '')).join(' '));
+  return out;
+}
+function noteKeys(c) { return (c.kind === 'ichi' ? [unesc(c.b)] : [c.ch[c.ans]]).map(x => x.replace(/[（(].*?[）)]/g, '').trim()).filter(x => x.length >= 2); }
+function noteFor(c) {
+  const num = c.num, cs = chunks(num); if (!cs.length) return null;
+  const keys = noteKeys(c), qtext = (c.kind === 'ichi' ? unesc(c.f) : c.q) + ' ' + keys.join(' ');
+  const bg = new Set(); for (let i = 0; i < qtext.length - 1; i++) { const g = qtext.slice(i, i + 2); if (!/[\s、。，．・「」（）()？?]/.test(g)) bg.add(g); }
+  let best = 0, bs = -1;
+  cs.forEach((ch, k) => { let sc = 0; bg.forEach(g => { if (ch.text.includes(g)) sc++; }); keys.forEach(x => { if (ch.text.includes(x)) sc += 100; }); if (ch.title === cs[0].title && k === 0) sc -= 5; if (sc > bs) { bs = sc; best = k; } });
+  return { num, k: best, title: cs[best].title, keys };
+}
+function noteBtn(c) { const n = noteFor(c); return n ? `<button class="tonote" id="tonote">📖 ノートで「${esc(n.title.replace(/^\d+[．.]\s*/, ''))}」を見る</button>` : ''; }
+function bindNote(c) { const b = $('tonote'); if (b) b.onclick = () => openNote(c); }
+function hl(html, keys) {
+  if (!keys.length) return html;
+  const re = new RegExp('(' + keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'g');
+  return html.split(/(<[^>]+>)/).map(p => p.startsWith('<') ? p : p.replace(re, '<mark>$1</mark>')).join('');
+}
+function openNote(c) {
+  const n = noteFor(c); if (!n) return; const sh = $('sheet'), y = window.scrollY;
+  const ch = chunks(n.num)[n.k];
+  const show = v => {
+    $('sheetIn').innerHTML = `<div class="sb"><button data-v="yo" aria-pressed="${v === 'yo'}">要点</button><button data-v="bd" aria-pressed="${v === 'bd'}">板書</button></div>` +
+      (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　① 要点整理</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
+        : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img src="img/${n.num}/${b}" alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
+    $('sheetIn').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { show(b.dataset.v); sh.scrollTop = 0; });
+  };
+  show('yo'); sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('sheetBack').onclick = () => { sh.classList.remove('on'); document.body.style.overflow = ''; window.scrollTo({ top: y }); };
+}
+
+
+// ===== 全200本の一覧（教材がまだない回も YouTube へ）=====
+let LIST = null;
+async function openList() {
+  if (!LIST) { try { LIST = await (await fetch('data/list.json')).json(); } catch (e) { LIST = []; } }
+  const sh = $('sheet'), y = window.scrollY, cur = deck === 'all' ? null : deck;
+  const curWa = (LIST.find(x => x.num === cur) || {}).wa || 1;
+  const was = [...new Set(LIST.map(x => x.wa))];
+  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 4px">全${LIST.length}本の一覧</h3><p class="sm" style="margin:0 0 12px;color:var(--sub)">「▶ 動画」でYouTubeが開きます。「開く」はまとめができている回です（今 ${LIST.filter(x => x.has).length}本）。</p><div class="lst">` +
+    was.map(w => { const r = LIST.filter(x => x.wa === w), h = r.filter(x => x.has).length;
+      return `<details${w === curWa ? ' open' : ''}><summary><span>第${w}話　${esc(r[0].num)}〜${esc(r[r.length - 1].num)}</span><span class="c">${r.length}本${h ? '・まとめ' + h : ''}</span></summary>` +
+        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}"><span class="t"><b>${x.num}</b>${esc(x.title)}</span>${x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener">▶ 動画</a>` : ''}<button class="go" data-open="${x.num}"${x.has ? '' : ' disabled'}>${x.has ? '開く' : '準備中'}</button></div>`).join('') + '</details>'; }).join('') + '</div>';
+  const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; };
+  $('sheetIn').querySelectorAll('[data-open]:not([disabled])').forEach(b => b.onclick = () => { close(); const t = document.querySelector(`[data-deck="${b.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0 }); });
+  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('sheetBack').onclick = () => { close(); window.scrollTo({ top: y }); };
+  const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });
+}
+$('listBtn').onclick = openList;
+
+// ===== 板書・要点 =====
+function renderBoard() {
+  const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
+  $('stage').innerHTML = `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}" data-zoom></figure>`).join('')}</div>
+    <div class="bnav"><button id="bprev">← 前</button><span id="bpos">1／${parts.length}</span><button id="bnext">次 →</button></div><p class="note">板書をタップすると大きく表示します。</p>`;
+  const bx = $('boards'), pos = () => Math.round(bx.scrollLeft / bx.clientWidth);
+  const key = PFX + 'bpos-' + deck;
+  bx.addEventListener('scroll', () => { $('bpos').textContent = (pos() + 1) + '／' + parts.length; ls.set(key, String(pos())); });
+  const to = i => bx.children[Math.max(0, Math.min(parts.length - 1, i))].scrollIntoView({ block: 'nearest', inline: 'start' });
+  $('bprev').onclick = () => to(pos() - 1); $('bnext').onclick = () => to(pos() + 1);
+  const p = +ls.get(key) || 0; if (p) requestAnimationFrame(() => { bx.scrollLeft = p * bx.clientWidth; });
+}
+function blocks(num, bs) {
+  let out = '', ul = false;
+  for (const b of bs) {
+    if (b.t !== 'li' && ul) { out += '</ul>'; ul = false; }
+    if (b.t === 'h2' || b.t === 'h3') out += `<h4>${b.h}</h4>`;
+    else if (b.t === 'p') out += `<p>${b.h}</p>`;
+    else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
+    else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}</li>`; }
+    else if (b.t === 'img') out += `<figure><img src="img/${num}/${b.src}" alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
+    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? `<figure><img src="${SIMG[num + '/' + b.src]}" alt="授業プリント（完成版）" data-zoom></figure>` : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
+    else if (b.t === 'table') out += `<div class="scroll"><table>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  }
+  return out + (ul ? '</ul>' : '');
+}
+function renderRead() {
+  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答/.test(s.title)).map(s => ({ ...s, num: n })));
+  $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${deck === 'all' ? s.num + ' ' : ''}${esc(s.title.replace(/（.*$/, ''))}</button>`).join('')}</div>
+    <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(s.title)}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
+  $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => $('sec' + b.dataset.sec).scrollIntoView({ block: 'start' }));
+}
+
+// ===== 合言葉で開く部分（外のサイト版だけ：過去問の全文と授業プリント） =====
+let SECRET = null, UNLOCKED = false; const SIMG = {};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(pass) {
+  try {
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(SECRET.salt), iterations: SECRET.iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(SECRET.iv) }, key, b64(SECRET.ct));
+    const d = JSON.parse(new TextDecoder().decode(pt));
+    for (const [n, qs] of Object.entries(d.q || {})) if (eps[n]) { const have = new Set(eps[n].questions.map(q => q.id)); eps[n].questions.push(...qs.filter(q => !have.has(q.id))); }
+    for (const [n, w] of Object.entries(d.ws || {})) if (eps[n]) eps[n].ws = { ...w, src: URL.createObjectURL(new Blob([b64(w.data)], { type: 'image/png' })) };
+    for (const [k, v] of Object.entries(d.img || {})) SIMG[k] = URL.createObjectURL(new Blob([b64(v)], { type: 'image/png' }));
+    UNLOCKED = true; ls.set(PFX + 'pass', pass); return true;
+  } catch (e) { return false; }
+}
+function lockForm(msg) {
+  $('stage').innerHTML = `<div class="end"><h2>合言葉を入れてください</h2><p>${msg}</p>
+    <form id="lf"><input id="lpass" type="password" autocomplete="current-password" aria-label="合言葉" style="font:inherit;font-size:16px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:12px">
+    <div class="actions" style="padding-top:0"><button class="btn reveal" type="submit">開く</button></div><p id="lerr" style="color:var(--ng);margin-top:10px"></p></form></div>`;
+  $('lf').onsubmit = async ev => { ev.preventDefault(); $('lerr').textContent = '確認しています…';
+    if (await unlock($('lpass').value)) { render(); } else $('lerr').textContent = '合言葉が違います。'; };
+  $('lpass').focus();
+}
+
+function renderWs() {
+  const list = nums().filter(n => eps[n].ws);
+  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); $('stage').innerHTML = '<p class="note">この回の授業プリントはまだありません。</p>'; return; }
+  $('stage').innerHTML = `<div class="wsbar"><button id="wsall">全部表示</button><button id="wshide">全部かくす</button><button id="wsbig">${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button><span>空欄を押すと答えが出ます。もう一度押すと隠れます。「もっと大きく」では横にずらして読みます。</span></div>` +
+    list.map(n => { const w = eps[n].ws, src = w.src || ('img/' + n + '/' + w.img);
+      return `${list.length > 1 ? `<p class="sm" style="margin:6px 0">${n} ${esc(eps[n].title)}</p>` : ''}<div class="wsw${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`; }).join('');
+  const fit = () => document.querySelectorAll('.ws').forEach(el => el.style.setProperty('--wsf', (el.clientWidth / +el.dataset.w * 11.5) + 'px'));
+  fit(); new ResizeObserver(fit).observe($('stage'));
+  $('stage').querySelectorAll('.ws button').forEach(b => b.onclick = () => b.classList.toggle('on'));
+  $('wsall').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.add('on'));
+  $('wsbig').onclick = () => { ls.set(PFX + 'wsbig', ls.get(PFX + 'wsbig') === '1' ? '0' : '1'); renderWs(); };
+  $('wshide').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.remove('on'));
+}
+
+function render() {
+  if (!deck || (deck !== 'all' && !eps[deck])) deck = idx[0].num;
+  drawBars();
+  if (tab === 'board') renderBoard();
+  else if (tab === 'read') renderRead();
+  else if (tab === 'ws') renderWs();
+  else openRun();
+}
+
+// ===== 操作 =====
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-fs],[data-zoom],[data-unlock]'); if (!t) return;
+  if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
+  if (t.dataset.deck) { saveSess(); deck = t.dataset.deck; saveView(); hideConfirm(); render(); }
+  else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
+  else if (t.dataset.set) { saveSess(); qset = t.dataset.set; saveView(); render(); }
+  else if (t.dataset.fs) setFs(t.dataset.fs);
+  else if (t.dataset.zoom !== undefined) { $('zimg').src = t.src; $('zimg').alt = t.alt; $('zoom').className = 'zoom on'; $('zbig').textContent = '拡大'; $('zclose').focus(); }
+});
+$('m3').onclick = () => start('m3'); $('mDue').onclick = () => start('due'); $('mAll').onclick = () => start('all');
+const setFmt = f => { fmt = f; ls.set(PFX + 'fmt', f); $('fMc').setAttribute('aria-pressed', f === 'mc'); $('fQa').setAttribute('aria-pressed', f === 'qa'); if (queue.length && tab === 'ichi') renderRun(); };
+$('fMc').onclick = () => setFmt('mc'); $('fQa').onclick = () => setFmt('qa');
+const setFs = v => { document.documentElement.style.setProperty('--fs', v + 'px'); ls.set(PFX + 'fs', v); document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === v)); };
+setFs(ls.get(PFX + 'fs') || '17');
+const hideConfirm = () => { $('confirm').hidden = true; };
+$('reset').onclick = () => { $('cmsg').textContent = `「${$('sub').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
+$('cno').onclick = hideConfirm;
+$('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); start('m3'); };
+$('zclose').onclick = () => { $('zoom').className = 'zoom'; };
+$('zbig').onclick = () => { const z = $('zoom'); z.classList.toggle('big'); $('zbig').textContent = z.classList.contains('big') ? '縮小' : '拡大'; };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('zoom').className = 'zoom'; return; }
+  if (!(tab === 'ichi' || tab === 'quiz') || e.target.closest('input,select,textarea')) return;
+  const opt = document.querySelector(`.opt4[data-k="${+e.key - 1}"]`);
+  if (opt && !revealed) { opt.click(); return; }
+  if (revealed && (e.key === 'Enter' || e.key === ' ') && $('nx') && document.activeElement !== $('nx')) { e.preventDefault(); $('nx').click(); return; }
+  if (tab === 'ichi' && fmt === 'qa') {
+    if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+    if ((e.key === ' ' || e.key === 'Enter') && !revealed && $('rv')) { e.preventDefault(); reveal(); }
+    else if (revealed && (e.key === 'ArrowRight' || e.key === 'k') && $('ok')) mark(true);
+    else if (revealed && (e.key === 'ArrowLeft' || e.key === 'j') && $('ng')) mark(false);
+  }
+});
+
+fetch('data/index.json').then(r => r.json()).then(async d => {
+  idx = d;
+  await Promise.all(idx.map(async e => { eps[e.num] = await (await fetch('data/' + e.num + '.json')).json(); }));
+  try { const r = await fetch('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
+  restoreView(); render();
+}).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
+}
