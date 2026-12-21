@@ -641,7 +641,6 @@ const BUND = {};
 const w2 = wa => 'w' + String(wa).padStart(2, '0');
 const once = (k, f) => BUND[k] || (BUND[k] = f().catch(e => { delete BUND[k]; throw e; }));
 const bund = (kind, wa) => once(kind + '_' + w2(wa), () => SECRET ? secJson(kind + '_' + w2(wa)) : getf('data/' + kind + '/' + w2(wa) + '.json').then(r => r.json()));
-const wpack = wa => once('pack_' + w2(wa), () => fetch('img/ws/' + w2(wa) + '.pack').then(r => { if (!r.ok) throw new Error('no file'); return r.arrayBuffer(); }));
 async function loadNote(n) {
   if (NOTE[n] || !needNote(n) || (SECRET && !UNLOCKED)) return;
   NOTE[n] = 'ing';
@@ -659,7 +658,7 @@ async function loadWs(n) {
   try {
     const wa = eps[n].wa, w = { ...(await bund('ws', wa))[n] }; if (!w.w) throw new Error('no ws');
     // 画像: 外のサイト版は講ごとに暗号化したファイル、Claude の中の版は話ごとのまとまり（.pack）から切り出す
-    w.src = SECRET ? await secUrl('ws/' + n + '.png') : URL.createObjectURL(new Blob([(await wpack(wa)).slice(w.o, w.o + w.l)], { type: 'image/png' }));
+    w.src = SECRET ? await secUrl('ws/' + n + '.png') : 'data:image/png;base64,' + w.img; delete w.img;
     eps[n].ws = w; WSD[n] = 'ok';
   } catch (err) { WSD[n] = 'ng'; }
   if (deck === n && tab === 'ws') renderWs();
