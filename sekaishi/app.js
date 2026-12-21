@@ -47,7 +47,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const strip = s => String(s).replace(/<[^>]+>/g, '');
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const SETN = { check: '確認問題', center: 'センター試験レベル', kj: '語句記述', kako: '過去問' };
-const MARK = { check: ['A', 'B', 'C', 'D'], center: ['①', '②', '③', '④'], kako: ['①', '②', '③', '④'] };
+const MARK = { check: [...'ABCDEFGH'], center: [...'①②③④⑤⑥⑦⑧'], kako: [...'①②③④⑤⑥⑦⑧'] };
 const TABN = { board: '目次', read: '要点', ichi: '一問一答', quiz: '問題', ws: 'プリント' };
 const isRun = () => tab === 'ichi' || tab === 'quiz';
 // ===== 過去問（センター・共通テスト本試験）=====
@@ -456,7 +456,7 @@ function openNote(c) {
   const show = v => {
     $('sheetIn').innerHTML = `<div class="sb"><button data-v="yo" aria-pressed="${v === 'yo'}">要点</button><button data-v="bd" aria-pressed="${v === 'bd'}">板書</button></div>` +
       (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　${esc(ch.sec.replace(/^[①-⑳]\s*/, ''))}</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
-        : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img src="img/${n.num}/${b}" alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
+        : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img ${isrc(n.num + '/' + b)} alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
     $('sheetIn').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { show(b.dataset.v); sh.scrollTop = 0; });
   };
   show('yo'); sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
@@ -579,12 +579,12 @@ function renderBoard() {
   let open; try { open = JSON.parse(ls.get(PFX + 'waopen2') || 'null'); } catch (e) { open = null; }
   if (!Array.isArray(open)) open = [];
   const listHtml = `<div class="lst blst">${waHtml(open, cur)}</div>`;
-  const parts = eps[cur].boards.map((b, i) => ({ src: 'img/' + cur + '/' + b, alt: cur + ' 板書' + (i + 1) }));
+  const parts = eps[cur].boards.map((b, i) => ({ key: cur + '/' + b, alt: cur + ' 板書' + (i + 1) }));
   const has = LIST.map(e => e.num), k = has.indexOf(cur), me = LIST.find(x => x.num === cur);
   const chev = d => `<svg viewBox="0 0 24 24"><path d="${d ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
   const epbar = `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の講">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の講">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
   // 上：今の回のバーと黒板（画面の上に固定）　下：話の一覧（ここだけスクロール）
-  $('stage').innerHTML = `<div class="bfix"><div class="bfixin">` + epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}"></figure>`).join('')}</div>
+  $('stage').innerHTML = `<div class="bfix"><div class="bfixin">` + epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img ${isrc(p.key)} alt="${esc(p.alt)}"></figure>`).join('')}</div>
     <div class="bnav"><button id="bprev" aria-label="前の板書">${chev(0)}</button><span id="bpos">1／${parts.length}</span><button id="bnext" aria-label="次の板書">${chev(1)}</button></div>` : '<p class="note">この講の板書はまだありません。</p>') +
     `</div></div>` + listHtml;
   const keepY = fn => { const y = window.scrollY; fn(); window.scrollTo({ top: y }); };
@@ -611,14 +611,14 @@ function blocks(num, bs) {
     else if (b.t === 'p') out += `<p>${b.h}</p>`;
     else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}</li>`; }
-    else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(`img/${num}/${b.src}`);
-    else if (b.t === 'img') out += `<figure><img src="img/${num}/${b.src}" alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
-    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? wsf(SIMG[num + '/' + b.src]) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
+    else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
+    else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
+    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? wsf(`src="${SIMG[num + '/' + b.src]}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
     else if (b.t === 'table') out += `<div class="scroll"><table${b.rows.length > 1 && b.rows[0].length <= 3 && b.rows[0].every(x => /^<b>.*<\/b>$/.test(x)) ? ' class="stk"' : ''}>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
   }
   return out + (ul ? '</ul>' : '');
 }
-const wsf = src => `<div class="wsbar"><button data-wsfbig>${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button></div><div class="wsw wsf${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><img src="${src}" alt="授業プリント（完成版）"></div>`;
+const wsf = at => `<div class="wsbar"><button data-wsfbig>${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button></div><div class="wsw wsf${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><img ${at} alt="授業プリント（完成版）"></div>`;
 function bindWsf(root) { root.querySelectorAll('[data-wsfbig]').forEach(b => b.onclick = () => { const on = ls.get(PFX + 'wsbig') !== '1'; ls.set(PFX + 'wsbig', on ? '1' : '0'); root.querySelectorAll('.wsf').forEach(w => w.classList.toggle('big', on)); root.querySelectorAll('[data-wsfbig]').forEach(x => x.textContent = on ? '元の大きさ' : 'もっと大きく'); }); }
 // 要点タブでは過去問の問題そのものは出ない（問題タブで解く）。問題の説明文を出すと何の話かわからないので、
 // 「正しい文」の箇条書きがある見出しのまとまりだけを残す。箇条書きの前の説明文も出さない
@@ -696,7 +696,28 @@ async function secUrl(path) {
 }
 function fillSec(root) { root.querySelectorAll('img[data-sec]').forEach(async im => { try { im.src = await secUrl(im.dataset.sec); } catch (e) { im.alt = '画像を読み込めませんでした。'; } }); }
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-const pimg = name => SECRET ? `data-sec="past/${name}" src="${BLANK}"` : `src="img/past/${name}"`;
+const pimg = name => SECRET ? `data-sec="past/${name}" src="${BLANK}"` : isrc('past/' + name);
+// Claude版は1つの版に置けるファイルの数に上限があるので、画像を講ごと・年度ごとに1つのファイルにまとめてある（data/im/）。
+// IMB があるときだけこの道を通る。外のサイト版と手元の確認用は、これまでどおり1枚ずつ読む。
+let IMB = null; const imc = new Map();
+const isrc = key => IMB ? `data-im="${key}" src="${BLANK}"` : `src="img/${key}"`;
+function imLoad(b) {
+  if (!imc.has(b)) {
+    const p = getf('data/im/' + b + '.json').then(r => { if (!r.ok) throw new Error('no file'); return r.json(); });
+    p.catch(() => imc.delete(b)); imc.set(b, p);
+    if (imc.size > 5) imc.delete(imc.keys().next().value);
+  }
+  return imc.get(b);
+}
+function fillIm(root) {
+  if (!IMB || root.nodeType !== 1) return;
+  (root.matches('img[data-im]') ? [root] : root.querySelectorAll('img[data-im]')).forEach(async im => {
+    if (im.dataset.imq) return; im.dataset.imq = '1';
+    const k = im.dataset.im;
+    try { const d = (await imLoad(IMB[k] || k.split('/')[0]))[k]; if (!d) throw new Error('no image'); im.src = d; im.removeAttribute('data-im'); }
+    catch (e) { im.alt = '画像を読み込めませんでした。'; im.removeAttribute('data-imq'); }
+  });
+}
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function unlock(pass) {
   try {
@@ -800,6 +821,7 @@ getf('data/index.json').then(r => r.json()).then(async d => {
   try { const r = await getf('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
   try { const r = await getf('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
   try { const r = await getf('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
+  if (!SECRET) try { const r = await getf('data/im/index.json'); if (r.ok) { IMB = await r.json(); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(fillIm))).observe(document.body, { childList: true, subtree: true }); fillIm(document.body); } } catch (e) {}
   restoreView(); render(); fromHash();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
 }

@@ -105,6 +105,7 @@ button:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
 .boards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -6px}
 .boards figure{flex:0 0 100%;scroll-snap-align:start;margin:0;padding:0 6px}
 .boards img{width:100%;border-radius:10px;display:block;cursor:zoom-in}
+img[data-im]:not([width]){aspect-ratio:17/10}
 .bnav{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:12px}
 .bnav button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;padding:0 18px;cursor:pointer}
 .note{font-size:13px;color:var(--sub);text-align:center;margin:8px 0 0}
@@ -394,6 +395,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=7c12e9fe"></script>
+<script src="app.js?v=a4aadb7e"></script>
 </body>
 </html>
