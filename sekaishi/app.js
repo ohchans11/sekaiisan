@@ -721,52 +721,6 @@ function lockForm(msg) {
   $('lpass').focus();
 }
 
-// ===== プリントの空欄の箱を、印刷の字にかぶらないように整える =====
-// 箱の幅（データの w）は答えの字数から作ってあるので、プリントの空欄より長いことがある（例：004「ハンムラビ法典」の箱が、次の「制定」を隠す）。
-// データは直さず、表示するときに次の3つをする：
-//   ① 同じ行の次の箱にかかるときは、その手前まで縮める（wsBase）
-//   ② プリントの絵を調べ、箱の中に印刷の字があれば、字のないいちばん長い部分まで縮める（wsInk）
-//   ③ 答えの字が箱より長いときは、字の幅をつめて箱におさめる（wsText）
-// 縦書きの空欄は、データの箱に v:1 があれば縦書きで出す（そのとき w・h は縦長の箱の大きさ）。
-// v がまだ付いていない縦書きの空欄は WS_VERT（講の番号 → 答え）に書くと、横長の箱を縦長に入れ替えて出す。
-const WS_VERT = { '002': ['旧石器', '打製'] };
-function wsBase(n, w) {
-  const vs = WS_VERT[n] || [];
-  const bx = w.boxes.map(b => b.v ? { x: b.x, y: b.y, w: b.w, h: b.h, v: 1 } : vs.includes(b.a) && b.w > b.h * 1.2 ? { x: b.x, y: b.y, w: b.h, h: b.w, v: 1 } : { x: b.x, y: b.y, w: b.w, h: b.h, v: 0 });
-  bx.forEach(p => { if (p.v) return; bx.forEach(q => { if (q === p || q.x <= p.x + p.h * 0.6) return;
-    const ov = Math.min(p.y + p.h, q.y + q.h) - Math.max(p.y, q.y); if (ov > Math.min(p.h, q.h) * 0.5 && p.x + p.w > q.x - 2) p.w = q.x - 2 - p.x; }); });
-  return bx;
-}
-function wsInk(w, bx, im) {
-  const out = bx.map(p => ({ ...p }));
-  try {
-    const W = Math.min(im.naturalWidth, 2000), H = Math.round(im.naturalHeight * W / im.naturalWidth), kx = W / w.w, ky = H / w.h;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.drawImage(im, 0, 0, W, H);
-    out.forEach(p => { if (p.v) return;
-      // 箱の高さのまん中あたり（上下の罫線にかからない帯）だけを見る
-      const x0 = Math.max(0, Math.floor(p.x * kx)), x1 = Math.min(W, Math.ceil((p.x + p.w) * kx)), y0 = Math.max(0, Math.round((p.y + p.h * 0.22) * ky)), y1 = Math.min(H, Math.round((p.y + p.h * 0.78) * ky));
-      const cw = x1 - x0, ch = y1 - y0; if (cw < 6 || ch < 3) return;
-      const d = cx.getImageData(x0, y0, cw, ch).data; let a = 0, b = 0, st = -1;
-      for (let i = 0; i <= cw; i++) { let ink = i === cw;
-        for (let j = 0; !ink && j < ch; j++) { const k = (j * cw + i) * 4; ink = d[k] * 0.299 + d[k + 1] * 0.587 + d[k + 2] * 0.114 < 150; }
-        if (!ink) { if (st < 0) st = i; } else { if (st >= 0 && i - st > b - a) { a = st; b = i; } st = -1; } }
-      if (b - a >= cw) return;   // 箱の中に印刷の字はない
-      const g = p.h * 0.14, nx = p.x + (a > 0 ? a / kx + g : 0), nr = p.x + (b < cw ? b / kx - g : p.w);
-      if (nr - nx < p.w * 0.4) return;   // 字のない所が短すぎる（箱の場所そのものがずれている）ときは、さわらない
-      p.x = nx; p.w = nr - nx; });
-  } catch (e) {}
-  return out;
-}
-function wsText() {
-  document.querySelectorAll('.ws button').forEach(b => { const s = b.firstElementChild; if (!s) return; s.style.transform = ''; s.style.fontSize = '';
-    const v = b.classList.contains('v'), room = (v ? b.clientHeight : b.clientWidth) - 4, need = v ? s.offsetHeight : s.offsetWidth; if (room <= 0 || need <= room) return;
-    const k = room / need;
-    if (v) s.style.fontSize = k * 100 + '%';   // 縦書きは字を小さくする
-    else if (k >= 0.7) s.style.transform = `scaleX(${k})`;   // 横書きは、まず字の幅をつめる。それでも入らないときは字も小さくする
-    else { s.style.fontSize = k / 0.7 * 100 + '%'; s.style.transform = 'scaleX(0.7)'; } });
-}
-
 function renderWs() {
   const n = deck, w = eps[n].ws;
   if (!w) {
@@ -776,17 +730,10 @@ function renderWs() {
     $('stage').innerHTML = `<p class="note">${WSD[n] === 'ng' ? '授業プリントを読み込めませんでした。電波のよい所で開き直してください。' : '授業プリントを読み込んでいます…'}</p>`; return;
   }
   const big = ls.get(PFX + 'wsbig') === '1', any = w.boxes.length > 0;
-  const bx = w.fx || wsBase(n, w), pos = p => `left:${p.x / w.w * 100}%;top:${p.y / w.h * 100}%;width:${p.w / w.w * 100}%;height:${p.h / w.h * 100}%`;
   $('stage').innerHTML = `<div class="wsbar">${any ? '<button id="wsall">全部表示</button><button id="wshide">全部かくす</button>' : ''}<button id="wsbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>${any ? '空欄を押すと答えが出ます。もう一度押すと隠れます。' : 'この講のプリントは、答えがまだ入っていません（空欄のままです）。'}「もっと大きく」では横にずらして読みます。</span></div>` +
-    `<div class="wsw${big ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${w.src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button${bx[i].v ? ' class="v"' : ''} style="${pos(bx[i])}${b.s ? ';font-size:calc(var(--wsf,11px)*' + b.s + ')' : ''}" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`;
-  const fit = () => { document.querySelectorAll('.ws').forEach(el => el.style.setProperty('--wsf', (el.clientWidth / +el.dataset.w * 11.5) + 'px')); wsText(); };
+    `<div class="wsw${big ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${w.src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%${b.s ? ';font-size:calc(var(--wsf,11px)*' + b.s + ')' : ''}" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`;
+  const fit = () => document.querySelectorAll('.ws').forEach(el => el.style.setProperty('--wsf', (el.clientWidth / +el.dataset.w * 11.5) + 'px'));
   fit(); new ResizeObserver(fit).observe($('stage'));
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(wsText);   // 字の形が読み込まれると幅が変わるので、もう一度おさめ直す
-  if (any && !w.fx) {   // プリントの絵を調べて、印刷の字にかぶる箱を縮める（1回だけ。結果は w.fx に残す）
-    const im = $('stage').querySelector('.ws img'), go = () => { if (w.fx || !im.naturalWidth) return; w.fx = wsInk(w, bx, im);
-      if (im.isConnected) { im.parentNode.querySelectorAll('button').forEach((b, i) => { const p = w.fx[i]; b.style.left = p.x / w.w * 100 + '%'; b.style.width = p.w / w.w * 100 + '%'; }); wsText(); } };
-    if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go);
-  }
   $('stage').querySelectorAll('.ws button').forEach(b => b.onclick = () => b.classList.toggle('on'));
   $('wsbig').onclick = () => { ls.set(PFX + 'wsbig', ls.get(PFX + 'wsbig') === '1' ? '0' : '1'); renderWs(); };
   if (any) { $('wsall').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.add('on'));
