@@ -185,6 +185,13 @@ header{align-items:center!important;margin-bottom:10px!important}
 .deckcard .dc{flex:none;color:var(--ai);font-weight:700;font-size:14px;letter-spacing:.04em}
 .bar{margin:0 2px 12px!important;height:4px!important}
 .yt{min-height:40px!important;font-size:14px!important;border-radius:12px!important;margin-bottom:12px!important}
+.yrs{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.yrs::-webkit-scrollbar{display:none}
+.yrs button{flex:0 0 auto;min-width:64px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px 8px}
+.yrs button small{font-size:10px;font-weight:400;color:var(--sub)}
+.yrs button[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}.yrs button[aria-pressed="true"] small{color:#fff}
+.pre{white-space:pre-wrap}.pth{margin:0 0 6px;font-size:13px;color:var(--sub)}.figno{color:var(--sub);margin:-4px 0 8px}
+.kjin{font:inherit;font-size:17px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:4px 0 10px;box-sizing:border-box}.kjin:disabled{opacity:.8}
+.pfig{margin:4px 0 8px}.pfig img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
 .navb{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .navb button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--sub);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative;padding:0}
 .navb button[hidden]{display:none}
@@ -250,6 +257,7 @@ body.kb .navb{display:none}
   <div class="bar"><i id="barfill"></i></div>
   <a id="yt" class="yt" target="_blank" rel="noopener" hidden></a>
   <div class="fmt" role="group" aria-label="問題の種類" id="sets"></div>
+  <div id="psets" hidden><div class="fmt" role="group" aria-label="過去問の選び方" id="pby"></div><div class="yrs" id="pyrs" role="group" aria-label="年度"></div></div>
   <div class="modes" role="group" aria-label="出題する問題" id="runs">
     <button id="m3">▶ 3分</button><button id="mDue">今日の復習</button><button id="mAll">全問</button>
   </div>
@@ -271,10 +279,11 @@ body.kb .navb{display:none}
 <button data-tab="read"><svg viewBox="0 0 24 24"><path d="M4 5.5c3-1.2 5.2-1 8 .8 2.8-1.8 5-2 8-.8v13c-3-1.2-5.2-1-8 .8-2.8-1.8-5-2-8-.8zM12 6.3v13"/></svg><span>要点</span></button>
 <button data-tab="ichi"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h13v12h-13zM7.5 4.5h13v12M7 12h6M7 15.5h4"/></svg><span>一問一答</span></button>
 <button data-tab="quiz"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.2L15.8 5l3.2 3.2L8.2 19 4 20zM13.5 7.3l3.2 3.2"/></svg><span>演習</span></button>
+<button data-tab="past"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v16H5zM5 9h14M9 2.5v4M15 2.5v4M8.5 14l2 2 4.5-4.5"/></svg><span>過去問</span></button>
 <button data-tab="ws" id="tabws" hidden><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg><span>プリント</span></button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=f58a5765"></script>
+<script src="app.js?v=b92d2b24"></script>
 </body>
 </html>

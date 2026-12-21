@@ -46,9 +46,22 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const strip = s => String(s).replace(/<[^>]+>/g, '');
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const SETN = { check: '確認問題', center: 'センター試験レベル', kako: '過去問' };
+const SETN = { check: '確認問題', center: 'センター試験レベル', kj: '語句記述', kako: '過去問' };
 const MARK = { check: ['A', 'B', 'C', 'D'], center: ['①', '②', '③', '④'], kako: ['①', '②', '③', '④'] };
-const TABN = { board: '板書', read: '要点', ichi: '一問一答', quiz: '問題演習', ws: 'プリント' };
+const TABN = { board: '板書', read: '要点', ichi: '一問一答', quiz: '問題演習', past: '過去問', ws: 'プリント' };
+const isRun = () => tab === 'ichi' || tab === 'quiz' || tab === 'past';
+// ===== 過去問（センター・共通テスト本試験）=====
+let PAST = [], PASTMAP = {};
+const setPast = a => { PAST = a || []; PASTMAP = {}; PAST.forEach(x => PASTMAP[x.id] = x); };
+let pby = ls.get(PFX + 'pby') || 'year', pyear = ls.get(PFX + 'pyear') || '2020';
+const pastYears = () => [...new Set(PAST.map(x => x.y))].sort((a, b) => a - b);
+const pkey = () => pby === 'year' ? 'y' + pyear : pby + (pby === 'wa' ? (deck === 'all' ? 'all' : eps[deck].wa) : deck);
+const pastItems = () => {
+  if (pby === 'year') return PAST.filter(x => String(x.y) === String(pyear));
+  if (pby === 'wa') { const ws = new Set(nums().map(n => eps[n].wa)); return PAST.filter(x => ws.has(x.ep)); }
+  const vs = new Set(nums().map(Number)); return PAST.filter(x => (x.v || []).some(v => vs.has(v)));
+};
+const shortEx = x => /センター/.test(x.ex_) ? 'センター' : (/探究/.test(x.ex_) ? '共テ 世界史探究' : '共テ 世界史B');
 
 let idx = [], eps = {};
 let deck = ls.get(PFX + 'deck') || null, tab = ls.get(PFX + 'tab') || 'ichi', qset = ls.get(PFX + 'qset') || 'all', fmt = ls.get(PFX + 'fmt') || 'mc';
@@ -56,11 +69,12 @@ let mode = 'm3', queue = [], sessOk = 0, sessNg = 0, sessList = [], revealed = f
 const restoreView = () => { const d = ls.get(PFX + 'deck'); if (d && (d === 'all' || eps[d])) deck = d; tab = ls.get(PFX + 'tab') || tab; qset = ls.get(PFX + 'qset') || qset; fmt = ls.get(PFX + 'fmt') || fmt; };
 const nums = () => deck === 'all' ? idx.map(e => e.num) : [deck];
 const items = () => {
+  if (tab === 'past') return pastItems().map(x => ({ ...x, kind: 'past' }));
   if (tab === 'ichi') return nums().flatMap(n => eps[n].cards.map(c => ({ ...c, num: n, kind: 'ichi' })));
   return nums().flatMap(n => eps[n].questions.filter(q => qset === 'all' || q.set === qset).map(q => ({ ...q, num: n, kind: 'quiz' })));
 };
-const scope = () => deck + '|' + tab + '|' + (tab === 'quiz' ? qset : '');
-const saveSess = () => { if (tab === 'ichi' || tab === 'quiz') ls.set(PFX + 'sess-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
+const scope = () => tab === 'past' ? 'past|' + pkey() : deck + '|' + tab + '|' + (tab === 'quiz' ? qset : '');
+const saveSess = () => { if (isRun()) ls.set(PFX + 'sess-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
 const loadSess = () => { try { return JSON.parse(ls.get(PFX + 'sess-' + scope()) || 'null'); } catch (e) { return null; } };
 const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); ls.set(PFX + 'qset', qset); };
 
@@ -69,10 +83,17 @@ function drawBars() {
   $('decks').innerHTML = idx.map(e => `<button data-deck="${e.num}" aria-pressed="${deck === e.num}">${e.num}<br>${esc(e.title)}</button>`).join('') +
     (idx.length > 1 ? `<button data-deck="all" aria-pressed="${deck === 'all'}">全範囲<br>まとめて</button>` : '');
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  const isQ = tab === 'ichi' || tab === 'quiz';
+  const isQ = isRun() && !(tab === 'past' && pastLocked());
   $('runs').hidden = !isQ; $('footq').hidden = !isQ; $('reset').hidden = !isQ;
   $('fmts').hidden = tab !== 'ichi';
   $('sets').hidden = tab !== 'quiz';
+  $('psets').hidden = tab !== 'past' || pastLocked();
+  if (tab === 'past' && !pastLocked()) {
+    const e1 = deck === 'all' ? null : eps[deck];
+    $('pby').innerHTML = [['year', '年度別'], ['wa', e1 ? '第' + e1.wa + '話の範囲' : '話の範囲'], ['v', deck === 'all' ? 'まとめた回' : 'この回（' + deck + '）']].map(([k, v]) => `<button data-pby="${k}" aria-pressed="${pby === k}">${v}</button>`).join('');
+    $('pyrs').hidden = pby !== 'year';
+    if (pby === 'year') $('pyrs').innerHTML = pastYears().map(y => { const x = PAST.find(q => q.y === y); return `<button data-pyear="${y}" aria-pressed="${String(y) === String(pyear)}">${y}<small>${/センター/.test(x.ex_) ? 'センター' : '共通テスト'}</small></button>`; }).join('');
+  }
   if (tab === 'quiz') {
     const qs = nums().flatMap(n => eps[n].questions);
     const has = k => qs.some(q => q.set === k);
@@ -81,8 +102,8 @@ function drawBars() {
   $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
   const e = idx.find(x => x.num === deck);
   const one = deck === 'all' ? null : idx.find(x => x.num === deck);
-  $('deckBtn').hidden = tab === 'board'; document.querySelector('.bar').hidden = tab === 'board';
-  if (one && one.yt && tab !== 'board') { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
+  $('deckBtn').hidden = tab === 'board' || (tab === 'past' && pby === 'year'); document.querySelector('.bar').hidden = tab === 'board';
+  if (one && one.yt && tab !== 'board' && !(tab === 'past' && pby === 'year')) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
   const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
   if (!hasWs && tab === 'ws') tab = 'board';
@@ -92,10 +113,10 @@ function drawBars() {
   updateScore();
 }
 function updateScore() {
-  const it = (tab === 'ichi' || tab === 'quiz') ? items() : nums().flatMap(n => [...eps[n].cards, ...eps[n].questions]);
+  const it = isRun() ? items() : nums().flatMap(n => [...eps[n].cards, ...eps[n].questions]);
   const k = it.filter(x => srs[x.id] && srs[x.id].b > 0).length, N = it.length;
   $('known').textContent = k; $('total').textContent = N; $('barfill').style.width = (N ? k / N * 100 : 0) + '%';
-  if (tab === 'ichi' || tab === 'quiz') {
+  if (isRun()) {
     $('mDue').textContent = '復習 ' + it.filter(x => srs[x.id] && srs[x.id].d <= today()).length + '問';
     $('mAll').textContent = '全' + N + '問（順）';
     ['m3', 'mDue', 'mAll'].forEach(b => $(b).setAttribute('aria-pressed', ({ m3: 'm3', mDue: 'due', mAll: 'all' })[b] === mode));
@@ -130,9 +151,10 @@ function openRun() {
     mode = ss.mode || 'm3'; queue = ss.queue.filter(i => ids.has(i)); sessOk = ss.sessOk || 0; sessNg = ss.sessNg || 0; sessList = ss.sessList || [];
     if (queue.length) { updateScore(); renderRun(); return; }
   }
-  start('m3');
+  start(tab === 'past' && pby === 'year' ? 'all' : 'm3');
 }
-const byId = id => { const n = id.slice(0, 3), e = eps[n]; if (!e) return null; const c = e.cards.find(x => x.id === id); if (c) return { ...c, num: n, kind: 'ichi' }; const q = e.questions.find(x => x.id === id); return q ? { ...q, num: n, kind: 'quiz' } : null; };
+const byId = id => {
+  if (id[0] === 'P') { const x = PASTMAP[id]; return x ? { ...x, kind: 'past' } : null; } const n = id.slice(0, 3), e = eps[n]; if (!e) return null; const c = e.cards.find(x => x.id === id); if (c) return { ...c, num: n, kind: 'ichi' }; const q = e.questions.find(x => x.id === id); return q ? { ...q, num: n, kind: 'quiz' } : null; };
 
 // 一問一答の4択：ほかの問題の答えから、形の似たものを選ぶ
 function choices(c) {
@@ -157,8 +179,10 @@ function nextInfo() { const t = today(); let tm = 0, wk = 0; items().forEach(x =
 function reviewList() {
   if (!sessList.length) return '';
   return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3><ol>${sessList.map(([id, ok]) => { const c = byId(id); if (!c) return '';
+    if (c.kind === 'past') return `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.y}年 ${shortEx(c)} 第${c.dai}問 問${c.q}　${esc(c.th || '')}</div><div class="ra">正解：${c.a == null ? '未確認' : c.a + 1}　${esc(c.tp || '')}</div></li>`;
     return c.kind === 'ichi'
       ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.f}</div><div class="ra">答え：${esc(c.b)}${c.y ? '（' + esc(c.y) + '）' : ''}</div></li>`
+      : c.set === 'kj' ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${esc(c.a)}</div><div class="rt">${esc(c.ex)}</div></li>`
       : `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${MARK[c.set][c.ans]}　${esc(c.ch[c.ans])}</div><div class="rt">${esc(c.ex)}</div></li>`; }).join('')}</ol></div>`;
 }
 function renderRun() {
@@ -186,23 +210,76 @@ function renderRun() {
     if (fmt === 'mc') { mc(null, null, c); bindNote(c); return; }
     $('rv').onclick = reveal; bindNote(c); return;
   }
+  if (c.kind === 'past') return renderPast(c, cnt);
+  if (c.set === 'kj') return renderKj(c, cnt, where);
   st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>
     <p class="q">${esc(c.q.replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
     <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(c.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
   mc(c.ch.map(esc), c.ans, c); bindNote(c);
 }
+// 問題文の最後の「1 …」「2 …」を選択肢として取り出す（取り出せないときは番号だけのボタン）
+function splitPast(c) {
+  const L = c.t.split('\n'), n = c.n || 4;
+  for (let s = 0; s < L.length; s++) {
+    if (!/^1\s/.test(L[s])) continue;
+    const rest = L.slice(s);
+    if (rest.length !== n || !rest.every((l, k) => new RegExp('^' + (k + 1) + '\\s').test(l))) continue;
+    return { stem: L.slice(0, s).join('\n'), ch: rest.map((l, k) => l.replace(new RegExp('^' + (k + 1) + '\\s+'), '')) };
+  }
+  return { stem: c.t, ch: Array.from({ length: n }, (_, k) => '') };
+}
+// 語句記述：書いて答え合わせ、または思い浮かべてから答えを見る
+const kjNorm = x => String(x).normalize('NFKC').replace(/[\s・=＝ー－\-（）()「」]/g, '').replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60)).toLowerCase();
+function renderKj(c, cnt, where) {
+  $('stage').innerHTML = `<div class="meta"><span class="site">語句記述 問${c.no}</span>${where}${cnt}</div>
+    <p class="q">${esc(c.q)}</p>
+    <form id="kjf" autocomplete="off"><input id="kjin" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="答えを書く（書かずに思い浮かべるだけでもOK）" aria-label="答え" class="kjin"></form>
+    <div class="verdict" id="kjv"></div>
+    <div class="ans" id="ans"><div class="a">${esc(c.a)}</div>${c.ex ? `<p class="ex"><b>解説</b>　${esc(c.ex)}</p>` : ''}${noteBtn(c)}</div>
+    <div class="actions" id="act"><button class="btn reveal" id="kjgo">答え合わせ</button></div>`;
+  bindNote(c);
+  const go = () => {
+    if (revealed) return; const v = $('kjin').value.trim();
+    if (!v) { reveal(); $('kjin').disabled = true; return; }
+    revealed = true; $('kjin').disabled = true; $('kjin').blur();
+    const ok = [c.a, ...(c.alt || [])].some(x => kjNorm(x) === kjNorm(v));
+    $('kjv').className = 'verdict ' + (ok ? 'ok' : 'ng'); $('kjv').textContent = ok ? '○ 正解' : '✕ 答えと違います（字の違いを確かめてください）';
+    $('ans').classList.add('show');
+    const act = $('act'); act.className = 'actions two';
+    act.innerHTML = ok ? '<button class="btn reveal" id="nx" style="grid-column:1/-1">次へ</button>' : '<button class="btn ng" id="nx">もう一度出す</button><button class="btn ok" id="kjok">合っていた</button>';
+    $('nx').onclick = () => mark(ok); if ($('kjok')) $('kjok').onclick = () => mark(true);
+  };
+  $('kjf').onsubmit = e => { e.preventDefault(); go(); };
+  $('kjgo').onclick = go;
+}
+function renderPast(c, cnt) {
+  const st = $('stage');
+  const meta = `<div class="meta"><span class="site">${c.y}年 ${esc(shortEx(c))}</span><span class="badge kako">第${c.dai}問 問${c.q}</span>${c.fig && c.full ? '<span class="badge">図・資料あり</span>' : ''}${cnt}</div>
+    <p class="pth">${esc(c.th || '')}</p>`;
+  if (!c.full || c.a == null) {
+    st.innerHTML = meta + (c.full ? `<p class="q pre">${esc(c.t)}</p>` : `<p class="q">「${esc(c.th || '')}」の問題で、正解になった内容は？</p><p class="sm">この年度は問題文がまだアプリに入っていないので、テーマと正解の要点で確認します。思い浮かべてから答えを見てください。</p>`) +
+      `<div class="ans" id="ans">${c.full ? '' : `<div class="a" style="font-size:1.05em">${esc(c.tp || '')}</div>`}${c.a != null ? `<p class="y">正解 ${c.a + 1}</p>` : '<p class="sm">正解のデータが確認できていない問題です。</p>'}${c.e ? `<p class="ex pre"><b>解説</b>\n${esc(c.e)}</p>` : ''}</div>
+      <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
+    $('rv').onclick = reveal; return;
+  }
+  const sp = splitPast(c); c.chx = sp.ch;
+  const im = c.img ? (SIMG['past/' + c.img] || 'img/past/' + c.img) : '';
+  st.innerHTML = meta + (im ? `<figure class="pfig"><img src="${im}" alt="${c.y}年 第${c.dai}問 問${c.q}の問題（原本）" data-zoom></figure><p class="sm figno">図をタップすると大きく表示します。</p>${/-[A-Z]\.png$/.test(c.img) ? `<p class="q pre">${esc(sp.stem)}</p>` : ''}` : `<p class="q pre">${esc(sp.stem)}</p>${c.fig ? '<p class="sm figno">※この問題には地図・図・資料があります（アプリでは省略）。文章だけで解ける選択肢もあります。</p>' : ''}`) + `
+    <div class="ans" id="ans"><p class="ex pre"><b>解説</b>\n${esc(c.e || '解説はまだありません。')}</p></div><div class="actions" id="act"></div>`;
+  mc(sp.ch.map(x => esc(x) || '　'), c.a, c);
+}
 function mc(opts, corr, c) {
   if (c.kind === 'ichi') { const ch = choices(c); opts = ch.opts.map(esc); corr = ch.corr; }
-  const marks = c.kind === 'quiz' ? MARK[c.set] : ['1', '2', '3', '4'];
+  const marks = c.kind === 'quiz' ? MARK[c.set] : opts.map((_, k) => String(k + 1));
   const box = document.createElement('div'); box.className = 'opts4';
   box.innerHTML = opts.map((o, k) => `<button class="opt4" data-k="${k}"><span class="no">${marks[k]}</span><span>${o}</span></button>`).join('');
   $('ans').before(box);
   const verdict = document.createElement('div'); verdict.className = 'verdict'; $('ans').before(verdict);
-  $('act').innerHTML = c.kind === 'quiz' ? '<button class="btn ng" id="idk">わからない（答えを見る）</button>' : '';
+  $('act').innerHTML = c.kind !== 'ichi' ? '<button class="btn ng" id="idk">わからない（答えを見る）</button>' : '';
   const pick = k => {
     if (revealed) return; revealed = true; const ok = k === corr;
     box.querySelectorAll('.opt4').forEach((x, m) => { x.disabled = true; if (m === corr) x.classList.add('right'); else if (m === k) x.classList.add('wrong'); });
-    verdict.textContent = ok ? '○ 正解' : '✕ ざんねん　正解は ' + marks[corr]; verdict.className = 'verdict ' + (ok ? 'ok' : 'ng');
+    verdict.textContent = ok ? '○ 正解' : '✕ ざんねん　正解は ' + marks[corr] + (c.kind === 'past' && c.chx && c.chx[corr] ? '　' + c.chx[corr] : ''); verdict.className = 'verdict ' + (ok ? 'ok' : 'ng');
     $('ans').classList.add('show');
     $('act').className = 'actions'; $('act').innerHTML = '<button class="btn reveal" id="nx">次へ</button>';
     $('nx').onclick = () => mark(ok); $('nx').focus({ preventScroll: true });
@@ -234,7 +311,7 @@ function chunks(num) {
   out.forEach(ch => ch.text = ch.bs.map(b => unesc(b.h || (b.rows ? b.rows.flat().join(' ') : '') || b.cap || '')).join(' '));
   return out;
 }
-function noteKeys(c) { return (c.kind === 'ichi' ? [unesc(c.b)] : [c.ch[c.ans]]).map(x => x.replace(/[（(].*?[）)]/g, '').trim()).filter(x => x.length >= 2); }
+function noteKeys(c) { return (c.kind === 'ichi' ? [unesc(c.b)] : c.set === 'kj' ? [c.a] : [c.ch[c.ans]]).map(x => x.replace(/[（(].*?[）)]/g, '').trim()).filter(x => x.length >= 2); }
 function noteFor(c) {
   const num = c.num, cs = chunks(num); if (!cs.length) return null;
   const keys = noteKeys(c), qtext = (c.kind === 'ichi' ? unesc(c.f) : c.q) + ' ' + keys.join(' ');
@@ -377,7 +454,7 @@ function blocks(num, bs) {
   return out + (ul ? '</ul>' : '');
 }
 function renderRead() {
-  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答/.test(s.title)).map(s => ({ ...s, num: n })));
+  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => ({ ...s, num: n })));
   $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${deck === 'all' ? s.num + ' ' : ''}${esc(s.title.replace(/（.*$/, ''))}</button>`).join('')}</div>
     <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(s.title)}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
   $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => $('sec' + b.dataset.sec).scrollIntoView({ block: 'start' }));
@@ -395,6 +472,7 @@ async function unlock(pass) {
     for (const [n, qs] of Object.entries(d.q || {})) if (eps[n]) { const have = new Set(eps[n].questions.map(q => q.id)); eps[n].questions.push(...qs.filter(q => !have.has(q.id))); }
     for (const [n, w] of Object.entries(d.ws || {})) if (eps[n]) eps[n].ws = { ...w, src: URL.createObjectURL(new Blob([b64(w.data)], { type: 'image/png' })) };
     for (const [k, v] of Object.entries(d.img || {})) SIMG[k] = URL.createObjectURL(new Blob([b64(v)], { type: 'image/png' }));
+    if (d.past) setPast(d.past);
     UNLOCKED = true; ls.set(PFX + 'pass', pass); return true;
   } catch (e) { return false; }
 }
@@ -422,18 +500,23 @@ function renderWs() {
   $('wshide').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.remove('on'));
 }
 
+const pastLocked = () => !PAST.length && !!SECRET && !UNLOCKED;
 function render() {
   if (!deck || (deck !== 'all' && !eps[deck])) deck = idx[0].num;
   drawBars();
   if (tab === 'board') renderBoard();
   else if (tab === 'read') renderRead();
   else if (tab === 'ws') renderWs();
+  else if (tab === 'past' && pastLocked()) lockForm('過去問は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。');
+  else if (tab === 'past' && !items().length) { $('stage').innerHTML = `<p class="note">${pby === 'year' ? 'この年度の過去問はありません。' : 'この範囲に関係する過去問は、まだ見つかっていません。「年度別」か、ほかの回で探してください。'}</p>`; }
   else openRun();
 }
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-fs],[data-zoom],[data-unlock]'); if (!t) return;
+  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-fs],[data-zoom],[data-unlock],[data-pby],[data-pyear]'); if (!t) return;
+  if (t.dataset.pby) { saveSess(); pby = t.dataset.pby; ls.set(PFX + 'pby', pby); render(); return; }
+  if (t.dataset.pyear) { saveSess(); pyear = t.dataset.pyear; ls.set(PFX + 'pyear', pyear); render(); const b = $('pyrs').querySelector('[aria-pressed="true"]'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.deck) { saveSess(); deck = t.dataset.deck; saveView(); hideConfirm(); render(); }
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
@@ -447,14 +530,14 @@ $('fMc').onclick = () => setFmt('mc'); $('fQa').onclick = () => setFmt('qa');
 const setFs = v => { document.documentElement.style.setProperty('--fs', v + 'px'); ls.set(PFX + 'fs', v); document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === v)); };
 setFs(ls.get(PFX + 'fs') || '17');
 const hideConfirm = () => { $('confirm').hidden = true; };
-$('reset').onclick = () => { $('cmsg').textContent = `「${$('dTitle').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
+$('reset').onclick = () => { $('cmsg').textContent = `「${$('dTitle').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}${tab === 'past' && pby === 'year' ? '（' + pyear + '年）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
 $('cno').onclick = hideConfirm;
 $('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); start('m3'); };
 $('zclose').onclick = () => { $('zoom').className = 'zoom'; };
 $('zbig').onclick = () => { const z = $('zoom'); z.classList.toggle('big'); $('zbig').textContent = z.classList.contains('big') ? '縮小' : '拡大'; };
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('zoom').className = 'zoom'; return; }
-  if (!(tab === 'ichi' || tab === 'quiz') || e.target.closest('input,select,textarea')) return;
+  if (!isRun() || e.target.closest('input,select,textarea')) return;
   const opt = document.querySelector(`.opt4[data-k="${+e.key - 1}"]`);
   if (opt && !revealed) { opt.click(); return; }
   if (revealed && (e.key === 'Enter' || e.key === ' ') && $('nx') && document.activeElement !== $('nx')) { e.preventDefault(); $('nx').click(); return; }
@@ -469,6 +552,7 @@ document.addEventListener('keydown', e => {
 fetch('data/index.json').then(r => r.json()).then(async d => {
   idx = d;
   await Promise.all(idx.map(async e => { eps[e.num] = await (await fetch('data/' + e.num + '.json')).json(); }));
+  try { const r = await fetch('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
   try { const r = await fetch('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
   restoreView(); render();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
