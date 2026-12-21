@@ -573,8 +573,15 @@ function blocks(num, bs) {
 }
 const wsf = src => `<div class="wsbar"><button data-wsfbig>${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button></div><div class="wsw wsf${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><img src="${src}" alt="授業プリント（完成版）"></div>`;
 function bindWsf(root) { root.querySelectorAll('[data-wsfbig]').forEach(b => b.onclick = () => { const on = ls.get(PFX + 'wsbig') !== '1'; ls.set(PFX + 'wsbig', on ? '1' : '0'); root.querySelectorAll('.wsf').forEach(w => w.classList.toggle('big', on)); root.querySelectorAll('[data-wsfbig]').forEach(x => x.textContent = on ? '元の大きさ' : 'もっと大きく'); }); }
+// 要点タブでは過去問の問題そのものは出ない（問題タブで解く）。問題の説明文を出すと何の話かわからないので、
+// 「正しい文」の箇条書きがある見出しのまとまりだけを残す。箇条書きの前の説明文も出さない
+function kakoRead(bs) {
+  const groups = []; let g = null;
+  for (const b of bs) { if (b.t === 'h2' || b.t === 'h3') { g = [b]; groups.push(g); } else if (g) g.push(b); }
+  return groups.filter(x => x.some(b => b.t === 'li')).flatMap(x => { const k = x.findIndex(b => b.t === 'li'); return [x[0], ...x.slice(k).filter(b => b.t === 'li' || b.t === 'p')]; });
+}
 function renderRead() {
-  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => ({ ...s, num: n })));
+  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => /過去問/.test(s.title) ? { ...s, num: n, blocks: kakoRead(s.blocks) } : { ...s, num: n }).filter(s => s.blocks.length));
   // 問題の章を除くと ①③⑤ と番号が飛ぶので、見出しの丸数字は出さない
   const name = t => t.replace(/^[①-⑳]\s*/, '');
   const wh = secs.some(s => s.blocks.some(b => b.t === 'h2' && /世界遺産/.test(b.h)));
