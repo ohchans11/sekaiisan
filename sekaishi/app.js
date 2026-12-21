@@ -245,9 +245,13 @@ function renderRun() {
   if (c.kind === 'past') return renderPast(c, cnt);
   if (c.set === 'kj') return renderKj(c, cnt, where);
   const v = mixed(c);
-  st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>
-    <p class="q">${esc(c.q.replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
+  // 教材の過去問のうち、もとの問題に地図や写真があるものは、過去問データの図（原本）を上に出す
+  const pp = c.set === 'kako' ? PASTMAP[pid(c.src)] : null;
+  const pf = pp && pp.fig && pp.img ? `<figure class="pfig"><img ${pimg(pp.img)} alt="${esc(c.src)}の図（原本）" data-zoom></figure><p class="sm figno">もとの問題の図です。タップすると大きく表示します。</p>` : '';
+  st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>${pf}
+    <p class="q">${esc((pf ? c.q.replace(/(このページのあとの|下の)「過去問の図」/, '上の図') : c.q).replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
     <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
+  if (pf) fillSec(st);
   mc(v.ch.map(esc), v.ans, c); bindNote(c);
 }
 // 問題文の最後の「1 …」「2 …」を選択肢として取り出す（取り出せないときは番号だけのボタン）
