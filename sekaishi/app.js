@@ -472,6 +472,7 @@ function openNote(c) {
       (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　${esc(ch.sec.replace(/^[①-⑳]\s*/, ''))}</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
         : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img ${isrc(n.num + '/' + b)} alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
     $('sheetIn').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { show(b.dataset.v); sh.scrollTop = 0; });
+    fillSec($('sheetIn'));
   };
   show('yo'); sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
   $('sheetBack').onclick = () => { sh.classList.remove('on'); document.body.style.overflow = ''; window.scrollTo({ top: y }); };
@@ -627,7 +628,7 @@ function blocks(num, bs) {
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
     else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
-    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? wsf(`src="${SIMG[num + '/' + b.src]}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
+    else if (b.t === 'lock') out += SKEY ? wsf(`data-sec="wsf/${num}/${b.src}" src="${BLANK}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
     else if (b.t === 'table') out += `<div class="scroll"><table${b.rows.length > 1 && b.rows[0].length <= 3 && b.rows[0].every(x => /^<b>.*<\/b>$/.test(x)) ? ' class="stk"' : ''}>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
   }
   return out + (ul ? '</ul>' : '');
@@ -695,18 +696,20 @@ function renderRead() {
   const top = el => window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) });
   $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => top($('sec' + b.dataset.sec)));
   const wb = $('stage').querySelector('[data-wh]'); if (wb) wb.onclick = () => { const h = [...$('stage').querySelectorAll('.read h4')].find(x => /世界遺産/.test(x.textContent)); if (h) top(h); };
-  bindWsf($('stage'));
+  bindWsf($('stage')); fillSec($('stage'));
 }
 
 // ===== 合言葉で開く部分（外のサイト版だけ：過去問の全文と授業プリント） =====
 let SECRET = null, UNLOCKED = false, SKEY = null; const SIMG = {};
 // 過去問の図・原本ページ：外のサイト版では1枚ずつ暗号化してあるので、必要な分だけ読み込んで復号する
-async function secUrl(path) {
-  if (SIMG[path]) return SIMG[path];
-  const r = await fetch('enc/' + path.replace(/\//g, '_') + '.bin'); if (!r.ok) throw new Error('no file');
-  const buf = new Uint8Array(await r.arrayBuffer());
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, SKEY, buf.slice(12));
-  return SIMG[path] = URL.createObjectURL(new Blob([pt], { type: 'image/png' }));
+function secUrl(path) {
+  // 同じ画像を同時に2回たのまれても、読み込みは1回にする（読み込み中の約束を覚えておく）
+  return SIMG[path] || (SIMG[path] = (async () => {
+    const r = await fetch('enc/' + path.replace(/\//g, '_') + '.bin'); if (!r.ok) throw new Error('no file');
+    const buf = new Uint8Array(await r.arrayBuffer());
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, SKEY, buf.slice(12));
+    return URL.createObjectURL(new Blob([pt], { type: 'image/png' }));
+  })().catch(e => { delete SIMG[path]; throw e; }));
 }
 function fillSec(root) { root.querySelectorAll('img[data-sec]').forEach(async im => { try { im.src = await secUrl(im.dataset.sec); } catch (e) { im.alt = '画像を読み込めませんでした。'; } }); }
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -735,10 +738,19 @@ function fillIm(root) {
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function unlock(pass) {
   try {
-    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(SECRET.salt), iterations: SECRET.iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(SECRET.iv) }, key, b64(SECRET.ct));
-    const d = JSON.parse(new TextDecoder().decode(pt)); SKEY = key;
+    // 合言葉から鍵を作る計算は重い（わざと遅くしてある）ので、1回できたら鍵をこの端末に覚えておき、次からはそれを使う
+    const dec = async k => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(SECRET.iv) }, k, b64(SECRET.ct))));
+    const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const ck = ls.get(PFX + 'key') || '', tag = SECRET.salt + ':';
+    let key = null, d = null;
+    if (ck.startsWith(tag) && pass === ls.get(PFX + 'pass')) try { key = await imp(b64(ck.slice(tag.length))); d = await dec(key); } catch (e) { d = null; }
+    if (!d) {
+      const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64(SECRET.salt), iterations: SECRET.iter, hash: 'SHA-256' }, km, 256));
+      key = await imp(raw); d = await dec(key);
+      ls.set(PFX + 'key', tag + btoa(String.fromCharCode(...raw)));
+    }
+    SKEY = key;
     for (const [n, qs] of Object.entries(d.q || {})) if (eps[n]) { const have = new Set(eps[n].questions.map(q => q.id)); eps[n].questions.push(...qs.filter(q => !have.has(q.id))); }
     for (const [n, w] of Object.entries(d.ws || {})) if (eps[n]) eps[n].ws = { ...w, src: URL.createObjectURL(new Blob([b64(w.data)], { type: 'image/png' })) };
     for (const [k, v] of Object.entries(d.img || {})) SIMG[k] = URL.createObjectURL(new Blob([b64(v)], { type: 'image/png' }));
@@ -826,15 +838,21 @@ document.addEventListener('keydown', e => {
 const getf = u => fetch(u, { cache: 'no-cache' }).catch(() => fetch(u));
 getf('data/index.json').then(r => r.json()).then(async d => {
   idx = d;
-  await Promise.all(idx.map(async e => { eps[e.num] = await (await getf('data/' + e.num + '.json')).json(); }));
-  try { LIST = await (await getf('data/list.json')).json(); } catch (e) {}
+  // ほかのファイルも同時に取りにいく（1つずつ待つと、その分だけ開くのが遅くなる）
+  const jget = u => getf(u).then(r => r.ok ? r.json() : null).catch(() => null);
+  const side = ['data/list.json', 'data/wh.json', 'data/past.json', 'data/pastlead.json', 'secret.json'].map(jget);
+  // 講のデータ: 話ごとに1つにまとめたファイル（data/ep/w09.json、目印は index.json の ep）があればそれを読む。200講でも読むファイルは20で済む
+  await Promise.all([...new Set(idx.filter(e => e.ep).map(e => e.wa))].map(async w => { const b = await jget('data/ep/' + w2(w) + '.json'); if (b) Object.assign(eps, b); }));
+  await Promise.all(idx.filter(e => !eps[e.num]).map(async e => { eps[e.num] = await (await getf('data/' + e.num + '.json')).json(); }));
+  const [L, W, P, PL, S] = await Promise.all(side);
+  LIST = L;
   if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
   // 教材（Word）がまだない講も開けるように、入れ物だけ作る（授業内容とプリントは開いたときに読み込む）
   LIST.forEach(x => { if (!eps[x.num]) eps[x.num] = { num: x.num, wa: x.wa, chap: x.chap, title: x.title, yt: x.yt, boards: [], ws: null, sections: [], questions: [], cards: [], stub: true }; });
-  try { const r = await getf('data/wh.json'); if (r.ok) WH = await r.json(); } catch (e) {}
-  try { const r = await getf('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
-  try { const r = await getf('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
-  try { const r = await getf('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
+  if (W) WH = W;
+  try { if (P) setPast(P); } catch (e) {}
+  if (PL) LEADS = PL;
+  try { if (S && S.ct) { SECRET = S; const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
   if (!SECRET) try { const r = await getf('data/im/index.json'); if (r.ok) { IMB = await r.json(); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(fillIm))).observe(document.body, { childList: true, subtree: true }); fillIm(document.body); } } catch (e) {}
   restoreView(); render(); fromHash();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
