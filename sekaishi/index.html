@@ -295,6 +295,54 @@ body.kb .navb{display:none}
 .lst .ytb rect{fill:#E62117}.lst .ytb path{fill:#fff}
 .lst .allb{display:block;width:100%;margin:0 0 12px;min-height:48px;border-radius:12px;border:1.5px solid var(--ai);background:var(--card);color:var(--ai);font:inherit;font-weight:700;cursor:pointer}
 .lst .allb[aria-pressed="true"]{background:var(--ai);color:#fff}
+/* ===== 一問一答・問題：200講ぶんの枠の一覧 ===== */
+.qtop{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.qtop[hidden]{display:none}
+.qtop button{flex:none;min-height:40px;padding:0 14px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ai);font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+.qtop b{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick{display:flex;flex-direction:column;margin:-6px -6px 0}
+.pgo{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;margin:0 0 10px;padding:10px 12px;line-height:1.35}
+.pgo small{font-size:12px;font-weight:500;opacity:.85}
+.pgo span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pdue{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0 0 10px;padding:0 16px;border:1.5px solid var(--gold);border-radius:12px;background:var(--goldbg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.pdue b{color:var(--gold);font-size:15px}
+.ph{font-size:15px;margin:12px 0 2px}
+.pick>.ph:first-child{margin-top:0}
+.pn{margin:0 0 8px!important;color:var(--sub);font-size:12.5px;line-height:1.55}
+.pw{margin:0 0 10px}
+.pw h4{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 3px;font-size:13.5px;line-height:1.4;min-height:30px}
+.pw h4 span{min-width:0}
+.pw h4 button{flex:none;border:0;background:none;color:var(--ai);font:inherit;font-size:12px;font-weight:700;padding:4px 0 4px 8px;cursor:pointer;min-height:30px}
+.pg{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.pb{position:relative;aspect-ratio:1/1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;padding:0;cursor:pointer;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pb b{position:relative;font-size:12.5px;font-weight:500;letter-spacing:.02em}
+.pb i{position:absolute;left:0;right:0;bottom:0;background:var(--ok);opacity:.32}
+.pb.made{border:1.5px solid var(--ai)}.pb.made b{font-weight:700;color:var(--ai)}
+.pb.full i{opacity:1}.pb.full b{color:#fff}
+.pb.cur{box-shadow:0 0 0 2.5px var(--gold)}
+.pb:disabled{border-style:dashed;cursor:default}.pb:disabled b{color:var(--sub);opacity:.5}
+.py{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
+.py button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:4px}
+.py b{font-size:15px}.py small{font-size:11px;color:var(--sub)}
+.pick .fmt{margin-bottom:4px}
+.btn.back2{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+:root[data-theme="dark"] .pb.made b,:root[data-theme="dark"] .pw h4 button,:root[data-theme="dark"] .qtop button{color:#8FD3B6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pb.made b,:root:not([data-theme="light"]) .pw h4 button,:root:not([data-theme="light"]) .qtop button{color:#8FD3B6}}
+/* ===== 目次（シート）：20話が並び、話を押すと中の講が出る ===== */
+.sheet.tocsh{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.sheet.tocsh .back{display:none}
+.lsthead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lsthead h3{margin:0;font-size:20px}
+.lx{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;padding:0}
+.lst.tocl{padding:0}
+.tocl .wahw{padding:0!important}
+.tocl .wahw .wah{margin:0!important;width:100%;background:var(--card);border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:35px;padding:5px 12px;font-size:15px;line-height:1.35;align-items:center}
+.tocl .wsec:last-child .wah[aria-expanded="false"]{border-bottom:0}
+.tocl .wahw .wah[aria-expanded="true"]{background:var(--goldbg)}
+.tocl .wtog>span{padding-left:22px;text-indent:-22px}
+.tocl .wtog .tri{width:14px;height:14px}
+.lst .row .yb{flex:none;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--ai);color:#fff;font:inherit;font-size:13px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.ibtn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -302,22 +350,14 @@ body.kb .navb{display:none}
 <div class="wrap">
   <header>
     <h1>世界史 学習ノート<small>歴史能力検定・共通テスト</small></h1>
-    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="全200講の一覧"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
+    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="目次" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
   </header>
   <div class="deckrow" id="deckRow"><button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button><a id="yt" class="dyt" target="_blank" rel="noopener" aria-label="この講の動画をYouTubeで開く" hidden><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a></div>
-  <div class="seg" role="group" aria-label="講" id="decks" hidden></div>
-  <div class="bar"><i id="barfill"></i></div>
-  <div class="fmt" role="group" aria-label="問題の種類" id="sets"></div>
-  <div id="psets" hidden><div class="fmt" role="group" aria-label="過去問の選び方" id="pby"></div><div class="yrs" id="pyrs" role="group" aria-label="年度"></div></div>
-  <div class="modes" role="group" aria-label="出題する問題" id="runs">
-    <button id="m3">▶ 3分</button><button id="mDue">今日の復習</button><button id="mAll">全問</button>
-  </div>
-  <div class="fmt" role="group" aria-label="答え方" id="fmts">
-    <button id="fMc">4択で解く</button><button id="fQa">一問一答で解く</button>
-  </div>
+  <div class="qtop" id="qtop" hidden><button id="qback" aria-label="一覧にもどる">‹ 一覧</button><b id="qname"></b></div>
+  <div class="bar" hidden><i id="barfill"></i></div>
   <main id="stage" class="card" aria-live="polite"><p>読み込み中です…</p></main>
   <div class="foot">
-    <div id="footq">「覚えた」「正解」の問題は、翌日→3日後→1週間後→2週間後→1か月後と、忘れかけたころに「今日の復習」にまた出てきます。<br>「もう一度出す」「不正解」の問題は、次の3分か翌日にもう一度出てきます。</div>
+    <div id="footq">正解した問題・覚えた問題は、翌日・3日後・1週間後・2週間後・1か月後に「きょうの復習」に出てきます。</div>
     <button id="reset">この範囲の記録を消す</button>
     <div class="confirm" id="confirm" hidden><span id="cmsg"></span><button class="del" id="cyes">消す</button><button id="cno">やめる</button></div>
     <div id="sync">この端末に保存しています</div>
@@ -325,15 +365,14 @@ body.kb .navb{display:none}
   </div>
 </div>
 <nav class="navb" id="tabs" aria-label="学習のしかた">
-<button data-tab="board"><svg viewBox="0 0 24 24"><path d="M3 4.5h18v12H3zM8 20.5l2-4M16 20.5l-2-4M7 9h6M7 12.5h9"/></svg><span>板書</span></button>
+<button data-tab="board"><svg viewBox="0 0 24 24"><path d="M4 6h1.5M9 6h11M4 12h1.5M9 12h11M4 18h1.5M9 18h11"/></svg><span>目次</span></button>
 <button data-tab="read"><svg viewBox="0 0 24 24"><path d="M4 5.5c3-1.2 5.2-1 8 .8 2.8-1.8 5-2 8-.8v13c-3-1.2-5.2-1-8 .8-2.8-1.8-5-2-8-.8zM12 6.3v13"/></svg><span>要点</span></button>
 <button data-tab="ichi"><svg viewBox="0 0 24 24"><path d="M3.5 7.5h13v12h-13zM7.5 4.5h13v12M7 12h6M7 15.5h4"/></svg><span>一問一答</span></button>
-<button data-tab="quiz"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.2L15.8 5l3.2 3.2L8.2 19 4 20zM13.5 7.3l3.2 3.2"/></svg><span>演習</span></button>
-<button data-tab="past"><svg viewBox="0 0 24 24"><path d="M5 4.5h14v16H5zM5 9h14M9 2.5v4M15 2.5v4M8.5 14l2 2 4.5-4.5"/></svg><span>過去問</span></button>
+<button data-tab="quiz"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.2L15.8 5l3.2 3.2L8.2 19 4 20zM13.5 7.3l3.2 3.2"/></svg><span>問題</span></button>
 <button data-tab="ws" id="tabws" hidden><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg><span>プリント</span></button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=8dd4cd08"></script>
+<script src="app.js?v=73bb31cb"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ const ls = {
 };
 async function pushCloud() { if (!CLOUD) return; const kv = {}; for (const k in MEM) if (k.startsWith(PFX) && MEM[k] != null) kv[k] = MEM[k]; try { await CLOUD.set({ kv, t: Date.now() }); } catch (e) {} }
 
-const DAY = 86400000, INT = [1, 3, 7, 14, 30], SESSION = 9;
+const DAY = 86400000, INT = [1, 3, 7, 14, 30], SESSION = 10;
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 let srs = {};
 const loadSrs = () => { try { srs = JSON.parse(ls.get(PFX + 'srs') || 'null') || {}; } catch (e) { srs = {}; } };
@@ -48,79 +48,74 @@ const strip = s => String(s).replace(/<[^>]+>/g, '');
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const SETN = { check: '確認問題', center: 'センター試験レベル', kj: '語句記述', kako: '過去問' };
 const MARK = { check: ['A', 'B', 'C', 'D'], center: ['①', '②', '③', '④'], kako: ['①', '②', '③', '④'] };
-const TABN = { board: '板書', read: '要点', ichi: '一問一答', quiz: '問題演習', past: '過去問', ws: 'プリント' };
-const isRun = () => tab === 'ichi' || tab === 'quiz' || tab === 'past';
+const TABN = { board: '目次', read: '要点', ichi: '一問一答', quiz: '問題', ws: 'プリント' };
+const isRun = () => tab === 'ichi' || tab === 'quiz';
 // ===== 過去問（センター・共通テスト本試験）=====
-let PAST = [], PASTMAP = {};
-const setPast = a => { PAST = a || []; PASTMAP = {}; PAST.forEach(x => PASTMAP[x.id] = x); };
-let pby = ls.get(PFX + 'pby') || 'year', pyear = ls.get(PFX + 'pyear') || '2020';
+let PAST = [], PASTMAP = {}, PASTV = {};
+const setPast = a => { PAST = a || []; PASTMAP = {}; PASTV = {}; PAST.forEach(x => { PASTMAP[x.id] = x; (x.v || []).forEach(v => (PASTV[v] = PASTV[v] || []).push(x)); }); };
 const pastYears = () => [...new Set(PAST.map(x => x.y))].sort((a, b) => a - b);
-const pkey = () => pby === 'year' ? 'y' + pyear : pby + (pby === 'wa' ? (deck === 'all' ? 'all' : eps[deck].wa) : deck);
-const pastItems = () => {
-  if (pby === 'year') return PAST.filter(x => String(x.y) === String(pyear));
-  if (pby === 'wa') { const ws = new Set(nums().map(n => eps[n].wa)); return PAST.filter(x => ws.has(x.ep)); }
-  const vs = new Set(nums().map(Number)); return PAST.filter(x => (x.v || []).some(v => vs.has(v)));
-};
 const shortEx = x => /センター/.test(x.ex_) ? 'センター' : (/探究/.test(x.ex_) ? '共テ 世界史探究' : '共テ 世界史B');
 
-let idx = [], eps = {};
-let deck = ls.get(PFX + 'deck') || null, tab = ls.get(PFX + 'tab') || 'ichi', qset = ls.get(PFX + 'qset') || 'all', fmt = ls.get(PFX + 'fmt') || 'mc';
+let idx = [], eps = {}, LIST = null;
+let deck = ls.get(PFX + 'deck') || null, tab = ls.get(PFX + 'tab') || 'board', fmt = ls.get(PFX + 'fmt') || 'mc';
 let mode = 'm3', queue = [], sessOk = 0, sessNg = 0, sessList = [], revealed = false;
-const restoreView = () => { const d = ls.get(PFX + 'deck'); if (d && (d === 'all' || eps[d])) deck = d; tab = ls.get(PFX + 'tab') || tab; qset = ls.get(PFX + 'qset') || qset; fmt = ls.get(PFX + 'fmt') || fmt; };
-const nums = () => deck === 'all' ? idx.map(e => e.num) : [deck];
+// 一問一答・問題のタブで選んでいる範囲：'' = 枠の一覧 ／ '003' = その講 ／ 'w1' = 第1話の全講 ／ 'y2020' = 年度別の過去問 ／ 'due' = きょうの復習
+let sel = '';
+const fixTab = t => t === 'past' ? 'quiz' : (TABN[t] ? t : 'board');
+const selKey = () => PFX + 'sel-' + tab;
+const loadSel = () => { let s = isRun() ? (ls.get(selKey()) || '') : ''; if (!/^(due|\d{3}|w\d+|y\d{4})$/.test(s) || (s[0] === 'y' && tab !== 'quiz')) s = ''; sel = s; };
+const setSel = s => { sel = s; ls.set(selKey(), s); };
+const restoreView = () => { const d = ls.get(PFX + 'deck'); if (d && eps[d]) deck = d; tab = fixTab(ls.get(PFX + 'tab') || tab); fmt = ls.get(PFX + 'fmt') || fmt; };
+const nums = () => [deck];
+// 200講ぶんの入れ物：作成済みの講は教材の問題、そのほかの講も過去問データ（講との対応は自動判定）から出す
+const pid = src => { const m = /(\d{4})年度[^第]*第(\d+)問[\s\u3000]*問(\d+)/.exec(src || ''); return m ? 'P' + m[1] + '-' + m[2] + '-' + m[3] : null; };
+const cardsOf = n => eps[n] ? eps[n].cards.map(c => ({ ...c, num: n, kind: 'ichi' })) : [];
+const wordQ = n => eps[n] ? eps[n].questions.map(q => ({ ...q, num: n, kind: 'quiz' })) : [];
+const quizOf = n => { const w = wordQ(n), dup = new Set(w.map(q => pid(q.src)).filter(Boolean)); return w.concat((PASTV[+n] || []).filter(x => !dup.has(x.id)).map(x => ({ ...x, kind: 'past' }))); };
+const ofNum = n => tab === 'ichi' ? cardsOf(n) : quizOf(n);
+const uniq = a => { const s = new Set(); return a.filter(x => !s.has(x.id) && s.add(x.id)); };
+const ofWa = w => uniq(LIST.filter(x => x.wa === w).flatMap(x => ofNum(x.num)));
+const allOf = () => tab === 'ichi' ? idx.flatMap(e => cardsOf(e.num)) : idx.flatMap(e => wordQ(e.num)).concat(PAST.map(x => ({ ...x, kind: 'past' })));
 const items = () => {
-  if (tab === 'past') return pastItems().map(x => ({ ...x, kind: 'past' }));
-  if (tab === 'ichi') return nums().flatMap(n => eps[n].cards.map(c => ({ ...c, num: n, kind: 'ichi' })));
-  return nums().flatMap(n => eps[n].questions.filter(q => qset === 'all' || q.set === qset).map(q => ({ ...q, num: n, kind: 'quiz' })));
+  if (!sel) return [];
+  if (sel === 'due') { const t = today(); return allOf().filter(x => srs[x.id] && srs[x.id].d <= t); }
+  if (sel[0] === 'y') return PAST.filter(x => String(x.y) === sel.slice(1)).map(x => ({ ...x, kind: 'past' }));
+  if (sel[0] === 'w') return ofWa(+sel.slice(1));
+  return ofNum(sel);
 };
-const scope = () => tab === 'past' ? 'past|' + pkey() : deck + '|' + tab + '|' + (tab === 'quiz' ? qset : '');
-const saveSess = () => { if (isRun()) ls.set(PFX + 'sess-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
-const loadSess = () => { try { return JSON.parse(ls.get(PFX + 'sess-' + scope()) || 'null'); } catch (e) { return null; } };
-const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); ls.set(PFX + 'qset', qset); };
+const selName = () => {
+  if (sel === 'due') return 'きょうの復習';
+  if (sel[0] === 'y') return sel.slice(1) + '年度　' + (+sel.slice(1) >= 2021 ? '共通テスト' : 'センター試験');
+  if (sel[0] === 'w') { const x = (LIST || []).find(l => l.wa === +sel.slice(1)); return '第' + sel.slice(1) + '話　' + ((x && x.chap) || ''); }
+  const x = (LIST || []).find(l => l.num === sel); return sel + '　' + (eps[sel] ? eps[sel].title : x ? x.title : '');
+};
+const scope = () => tab + '|' + sel;
+const saveSess = () => { if (isRun() && sel) ls.set(PFX + 's2-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
+const loadSess = () => { try { return JSON.parse(ls.get(PFX + 's2-' + scope()) || 'null'); } catch (e) { return null; } };
+const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); };
 
-// ===== 上の帯：回・学習のしかた・問題の種類 =====
+// ===== 上の帯 =====
 function drawBars() {
-  $('decks').innerHTML = idx.map(e => `<button data-deck="${e.num}" aria-pressed="${deck === e.num}">${e.num}<br>${esc(e.title)}</button>`).join('') +
-    (idx.length > 1 ? `<button data-deck="all" aria-pressed="${deck === 'all'}">全範囲<br>まとめて</button>` : '');
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  const isQ = isRun() && !(tab === 'past' && pastLocked());
-  $('runs').hidden = !isQ; $('footq').hidden = !isQ; $('reset').hidden = !isQ;
-  $('fmts').hidden = tab !== 'ichi';
-  $('sets').hidden = tab !== 'quiz';
-  $('psets').hidden = tab !== 'past' || pastLocked();
-  if (tab === 'past' && !pastLocked()) {
-    const e1 = deck === 'all' ? null : eps[deck];
-    $('pby').innerHTML = [['year', '年度別'], ['wa', e1 ? '第' + e1.wa + '話の範囲' : '話の範囲'], ['v', deck === 'all' ? 'まとめた講' : 'この講（' + deck + '）']].map(([k, v]) => `<button data-pby="${k}" aria-pressed="${pby === k}">${v}</button>`).join('');
-    $('pyrs').hidden = pby !== 'year';
-    if (pby === 'year') $('pyrs').innerHTML = pastYears().map(y => { const x = PAST.find(q => q.y === y); return `<button data-pyear="${y}" aria-pressed="${String(y) === String(pyear)}">${y}<small>${x.uv ? '要点のみ' : /センター/.test(x.ex_) ? 'センター' : '共通テスト'}</small></button>`; }).join('');
-  }
-  if (tab === 'quiz') {
-    const qs = nums().flatMap(n => eps[n].questions);
-    const has = k => qs.some(q => q.set === k);
-    $('sets').innerHTML = (SECRET && !UNLOCKED ? '' : '') + [['all', 'すべて'], ...Object.entries(SETN).filter(([k]) => has(k))].map(([k, v]) => [k, v.replace('試験レベル', '')]).map(([k, v]) => `<button data-set="${k}" aria-pressed="${qset === k}">${v}</button>`).join('') + (SECRET && !UNLOCKED ? '<button data-unlock="1">🔒 過去問</button>' : '');
-  }
-  $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
+  const run = isRun() && !!sel;
+  $('footq').hidden = !(isRun() && !sel); $('reset').hidden = !(run && sel !== 'due');
   const e = idx.find(x => x.num === deck);
-  const one = deck === 'all' ? null : idx.find(x => x.num === deck);
-  $('deckRow').hidden = tab === 'board' || (tab === 'past' && pby === 'year'); document.querySelector('.bar').hidden = !isRun();
-  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); } else $('yt').hidden = true;
-  const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
+  $('deckRow').hidden = !(tab === 'read' || tab === 'ws');
+  document.querySelector('.bar').hidden = !run; $('qtop').hidden = !run;
+  if (run) $('qname').textContent = selName();
+  if (e.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(e.yt); } else $('yt').hidden = true;
+  const hasWs = !!eps[deck].ws || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
-  if (!hasWs && tab === 'ws') tab = 'board';
+  if (!hasWs && tab === 'ws') tab = 'read';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  $('sub').textContent = deck === 'all' ? 'まとめ済みの' + idx.length + '講を合わせて' : '第' + e.wa + '話 ' + e.chap;
-  $('dTitle').textContent = deck === 'all' ? '全範囲まとめて' : e.num + '　' + e.title;
+  $('sub').textContent = '第' + e.wa + '話 ' + e.chap;
+  $('dTitle').textContent = e.num + '　' + e.title;
   updateScore();
 }
 function updateScore() {
-  const it = isRun() ? items() : nums().flatMap(n => [...eps[n].cards, ...eps[n].questions]);
-  const k = it.filter(x => srs[x.id] && srs[x.id].b > 0).length, N = it.length;
-  $('known').textContent = k; $('total').textContent = N; $('barfill').style.width = (N ? k / N * 100 : 0) + '%';
-  if (isRun()) {
-    $('mDue').textContent = '復習 ' + it.filter(x => srs[x.id] && srs[x.id].d <= today()).length + '問';
-    $('mAll').textContent = '全' + N + '問（順）';
-    ['m3', 'mDue', 'mAll'].forEach(b => $(b).setAttribute('aria-pressed', ({ m3: 'm3', mDue: 'due', mAll: 'all' })[b] === mode));
-  }
+  const run = isRun() && !!sel;
+  const it = run && sel !== 'due' ? items() : isRun() ? allOf().filter(x => x.kind !== 'past') : [...eps[deck].cards, ...eps[deck].questions];
+  $('known').textContent = it.filter(x => srs[x.id] && srs[x.id].b > 0).length; $('total').textContent = it.length;
+  if (run) { const done = sessList.length, tot = done + queue.length; $('barfill').style.width = (tot ? done / tot * 100 : 0) + '%'; }
 }
 
 // ===== 出題の組み立て（世界遺産アプリと同じ：新しい問題の間に、間違えた問題と復習を混ぜる） =====
@@ -141,17 +136,38 @@ function build3(list) {
 function start(m) {
   mode = m; const list = items();
   if (m === 'm3') queue = build3(list);
-  else if (m === 'due') queue = shuffle(list.filter(x => srs[x.id] && srs[x.id].d <= today()).map(x => x.id));
+  else if (m === 'due') queue = shuffle(list.map(x => x.id));
   else queue = list.map(x => x.id);
   sessOk = 0; sessNg = 0; sessList = []; saveSess(); updateScore(); renderRun();
 }
+const defMode = () => sel === 'due' ? 'due' : sel[0] === 'y' ? 'all' : 'm3';
 function openRun() {
   const ss = loadSess(), ids = new Set(items().map(x => x.id));
   if (ss && Array.isArray(ss.queue) && ss.queue.length) {
-    mode = ss.mode || 'm3'; queue = ss.queue.filter(i => ids.has(i)); sessOk = ss.sessOk || 0; sessNg = ss.sessNg || 0; sessList = ss.sessList || [];
+    mode = ss.mode || defMode(); queue = ss.queue.filter(i => ids.has(i)); sessOk = ss.sessOk || 0; sessNg = ss.sessNg || 0; sessList = ss.sessList || [];
     if (queue.length) { updateScore(); renderRun(); return; }
   }
-  start(tab === 'past' && pby === 'year' ? 'all' : 'm3');
+  start(defMode());
+}
+// ===== 枠の一覧：200講ぶんの枠を話ごとに並べ、押した講の範囲から出題する =====
+function renderPick() {
+  const t = today(), ich = tab === 'ichi', cur = deck;
+  const due = allOf().filter(x => srs[x.id] && srs[x.id].d <= t).length;
+  const known = it => it.filter(x => srs[x.id] && srs[x.id].b > 0).length;
+  const left = s => { try { const q = (JSON.parse(ls.get(PFX + 's2-' + tab + '|' + s) || 'null') || {}).queue; return Array.isArray(q) ? q.length : 0; } catch (e) { return 0; } };
+  const box = x => { const it = ofNum(x.num), N = it.length, pct = N ? Math.round(known(it) / N * 100) : 0;
+    return `<button class="pb${eps[x.num] ? ' made' : ''}${x.num === cur ? ' cur' : ''}${pct === 100 ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' : '準備中'}）"><i style="height:${pct}%"></i><b>${x.num}</b></button>`; };
+  const lf = left(cur), locked = !ich && pastLocked();
+  const yrs = (nm, f) => { const ys = pastYears().filter(f).reverse(); return ys.length ? `<p class="sm pn">${nm}</p><div class="py">${ys.map(y => { const it = PAST.filter(x => x.y === y); return `<button data-pick="y${y}"><b>${y}</b><small>${known(it)}/${it.length}</small></button>`; }).join('')}</div>` : ''; };
+  $('stage').innerHTML = `<div class="pick">` +
+    (ofNum(cur).length ? `<button class="btn reveal pgo" data-pick="${cur}"><small>${lf ? 'つづきから（あと' + lf + '問）' : 'いまの講'}</small><span>▶ ${cur}　${esc(eps[cur].title)}</span></button>` : '') +
+    (due ? `<button class="pdue" data-pick="due"><span>きょうの復習</span><b>${due}問 ▶</b></button>` : '') +
+    `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答' : '問題'}が出ます。緑の部分は覚えた割合です。${ich ? '' : '教材がまだない講は、過去問だけが出ます。'}</p>` +
+    [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), any = r.some(x => ofNum(x.num).length);
+      return `<section class="pw"><h4><span>第${w}話　${esc(r[0].chap || '')}</span>${any ? `<button data-pick="w${w}" aria-label="第${w}話の全講から出す">全講から ▶</button>` : ''}</h4><div class="pg">${r.map(box).join('')}</div></section>`; }).join('') +
+    (ich ? `<h3 class="ph">答え方</h3><div class="fmt" role="group" aria-label="答え方"><button data-fmt="mc" aria-pressed="${fmt === 'mc'}">4択で答える</button><button data-fmt="qa" aria-pressed="${fmt === 'qa'}">思い出して答える</button></div>`
+      : `<h3 class="ph">過去問を年度別に解く</h3>` + (locked ? `<button class="pdue" data-unlock="1"><span>🔒 過去問は合言葉で開きます</span><b>開く</b></button>` : yrs('共通テスト', y => y >= 2021) + yrs('センター試験', y => y < 2021))) +
+    `</div>`;
 }
 const byId = id => {
   if (id[0] === 'P') { const x = PASTMAP[id]; return x ? { ...x, kind: 'past' } : null; } const n = id.slice(0, 3), e = eps[n]; if (!e) return null; const c = e.cards.find(x => x.id === id); if (c) return { ...c, num: n, kind: 'ichi' }; const q = e.questions.find(x => x.id === id); return q ? { ...q, num: n, kind: 'quiz' } : null; };
@@ -175,7 +191,7 @@ function choices(c) {
   const opts = shuffle([ans].concat(pool.slice(0, 3).map(x => x[1])));
   return { opts, corr: opts.indexOf(ans) };
 }
-function nextInfo() { const t = today(); let tm = 0, wk = 0; items().forEach(x => { const s = srs[x.id]; if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
+function nextInfo() { const t = today(); let tm = 0, wk = 0; (sel === 'due' ? allOf() : items()).forEach(x => { const s = srs[x.id]; if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
 function reviewList() {
   if (!sessList.length) return '';
   return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3><ol>${sessList.map(([id, ok]) => { const c = byId(id); if (!c) return '';
@@ -188,21 +204,28 @@ function reviewList() {
 function renderRun() {
   revealed = false; const st = $('stage');
   if (!queue.length) {
-    ls.set(PFX + 'sess-' + scope(), 'null');
+    // 終わったら、次に開いたときは枠の一覧から（この画面のボタンで続きも選べる）
+    ls.set(PFX + 's2-' + scope(), 'null'); ls.set(selKey(), '');
+    const back = '<button class="btn back2" id="toPick">一覧にもどる</button>', unit = tab === 'quiz' ? '正解' : '覚えた';
+    const it = items(), t = today(), fresh = it.filter(x => !srs[x.id]).length, wrong = it.filter(x => srs[x.id] && srs[x.id].b === 0).length, dueN = it.filter(x => srs[x.id] && srs[x.id].b > 0 && srs[x.id].d <= t).length;
+    const again = `<button class="btn ng" id="restart">全${it.length}問をはじめから解く</button>`;
     if (mode === 'm3') {
-      const it = items(), fresh = it.filter(x => !srs[x.id]).length, wrong = it.filter(x => srs[x.id] && srs[x.id].b === 0).length;
-      st.innerHTML = `<div class="end"><h2>3分おつかれさま</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 ${tab === 'quiz' ? '正解' : '覚えた'}</span></div><p>もう一度：${sessNg}問（次の3分で出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p><div class="actions"><button class="btn reveal" id="next3">▶ 次の3分</button></div>${reviewList()}</div>`;
-      $('next3').onclick = () => start('m3'); updateScore(); return;
+      const more = fresh + wrong + dueN, none = !sessOk && !sessNg;
+      st.innerHTML = `<div class="end">${none ? `<h2>ここは全部覚えています</h2><p>次に出てくるのは、忘れかけたころです。</p><p class="next">${nextInfo()}</p>` : `<h2>おつかれさまでした</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 ${unit}</span></div><p>もう一度：${sessNg}問（次の回に出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p>`}
+        <div class="actions">${more ? `<button class="btn reveal" id="next3">▶ 次の${Math.min(SESSION, more)}問</button>` : again}${back}</div>${reviewList()}</div>`;
+    } else {
+      const done = mode === 'due' && !sessOk && !sessNg;
+      st.innerHTML = `<div class="end">${done ? '<h2>きょうの復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> 問</span></div><p>今回「${unit}」の問題数</p>`}
+        <p class="next">${nextInfo()}</p><div class="actions">${mode === 'due' ? '' : again}${back}</div>${reviewList()}</div>`;
     }
-    const done = mode === 'due' && sessOk === 0 && sessNg === 0;
-    st.innerHTML = `<div class="end">${done ? '<h2>今日の復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> 問</span></div><p>今回「${tab === 'quiz' ? '正解' : '覚えた'}」の問題数</p>`}
-      <p class="next">${nextInfo()}</p><div class="actions"><button class="btn ng" id="restart">全${items().length}問をもう一度解く</button></div>${reviewList()}</div>`;
-    $('restart').onclick = () => start('all'); updateScore(); return;
+    if ($('next3')) $('next3').onclick = () => { setSel(sel); start('m3'); window.scrollTo({ top: 0 }); };
+    if ($('restart')) $('restart').onclick = () => { setSel(sel); start('all'); window.scrollTo({ top: 0 }); };
+    $('toPick').onclick = toPick; updateScore(); return;
   }
   const c = byId(queue[0]); if (!c) { queue.shift(); return renderRun(); }
   const s = srs[c.id], stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
-  const where = deck === 'all' ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '';
-  const cnt = `<span class="count">${stage}　${mode === 'm3' ? 'あと' : '残り'} ${queue.length} 問</span>`;
+  const where = (sel === 'due' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '';
+  const cnt = `<span class="count">${stage}　あと ${queue.length} 問</span>`;
   if (c.kind === 'ichi') {
     st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
       <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${noteBtn(c)}</div>
@@ -371,27 +394,25 @@ function openNote(c) {
 }
 
 
-// ===== 全200本の一覧（教材がまだない回も YouTube へ）=====
-let LIST = null;
-async function openList() {
-  if (!LIST) { try { LIST = await (await fetch('data/list.json')).json(); } catch (e) { LIST = []; } }
-  const sh = $('sheet'), y = window.scrollY, cur = deck === 'all' ? null : deck;
-  const was = [...new Set(LIST.map(x => x.wa))];
-  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
-  const yt = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
-  const groups = []; for (let i = 0; i < was.length; i += 5) groups.push(was.slice(i, i + 5));
-  $('sheetIn').innerHTML = `<div class="lsthead"><h3>全${LIST.length}講の一覧</h3><p class="sm">赤いボタンで動画が開きます。緑の題名は、まとめを開きます。</p>
-    <div class="lstjump">${groups.map(g => `<button data-jump="${g[0]}">第${g[0]}〜${g[g.length - 1]}話</button>`).join('')}</div></div><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}講）</button>` : ''}` +
-    was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w);
-      return `<section class="wsec" id="wa${w}"><div class="wahw"><h4 class="wah">第${w}話${c ? '　' + esc(c) : ''}<small>${r[0].num}〜${r[r.length - 1].num}</small></h4></div>` +
-        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${yt(x)}</div>`).join('') + '</section>'; }).join('') + '</div>';
-  const lh = () => $('sheetIn').style.setProperty('--lsth', ($('sheetIn').querySelector('.lsthead') || { offsetHeight: 0 }).offsetHeight + 'px');
-  const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; };
-  $('sheetIn').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { close(); const t = document.querySelector(`[data-deck="${b.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0 }); });
-  $('sheetIn').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const h = $('wa' + b.dataset.jump); sh.scrollTo({ top: h.offsetTop - $('sheetIn').querySelector('.lsthead').offsetHeight, behavior: 'smooth' }); });
-  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
-  $('sheetBack').onclick = () => { close(); window.scrollTo({ top: y }); };
-  lh(); const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });
+// ===== 目次（全200講。教材がまだない講も YouTube へ）=====
+const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
+// 話の見出し（押すと中の講が出る）と、その中の講の行。題名を押すとその講に切り替わり、「要点」を押すと要点が開く
+const waHtml = (open, cur) => [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), c = r[0].chap || '', on = open.includes(w);
+  return `<section class="wsec"><div class="wahw"><button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button></div>` +
+    (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(eps[x.num] ? eps[x.num].title : x.title)}</span></button>${x.has ? `<button class="yb" data-read="${x.num}" aria-label="${x.num} の要点を開く">要点</button>` : ''}${ytb(x)}</div>`).join('') : '') + '</section>'; }).join('');
+function goDeck(n, t) { if (!eps[n]) return; saveSess(); deck = n; if (t) tab = t; else if (isRun()) setSel(n); saveView(); hideConfirm(); render(); }
+function openList() {
+  const sh = $('sheet'), y = window.scrollY; let open = [];
+  const close = () => { sh.classList.remove('on', 'tocsh'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; };
+  const draw = () => {
+    $('sheetIn').innerHTML = `<div class="lsthead"><h3>目次</h3><button class="lx" id="lstx" aria-label="目次を閉じる">✕</button></div><div class="lst tocl">${waHtml(open, deck)}</div>`;
+    $('sheetIn').style.setProperty('--lsth', $('sheetIn').querySelector('.lsthead').offsetHeight + 'px');
+    $('lstx').onclick = () => { close(); window.scrollTo({ top: y }); };
+    $('sheetIn').querySelectorAll('[data-wa]').forEach(b => b.onclick = () => { const w = +b.dataset.wa, st = sh.scrollTop; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); draw(); sh.scrollTop = st; });
+    $('sheetIn').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { close(); goDeck(b.dataset.open); window.scrollTo({ top: 0 }); });
+    $('sheetIn').querySelectorAll('[data-read]').forEach(b => b.onclick = () => { close(); goDeck(b.dataset.read, 'read'); window.scrollTo({ top: 0 }); });
+  };
+  draw(); sh.classList.add('on', 'tocsh'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
 }
 $('listBtn').onclick = openList; $('deckBtn').onclick = openList;
 
@@ -437,23 +458,15 @@ applyIcon();
 
 // ===== 板書・要点 =====
 function renderBoard() {
-  if (!LIST) { fetch('data/list.json').then(r => r.json()).then(d => { LIST = d; if (tab === 'board') renderBoard(); }).catch(() => { LIST = []; renderBoard(); }); $('stage').innerHTML = '<p class="note">読み込み中です…</p>'; return; }
-  // 上：話ごとの一覧（▷で開く・閉じる）、下：選んだ回の板書
-  const cur = deck === 'all' ? null : deck, curWa = (LIST.find(x => x.num === cur) || {}).wa;
-  let open; try { open = JSON.parse(ls.get(PFX + 'waopen') || 'null'); } catch (e) { open = null; }
-  if (!Array.isArray(open)) open = curWa ? [curWa] : [1];
-  const was = [...new Set(LIST.map(x => x.wa))];
-  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
-  const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
-  const listHtml = `<div class="lst blst">` + was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
-      return `<section class="wsec"><div class="wahw"><button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button></div>` +
-        (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : '') + '</section>'; }).join('') + '</div>';
-  const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
-  // 上：今の回のバー（前の回・次の回・動画）→ 黒板 → 下：ほかの回を選ぶ一覧
+  // 上：今の講のバーと黒板（画面の上に固定）　下：話ごとの目次（▷で開く・閉じる。ここだけスクロール）
+  const cur = deck;
+  let open; try { open = JSON.parse(ls.get(PFX + 'waopen2') || 'null'); } catch (e) { open = null; }
+  if (!Array.isArray(open)) open = [];
+  const listHtml = `<div class="lst blst">${waHtml(open, cur)}</div>`;
+  const parts = eps[cur].boards.map((b, i) => ({ src: 'img/' + cur + '/' + b, alt: cur + ' 板書' + (i + 1) }));
   const has = idx.map(e => e.num), k = has.indexOf(cur), me = LIST.find(x => x.num === cur);
   const chev = d => `<svg viewBox="0 0 24 24"><path d="${d ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
-  const epbar = deck === 'all' ? `<div class="epbar"><div class="ept"><b>全範囲の板書</b><small>まとめ済みの${idx.length}講</small></div></div>`
-    : `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の講">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の講">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
+  const epbar = `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の講">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の講">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
   // 上：今の回のバーと黒板（画面の上に固定）　下：話の一覧（ここだけスクロール）
   $('stage').innerHTML = `<div class="bfix"><div class="bfixin">` + epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}"></figure>`).join('')}</div>
     <div class="bnav"><button id="bprev" aria-label="前の板書">${chev(0)}</button><span id="bpos">1／${parts.length}</span><button id="bnext" aria-label="次の板書">${chev(1)}</button></div>` : '<p class="note">この講の板書はまだありません。</p>') +
@@ -463,8 +476,9 @@ function renderBoard() {
   const fx = $('stage').querySelector('.bfix');
   const setH = () => { if (fx.isConnected) document.documentElement.style.setProperty('--bfixh', (getComputedStyle(fx).position === 'sticky' ? fx.offsetHeight : 0) + 'px'); };
   setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(fx);
-  $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen', JSON.stringify(open)); keepY(renderBoard); });
-  $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { if (!bt.dataset.open) return; const t = document.querySelector(`[data-deck="${bt.dataset.open}"]`); if (t) keepY(() => t.click()); });
+  $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen2', JSON.stringify(open)); keepY(renderBoard); });
+  $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { if (bt.dataset.open) keepY(() => goDeck(bt.dataset.open)); });
+  $('stage').querySelectorAll('[data-read]').forEach(bt => bt.onclick = () => { goDeck(bt.dataset.read, 'read'); window.scrollTo({ top: 0 }); });
   if (!parts.length) return;
   const bx = $('boards'), pos = () => Math.round(bx.scrollLeft / bx.clientWidth);
   const key = PFX + 'bpos-' + deck;
@@ -554,36 +568,34 @@ function renderWs() {
 }
 
 const pastLocked = () => !PAST.length && !!SECRET && !UNLOCKED;
+const toPick = () => { saveSess(); setSel(''); render(); window.scrollTo({ top: 0 }); };
 function render() {
-  if (!deck || (deck !== 'all' && !eps[deck])) deck = idx[0].num;
-  drawBars();
+  if (!deck || !eps[deck]) deck = idx[0].num;
+  loadSel(); drawBars();
   if (tab === 'board') renderBoard();
   else if (tab === 'read') renderRead();
   else if (tab === 'ws') renderWs();
-  else if (tab === 'past' && pastLocked()) lockForm('過去問は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。');
-  else if (tab === 'past' && !items().length) { $('stage').innerHTML = `<p class="note">${pby === 'year' ? 'この年度の過去問はありません。' : 'この範囲に関係する過去問は、まだ見つかっていません。「年度別」か、ほかの講で探してください。'}</p>`; }
+  else if (!sel) renderPick();
+  else if (sel[0] === 'y' && pastLocked()) lockForm('過去問は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。');
+  else if (!items().length && sel !== 'due') { $('stage').innerHTML = '<div class="end"><p>この範囲の問題は、まだありません。</p><div class="actions"><button class="btn back2" id="toPick">一覧にもどる</button></div></div>'; $('toPick').onclick = toPick; }
   else openRun();
 }
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-zoom],[data-unlock],[data-pby],[data-pyear]'); if (!t) return;
-  if (t.dataset.pby) { saveSess(); pby = t.dataset.pby; ls.set(PFX + 'pby', pby); render(); return; }
-  if (t.dataset.pyear) { saveSess(); pyear = t.dataset.pyear; ls.set(PFX + 'pyear', pyear); render(); const b = $('pyrs').querySelector('[aria-pressed="true"]'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
+  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock]'); if (!t) return;
   if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
-  if (t.dataset.deck) { saveSess(); deck = t.dataset.deck; saveView(); hideConfirm(); render(); }
+  if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
+  else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); renderPick(); }
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
-  else if (t.dataset.set) { saveSess(); qset = t.dataset.set; saveView(); render(); }
   else if (t.dataset.zoom !== undefined) { $('zimg').src = t.src; $('zimg').alt = t.alt; $('zoom').className = 'zoom on'; $('zbig').textContent = '拡大'; $('zclose').focus(); }
 });
-$('m3').onclick = () => start('m3'); $('mDue').onclick = () => start('due'); $('mAll').onclick = () => start('all');
-const setFmt = f => { fmt = f; ls.set(PFX + 'fmt', f); $('fMc').setAttribute('aria-pressed', f === 'mc'); $('fQa').setAttribute('aria-pressed', f === 'qa'); if (queue.length && tab === 'ichi') renderRun(); };
-$('fMc').onclick = () => setFmt('mc'); $('fQa').onclick = () => setFmt('qa');
+$('qback').onclick = toPick;
 document.documentElement.style.setProperty('--fs', '17px');   // 文字の大きさは「中」で統一（選ぶ部品はなくした）
 const hideConfirm = () => { $('confirm').hidden = true; };
-$('reset').onclick = () => { $('cmsg').textContent = `「${$('dTitle').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}${tab === 'past' && pby === 'year' ? '（' + pyear + '年）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
+$('reset').onclick = () => { $('cmsg').textContent = `「${selName().replace(/\u3000/g, ' ')}」の${TABN[tab]}の記録を消しますか？`; $('confirm').hidden = false; };
 $('cno').onclick = hideConfirm;
-$('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); start('m3'); };
+$('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); setSel(sel); start(defMode()); };
 $('zclose').onclick = () => { $('zoom').className = 'zoom'; };
 $('zbig').onclick = () => { const z = $('zoom'); z.classList.toggle('big'); $('zbig').textContent = z.classList.contains('big') ? '縮小' : '拡大'; };
 document.addEventListener('keydown', e => {
@@ -603,6 +615,8 @@ document.addEventListener('keydown', e => {
 fetch('data/index.json').then(r => r.json()).then(async d => {
   idx = d;
   await Promise.all(idx.map(async e => { eps[e.num] = await (await fetch('data/' + e.num + '.json')).json(); }));
+  try { LIST = await (await fetch('data/list.json')).json(); } catch (e) {}
+  if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
   try { const r = await fetch('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
   try { const r = await fetch('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
   restoreView(); render();
