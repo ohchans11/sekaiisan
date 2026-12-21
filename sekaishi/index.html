@@ -139,7 +139,9 @@ button:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
 .wsw.big .ws{width:170%}
 .ws img{display:block;width:100%}
 .ws button{position:absolute;padding:0;margin:0;border:1.5px dashed #C2185B;background:rgba(252,228,236,.55);border-radius:3px;cursor:pointer;color:#C8102E;font:700 var(--wsf,11px)/1 "Zen Kaku Gothic New",sans-serif;white-space:nowrap;overflow:visible;text-align:left;padding-left:2px}
-.ws button span{visibility:hidden}
+.ws button span{visibility:hidden;display:inline-block;transform-origin:0 50%}
+.ws button.v{padding-left:0}
+.ws button.v span{position:absolute;left:50%;top:2px;margin-left:-.5em;-webkit-writing-mode:vertical-rl;writing-mode:vertical-rl}
 .ws button.on{background:rgba(255,255,255,.9);border-style:solid;border-color:rgba(200,16,46,.35)}
 .ws button.on span{visibility:visible}
 rt{font-size:.5em;font-weight:500;color:var(--sub)}
@@ -394,6 +396,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=7c12e9fe"></script>
+<script src="app.js?v=372d8c2d"></script>
 </body>
 </html>
