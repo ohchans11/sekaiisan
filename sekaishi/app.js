@@ -347,7 +347,7 @@ async function openList() {
   if (!LIST) { try { LIST = await (await fetch('data/list.json')).json(); } catch (e) { LIST = []; } }
   const sh = $('sheet'), y = window.scrollY, cur = deck === 'all' ? null : deck;
   const was = [...new Set(LIST.map(x => x.wa))];
-  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
+  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
   const yt = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
   const groups = []; for (let i = 0; i < was.length; i += 5) groups.push(was.slice(i, i + 5));
   $('sheetIn').innerHTML = `<div class="lsthead"><h3>全${LIST.length}本の一覧</h3><p class="sm">赤いボタンで動画が開きます。緑の題名は、まとめを開きます。</p>
@@ -412,10 +412,10 @@ function renderBoard() {
   let open; try { open = JSON.parse(ls.get(PFX + 'waopen') || 'null'); } catch (e) { open = null; }
   if (!Array.isArray(open)) open = curWa ? [curWa] : [1];
   const was = [...new Set(LIST.map(x => x.wa))];
-  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
+  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
   const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
   const listHtml = `<div class="lst blst">` + was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
-      return `<button class="wah wtog${w === curWa ? ' curwa' : ''}" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
+      return `<button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
         (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : ''); }).join('') + '</div>';
   const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
   // 上：今の回のバー（前の回・次の回・動画）→ 黒板 → 下：ほかの回を選ぶ一覧
