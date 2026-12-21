@@ -104,7 +104,7 @@ const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); }
 function drawBars() {
   const run = isRun() && !!sel;
   $('footq').hidden = !(isRun() && !sel); $('reset').hidden = !(run && sel !== 'due');
-  const e = idx.find(x => x.num === deck);
+  const e = eps[deck];
   $('deckRow').hidden = !(tab === 'read' || tab === 'ws');
   document.querySelector('.bar').hidden = !run; $('qtop').hidden = !run;
   if (run) $('qname').textContent = selName();
@@ -146,7 +146,8 @@ function start(m) {
 }
 const defMode = () => sel === 'due' ? 'due' : sel[0] === 'y' ? 'all' : 'm3';
 function openRun() {
-  const ss = loadSess(), ids = new Set(items().map(x => x.id));
+  const ss = loadSess(), its = items(), ids = new Set(its.map(x => x.id));
+  new Set(its.map(x => x.num)).forEach(n => { if (n && eps[n] && needNote(n)) loadNote(n); });   // 「ノートで見る」用に、出題範囲の講の授業内容を先に読み込んでおく
   if (ss && Array.isArray(ss.queue) && ss.queue.length) {
     mode = ss.mode || defMode(); queue = ss.queue.filter(i => ids.has(i)); sessOk = ss.sessOk || 0; sessNg = ss.sessNg || 0; sessList = ss.sessList || [];
     if (queue.length) { updateScore(); renderRun(); return; }
@@ -160,7 +161,7 @@ function renderPick() {
   const known = it => it.filter(x => srs[x.id] && srs[x.id].b > 0).length;
   const left = s => { try { const q = (JSON.parse(ls.get(PFX + 's2-' + tab + '|' + s) || 'null') || {}).queue; return Array.isArray(q) ? q.length : 0; } catch (e) { return 0; } };
   const box = x => { const it = ofNum(x.num), N = it.length, pct = N ? Math.round(known(it) / N * 100) : 0;
-    return `<button class="pb${eps[x.num] ? ' made' : ''}${x.num === cur ? ' cur' : ''}${pct === 100 ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' : '準備中'}）"><i style="height:${pct}%"></i><b>${x.num}</b></button>`; };
+    return `<button class="pb${eps[x.num] && !eps[x.num].stub ? ' made' : ''}${x.num === cur ? ' cur' : ''}${pct === 100 ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' : '準備中'}）"><i style="height:${pct}%"></i><b>${x.num}</b></button>`; };
   const lf = left(cur), locked = !ich && pastLocked(), wh = ich ? whCards() : [];
   const yrs = (nm, f) => { const ys = pastYears().filter(f).reverse(); return ys.length ? `<p class="sm pn">${nm}</p><div class="py">${ys.map(y => { const it = PAST.filter(x => x.y === y); return `<button data-pick="y${y}"><b>${y}</b><small>${known(it)}/${it.length}</small></button>`; }).join('')}</div>` : ''; };
   $('stage').innerHTML = `<div class="pick">` +
@@ -387,9 +388,10 @@ function mark(ok) {
 // ===== 問題 → ノート（要点のその部分と板書）=====
 const unesc = s => { const t = document.createElement('textarea'); t.innerHTML = strip(String(s).replace(/<rt>.*?<\/rt>/g, '')); return t.value; };
 function chunks(num) {
-  const sec = (eps[num].sections || []).find(s => /要点整理/.test(s.title)); if (!sec) return [];
+  const ss = (eps[num].sections || []).filter(s => s.blocks.length), sec = ss.find(s => /授業内容/.test(s.title)) || ss.find(s => /要点整理/.test(s.title)); if (!sec) return [];
   const out = []; let cur = null;
   for (const b of sec.blocks) { if (b.t === 'h2' || !cur) { cur = { title: b.t === 'h2' ? strip(b.h) : sec.title, bs: [] }; out.push(cur); } cur.bs.push(b); }
+  out.forEach(ch => ch.sec = sec.title);
   out.forEach(ch => ch.text = ch.bs.map(b => unesc(b.h || (b.rows ? b.rows.flat().join(' ') : '') || b.cap || '')).join(' '));
   return out;
 }
@@ -453,7 +455,7 @@ function openNote(c) {
   const ch = chunks(n.num)[n.k];
   const show = v => {
     $('sheetIn').innerHTML = `<div class="sb"><button data-v="yo" aria-pressed="${v === 'yo'}">要点</button><button data-v="bd" aria-pressed="${v === 'bd'}">板書</button></div>` +
-      (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　① 要点整理</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
+      (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　${esc(ch.sec.replace(/^[①-⑳]\s*/, ''))}</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
         : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img src="img/${n.num}/${b}" alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
     $('sheetIn').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { show(b.dataset.v); sh.scrollTop = 0; });
   };
@@ -467,7 +469,7 @@ const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${
 // 話の見出し（押すと中の講が出る）と、その中の講の行。題名を押すとその講に切り替わり、「要点」を押すと要点が開く
 const waHtml = (open, cur) => [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), c = r[0].chap || '', on = open.includes(w);
   return `<section class="wsec"><div class="wahw"><button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button></div>` +
-    (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(eps[x.num] ? eps[x.num].title : x.title)}</span></button>${x.has ? `<button class="yb" data-read="${x.num}" aria-label="${x.num} の要点を開く">要点</button>` : ''}${ytb(x)}</div>`).join('') : '') + '</section>'; }).join('');
+    (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has || x.note ? ' has' : ''}"><button class="t"${eps[x.num] ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(eps[x.num] ? eps[x.num].title : x.title)}</span></button>${x.has || x.note ? `<button class="yb" data-read="${x.num}" aria-label="${x.num} の要点を開く">要点</button>` : ''}${ytb(x)}</div>`).join('') : '') + '</section>'; }).join('');
 function goDeck(n, t) { if (!eps[n]) return; saveSess(); deck = n; if (t) tab = t; else if (isRun()) setSel(n); saveView(); hideConfirm(); render(); }
 function openList() {
   const sh = $('sheet'), y = window.scrollY; let open = [];
@@ -578,7 +580,7 @@ function renderBoard() {
   if (!Array.isArray(open)) open = [];
   const listHtml = `<div class="lst blst">${waHtml(open, cur)}</div>`;
   const parts = eps[cur].boards.map((b, i) => ({ src: 'img/' + cur + '/' + b, alt: cur + ' 板書' + (i + 1) }));
-  const has = idx.map(e => e.num), k = has.indexOf(cur), me = LIST.find(x => x.num === cur);
+  const has = LIST.map(e => e.num), k = has.indexOf(cur), me = LIST.find(x => x.num === cur);
   const chev = d => `<svg viewBox="0 0 24 24"><path d="${d ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
   const epbar = `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の講">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の講">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
   // 上：今の回のバーと黒板（画面の上に固定）　下：話の一覧（ここだけスクロール）
@@ -625,17 +627,53 @@ function kakoRead(bs) {
   for (const b of bs) { if (b.t === 'h2' || b.t === 'h3') { g = [b]; groups.push(g); } else if (g) g.push(b); }
   return groups.filter(x => x.some(b => b.t === 'li')).flatMap(x => { const k = x.findIndex(b => b.t === 'li'); return [x[0], ...x.slice(k).filter(b => b.t === 'li' || b.t === 'p')]; });
 }
+// 講ごとに後から読み込むもの（授業内容・授業プリント）。外のサイト版では1つずつ暗号化してあり、合言葉で開く
+const NOTE = {}, WSD = {};   // 番号 → 'ing'（読み込み中）'ok' 'ng'
+const lrow = n => (LIST || []).find(x => x.num === n) || {};
+const needNote = n => { const e = eps[n]; return e.stub ? !!lrow(n).note : e.sections.some(s => s.lock); };
+async function secJson(name) {
+  const r = await fetch('enc/' + name + '.bin', { cache: 'no-cache' }); if (!r.ok) throw new Error('no file');
+  const buf = new Uint8Array(await r.arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, SKEY, buf.slice(12))));
+}
+async function loadNote(n) {
+  if (NOTE[n] || !needNote(n) || (SECRET && !UNLOCKED)) return;
+  NOTE[n] = 'ing';
+  try {
+    const d = SECRET ? await secJson('note_' + n) : await (await getf('data/note/' + n + '.json')).json(), e = eps[n];
+    if (e.stub) e.sections = d.sections;
+    else d.sections.forEach(x => { const t = e.sections.find(y => y.lock && y.title === x.title); if (t) { t.blocks = x.blocks; delete t.lock; } });
+    NOTE[n] = 'ok';
+  } catch (err) { NOTE[n] = 'ng'; }
+  if (deck === n && tab === 'read') { const y = window.scrollY; renderRead(); window.scrollTo({ top: y }); }
+}
+async function loadWs(n) {
+  if (WSD[n] || !lrow(n).ws || (SECRET && !UNLOCKED)) return;
+  WSD[n] = 'ing';
+  try {
+    const w = SECRET ? await secJson('ws_' + n) : await (await getf('data/ws/' + n + '.json')).json();
+    w.src = SECRET ? await secUrl('ws/' + n + '.png') : 'img/ws/' + n + '.png';
+    eps[n].ws = w; WSD[n] = 'ok';
+  } catch (err) { WSD[n] = 'ng'; }
+  if (deck === n && tab === 'ws') renderWs();
+}
 function renderRead() {
-  const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => /過去問/.test(s.title) ? { ...s, num: n, blocks: kakoRead(s.blocks) } : { ...s, num: n }).filter(s => s.blocks.length));
+  const n = deck, e = eps[n], need = needNote(n);
+  if (need && !NOTE[n]) loadNote(n);
+  const st = !need || NOTE[n] === 'ok' ? '' : SECRET && !UNLOCKED ? 'lock' : NOTE[n] === 'ng' ? 'ng' : 'ing';
+  const wait = st === 'lock' ? '<p class="sm">🔒 授業内容は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>'
+    : st === 'ng' ? '<p class="note">授業内容を読み込めませんでした。電波のよい所で開き直してください。</p>' : st === 'ing' ? '<p class="note">授業内容を読み込んでいます…</p>' : '';
+  const secs = e.sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => /過去問/.test(s.title) ? { ...s, num: n, blocks: kakoRead(s.blocks) } : { ...s, num: n }).filter(s => s.blocks.length || s.lock);
+  if (!secs.length) { $('stage').innerHTML = wait || '<p class="note">この講の授業内容は、まだ入っていません。第1話から順に入れています。上の赤いボタンで動画を、下の「プリント」で授業プリントを見られます。</p>'; return; }
   // 問題の章を除くと ①③⑤ と番号が飛ぶので、見出しの丸数字は出さない
   const name = t => t.replace(/^[①-⑳]\s*/, '');
   const wh = secs.some(s => s.blocks.some(b => b.t === 'h2' && /世界遺産/.test(b.h)));
   $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${esc(name(s.title).replace(/（.*$/, '').replace(/^センター試験の/, ''))}</button>${i === 0 && wh ? '<button data-wh="1">世界遺産</button>' : ''}`).join('')}</div>
-    <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(name(s.title))}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
+    <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${esc(name(s.title))}</h3>${s.lock ? wait : blocks(s.num, s.blocks)}`).join('')}</div>`;
   // 見出しが画面の上端（iPhoneでは時計の下のぼやける所）に隠れないよう、少し下に止める
   const sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => window.scrollTo({ top: Math.max(0, $('sec' + b.dataset.sec).getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) }));
   const top = el => window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) });
+  $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => top($('sec' + b.dataset.sec)));
   const wb = $('stage').querySelector('[data-wh]'); if (wb) wb.onclick = () => { const h = [...$('stage').querySelectorAll('.read h4')].find(x => /世界遺産/.test(x.textContent)); if (h) top(h); };
   bindWsf($('stage'));
 }
@@ -678,20 +716,22 @@ function lockForm(msg) {
 }
 
 function renderWs() {
-  const list = nums().filter(n => eps[n].ws);
-  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); const have = idx.filter(x => eps[x.num].ws);
-    $('stage').innerHTML = '<p class="note">この講の授業プリントは、まだ入っていません。プリントのPDFが届いた講から、空欄を押すと答えが出る形で入れていきます。</p>' + have.map(x => `<button class="btn reveal pgo" style="margin-top:14px" data-wsgo="${x.num}"><small>プリントが入っている講</small><span>▶ ${x.num}　${esc(x.title)}</span></button>`).join('');
-    $('stage').querySelectorAll('[data-wsgo]').forEach(b => b.onclick = () => { goDeck(b.dataset.wsgo, 'ws'); window.scrollTo({ top: 0 }); });
-    return; }
-  $('stage').innerHTML = `<div class="wsbar"><button id="wsall">全部表示</button><button id="wshide">全部かくす</button><button id="wsbig">${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button><span>空欄を押すと答えが出ます。もう一度押すと隠れます。「もっと大きく」では横にずらして読みます。</span></div>` +
-    list.map(n => { const w = eps[n].ws, src = w.src || ('img/' + n + '/' + w.img);
-      return `${list.length > 1 ? `<p class="sm" style="margin:6px 0">${n} ${esc(eps[n].title)}</p>` : ''}<div class="wsw${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`; }).join('');
+  const n = deck, w = eps[n].ws;
+  if (!w) {
+    if (!lrow(n).ws) { $('stage').innerHTML = '<p class="note">この講の授業プリントはありません。</p>'; return; }
+    if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。');
+    loadWs(n);
+    $('stage').innerHTML = `<p class="note">${WSD[n] === 'ng' ? '授業プリントを読み込めませんでした。電波のよい所で開き直してください。' : '授業プリントを読み込んでいます…'}</p>`; return;
+  }
+  const big = ls.get(PFX + 'wsbig') === '1', any = w.boxes.length > 0;
+  $('stage').innerHTML = `<div class="wsbar">${any ? '<button id="wsall">全部表示</button><button id="wshide">全部かくす</button>' : ''}<button id="wsbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>${any ? '空欄を押すと答えが出ます。もう一度押すと隠れます。' : 'この講のプリントは、答えがまだ入っていません（空欄のままです）。'}「もっと大きく」では横にずらして読みます。</span></div>` +
+    `<div class="wsw${big ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${w.src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%${b.s ? ';font-size:calc(var(--wsf,11px)*' + b.s + ')' : ''}" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`;
   const fit = () => document.querySelectorAll('.ws').forEach(el => el.style.setProperty('--wsf', (el.clientWidth / +el.dataset.w * 11.5) + 'px'));
   fit(); new ResizeObserver(fit).observe($('stage'));
   $('stage').querySelectorAll('.ws button').forEach(b => b.onclick = () => b.classList.toggle('on'));
-  $('wsall').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.add('on'));
   $('wsbig').onclick = () => { ls.set(PFX + 'wsbig', ls.get(PFX + 'wsbig') === '1' ? '0' : '1'); renderWs(); };
-  $('wshide').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.remove('on'));
+  if (any) { $('wsall').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.add('on'));
+    $('wshide').onclick = () => $('stage').querySelectorAll('.ws button').forEach(b => b.classList.remove('on')); }
 }
 
 const pastLocked = () => !PAST.length && !!SECRET && !UNLOCKED;
@@ -713,7 +753,7 @@ document.addEventListener('click', ev => {
   const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk],[data-whn]'); if (!t) return;
   if (t.dataset.whn) { openWh(t.dataset.whn); return; }
   if (t.dataset.bk) { openBackup(); return; }
-  if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
+  if (t.dataset.unlock) { lockForm('授業内容、授業プリント、過去問の問題文と解説は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
   else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); renderPick(); }
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
@@ -748,6 +788,8 @@ getf('data/index.json').then(r => r.json()).then(async d => {
   await Promise.all(idx.map(async e => { eps[e.num] = await (await getf('data/' + e.num + '.json')).json(); }));
   try { LIST = await (await getf('data/list.json')).json(); } catch (e) {}
   if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
+  // 教材（Word）がまだない講も開けるように、入れ物だけ作る（授業内容とプリントは開いたときに読み込む）
+  LIST.forEach(x => { if (!eps[x.num]) eps[x.num] = { num: x.num, wa: x.wa, chap: x.chap, title: x.title, yt: x.yt, boards: [], ws: null, sections: [], questions: [], cards: [], stub: true }; });
   try { const r = await getf('data/wh.json'); if (r.ok) WH = await r.json(); } catch (e) {}
   try { const r = await getf('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
   try { const r = await getf('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
