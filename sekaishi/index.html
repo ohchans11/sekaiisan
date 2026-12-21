@@ -30,7 +30,7 @@ html,body{height:auto}
 body{min-height:calc(100vh - env(safe-area-inset-bottom,0px))}
 .wrap{min-height:calc(100vh - env(safe-area-inset-bottom,0px))}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-size:var(--fs);line-height:1.7;-webkit-text-size-adjust:100%;overflow-x:clip}
-.wrap{max-width:560px;margin:0 auto;padding:4px 16px 28px;min-height:100%;display:flex;flex-direction:column}
+.wrap{max-width:560px;margin:0 auto;padding:4px 16px 28px;min-height:calc(100vh - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
 h1{font-family:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif;font-size:22px;line-height:1.3;margin:0}
 h1 small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;color:var(--sub);font-weight:400;margin-top:2px}
