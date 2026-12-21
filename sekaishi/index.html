@@ -228,6 +228,22 @@ header{align-items:center!important;margin-bottom:10px!important}
 .pans .pv b{display:block;font-size:16px}.pans.ok .pv b{color:var(--ok)}.pans.ng .pv b{color:var(--ng)}
 .pans .pv small{display:block;font-size:12px;color:var(--sub)}
 .pans #nx{flex:none;min-height:44px;padding:0 20px}
+.deckrow{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.deckrow[hidden]{display:none!important}
+.deckrow .deckcard{margin:0;flex:1;min-width:0}
+.dyt{flex:none;width:58px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+.dyt[hidden]{display:none}.dyt svg{width:38px;height:27px}.dyt rect{fill:#E62117}.dyt path{fill:#fff}
+.wsf{margin:0 -17px 10px}.wsf img{display:block;width:100%;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}.wsf.big img{width:170%;max-width:none}
+.read .wsbar button{flex:none;padding:0 14px;min-height:38px}
+@media (max-width:600px){
+.read table.stk,.read table.stk tbody,.read table.stk tr,.read table.stk td{display:block}
+.read table.stk{font-size:1em;border-top:1px solid var(--line)}
+.read table.stk tr:first-child{display:none}
+.read table.stk tr{padding:9px 2px;border-bottom:1px solid var(--line)}
+.read table.stk td{border:0;padding:0}
+.read table.stk td:first-child{font-weight:700;color:var(--ai);font-size:.9em;margin-bottom:1px}
+.read table.stk td:not(:first-child):not(:last-child){font-size:.9em;color:var(--sub)}
+}
+.verdict{white-space:pre-line}
 .navb{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .navb button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--sub);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative;padding:0}
 .navb button[hidden]{display:none}
@@ -288,10 +304,9 @@ body.kb .navb{display:none}
     <h1>世界史 学習ノート<small>歴史能力検定・共通テスト</small></h1>
     <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="全200講の一覧"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
   </header>
-  <button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button>
+  <div class="deckrow" id="deckRow"><button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button><a id="yt" class="dyt" target="_blank" rel="noopener" aria-label="この講の動画をYouTubeで開く" hidden><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a></div>
   <div class="seg" role="group" aria-label="講" id="decks" hidden></div>
   <div class="bar"><i id="barfill"></i></div>
-  <a id="yt" class="yt" target="_blank" rel="noopener" hidden></a>
   <div class="fmt" role="group" aria-label="問題の種類" id="sets"></div>
   <div id="psets" hidden><div class="fmt" role="group" aria-label="過去問の選び方" id="pby"></div><div class="yrs" id="pyrs" role="group" aria-label="年度"></div></div>
   <div class="modes" role="group" aria-label="出題する問題" id="runs">
@@ -303,7 +318,6 @@ body.kb .navb{display:none}
   <main id="stage" class="card" aria-live="polite"><p>読み込み中です…</p></main>
   <div class="foot">
     <div id="footq">「覚えた」「正解」の問題は、翌日→3日後→1週間後→2週間後→1か月後と、忘れかけたころに「今日の復習」にまた出てきます。<br>「もう一度出す」「不正解」の問題は、次の3分か翌日にもう一度出てきます。</div>
-    <div class="fs">文字の大きさ <button data-fs="15">小</button><button data-fs="17">中</button><button data-fs="20">大</button></div>
     <button id="reset">この範囲の記録を消す</button>
     <div class="confirm" id="confirm" hidden><span id="cmsg"></span><button class="del" id="cyes">消す</button><button id="cno">やめる</button></div>
     <div id="sync">この端末に保存しています</div>
@@ -320,6 +334,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=201893be"></script>
+<script src="app.js?v=8dd4cd08"></script>
 </body>
 </html>

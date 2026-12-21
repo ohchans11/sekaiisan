@@ -102,8 +102,8 @@ function drawBars() {
   $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
   const e = idx.find(x => x.num === deck);
   const one = deck === 'all' ? null : idx.find(x => x.num === deck);
-  $('deckBtn').hidden = tab === 'board' || (tab === 'past' && pby === 'year'); document.querySelector('.bar').hidden = tab === 'board';
-  if (one && one.yt && tab !== 'board' && !(tab === 'past' && pby === 'year')) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この講の動画をYouTubeで見る'; } else $('yt').hidden = true;
+  $('deckRow').hidden = tab === 'board' || (tab === 'past' && pby === 'year'); document.querySelector('.bar').hidden = !isRun();
+  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); } else $('yt').hidden = true;
   const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
   if (!hasWs && tab === 'ws') tab = 'board';
@@ -307,9 +307,9 @@ function mc(opts, corr, c) {
   const verdict = document.createElement('div'); verdict.className = 'verdict'; $('ans').before(verdict);
   $('act').innerHTML = c.kind !== 'ichi' ? '<button class="btn ng" id="idk">わからない（答えを見る）</button>' : '';
   const pick = k => {
-    if (revealed) return; revealed = true; const ok = k === corr;
-    box.querySelectorAll('.opt4').forEach((x, m) => { x.disabled = true; if (m === corr) x.classList.add('right'); else if (m === k) x.classList.add('wrong'); });
-    verdict.textContent = ok ? '○ 正解' : '✕ ざんねん　正解は ' + marks[corr] + (c.kind === 'past' && c.chx && c.chx[corr] ? '　' + c.chx[corr] : ''); verdict.className = 'verdict ' + (ok ? 'ok' : 'ng');
+    if (revealed) return; revealed = true; const ok = k === corr || (c.alt != null && k === c.alt);
+    box.querySelectorAll('.opt4').forEach((x, m) => { x.disabled = true; if (m === corr || (c.alt != null && m === c.alt)) x.classList.add('right'); else if (m === k) x.classList.add('wrong'); });
+    verdict.textContent = (ok ? '○ 正解' : '✕ ざんねん　正解は ' + marks[corr] + (c.kind === 'past' && c.chx && c.chx[corr] ? '　' + c.chx[corr] : '')) + (c.an ? '\n※' + c.an : ''); verdict.className = 'verdict ' + (ok ? 'ok' : 'ng');
     $('ans').classList.add('show');
     $('act').className = 'actions'; $('act').innerHTML = '<button class="btn reveal" id="nx">次へ</button>';
     $('nx').onclick = () => mark(ok); $('nx').focus({ preventScroll: true });
@@ -481,17 +481,25 @@ function blocks(num, bs) {
     else if (b.t === 'p') out += `<p>${b.h}</p>`;
     else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}</li>`; }
+    else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(`img/${num}/${b.src}`);
     else if (b.t === 'img') out += `<figure><img src="img/${num}/${b.src}" alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
-    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? `<figure><img src="${SIMG[num + '/' + b.src]}" alt="授業プリント（完成版）" data-zoom></figure>` : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
-    else if (b.t === 'table') out += `<div class="scroll"><table>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? wsf(SIMG[num + '/' + b.src]) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
+    else if (b.t === 'table') out += `<div class="scroll"><table${b.rows.length > 1 && b.rows[0].length <= 3 && b.rows[0].every(x => /^<b>.*<\/b>$/.test(x)) ? ' class="stk"' : ''}>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
   }
   return out + (ul ? '</ul>' : '');
 }
+const wsf = src => `<div class="wsbar"><button data-wsfbig>${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button></div><div class="wsw wsf${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><img src="${src}" alt="授業プリント（完成版）"></div>`;
+function bindWsf(root) { root.querySelectorAll('[data-wsfbig]').forEach(b => b.onclick = () => { const on = ls.get(PFX + 'wsbig') !== '1'; ls.set(PFX + 'wsbig', on ? '1' : '0'); root.querySelectorAll('.wsf').forEach(w => w.classList.toggle('big', on)); root.querySelectorAll('[data-wsfbig]').forEach(x => x.textContent = on ? '元の大きさ' : 'もっと大きく'); }); }
 function renderRead() {
   const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => ({ ...s, num: n })));
-  $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${deck === 'all' ? s.num + ' ' : ''}${esc(s.title.replace(/（.*$/, ''))}</button>`).join('')}</div>
-    <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(s.title)}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
-  $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => $('sec' + b.dataset.sec).scrollIntoView({ block: 'start' }));
+  // 問題の章を除くと ①③⑤ と番号が飛ぶので、見出しの丸数字は出さない
+  const name = t => t.replace(/^[①-⑳]\s*/, '');
+  $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${deck === 'all' ? s.num + ' ' : ''}${esc(name(s.title).replace(/（.*$/, '').replace(/^センター試験の/, ''))}</button>`).join('')}</div>
+    <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(name(s.title))}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
+  // 見出しが画面の上端（iPhoneでは時計の下のぼやける所）に隠れないよう、少し下に止める
+  const sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => window.scrollTo({ top: Math.max(0, $('sec' + b.dataset.sec).getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) }));
+  bindWsf($('stage'));
 }
 
 // ===== 合言葉で開く部分（外のサイト版だけ：過去問の全文と授業プリント） =====
@@ -559,21 +567,19 @@ function render() {
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-fs],[data-zoom],[data-unlock],[data-pby],[data-pyear]'); if (!t) return;
+  const t = ev.target.closest('[data-deck],[data-tab],[data-set],[data-zoom],[data-unlock],[data-pby],[data-pyear]'); if (!t) return;
   if (t.dataset.pby) { saveSess(); pby = t.dataset.pby; ls.set(PFX + 'pby', pby); render(); return; }
   if (t.dataset.pyear) { saveSess(); pyear = t.dataset.pyear; ls.set(PFX + 'pyear', pyear); render(); const b = $('pyrs').querySelector('[aria-pressed="true"]'); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); return; }
   if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.deck) { saveSess(); deck = t.dataset.deck; saveView(); hideConfirm(); render(); }
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
   else if (t.dataset.set) { saveSess(); qset = t.dataset.set; saveView(); render(); }
-  else if (t.dataset.fs) setFs(t.dataset.fs);
   else if (t.dataset.zoom !== undefined) { $('zimg').src = t.src; $('zimg').alt = t.alt; $('zoom').className = 'zoom on'; $('zbig').textContent = '拡大'; $('zclose').focus(); }
 });
 $('m3').onclick = () => start('m3'); $('mDue').onclick = () => start('due'); $('mAll').onclick = () => start('all');
 const setFmt = f => { fmt = f; ls.set(PFX + 'fmt', f); $('fMc').setAttribute('aria-pressed', f === 'mc'); $('fQa').setAttribute('aria-pressed', f === 'qa'); if (queue.length && tab === 'ichi') renderRun(); };
 $('fMc').onclick = () => setFmt('mc'); $('fQa').onclick = () => setFmt('qa');
-const setFs = v => { document.documentElement.style.setProperty('--fs', v + 'px'); ls.set(PFX + 'fs', v); document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === v)); };
-setFs(ls.get(PFX + 'fs') || '17');
+document.documentElement.style.setProperty('--fs', '17px');   // 文字の大きさは「中」で統一（選ぶ部品はなくした）
 const hideConfirm = () => { $('confirm').hidden = true; };
 $('reset').onclick = () => { $('cmsg').textContent = `「${$('dTitle').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}${tab === 'past' && pby === 'year' ? '（' + pyear + '年）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
 $('cno').onclick = hideConfirm;
