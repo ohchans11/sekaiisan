@@ -414,10 +414,8 @@ function renderBoard() {
   const was = [...new Set(LIST.map(x => x.wa))];
   const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
   const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
-  const grps = []; for (let i = 0; i < was.length; i += 5) grps.push(was.slice(i, i + 5));
-  let g = +ls.get(PFX + 'wagrp'); if (!(g >= 0 && g < grps.length)) g = Math.max(0, grps.findIndex(x => x.includes(curWa || 1)));
-  const listHtml = `<div class="lstjump bjump">${grps.map((x, i) => `<button data-grp="${i}" aria-pressed="${i === g}">第${x[0]}〜${x[x.length - 1]}話</button>`).join('')}</div><div class="lst blst">` + grps[g].map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
-      return `<button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
+  const listHtml = `<div class="lst blst">` + was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
+      return `<button class="wah wtog${w === curWa ? ' curwa' : ''}" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
         (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : ''); }).join('') + '</div>';
   const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
   // 上：今の回のバー（前の回・次の回・動画）→ 黒板 → 下：ほかの回を選ぶ一覧
@@ -425,12 +423,13 @@ function renderBoard() {
   const chev = d => `<svg viewBox="0 0 24 24"><path d="${d ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
   const epbar = deck === 'all' ? `<div class="epbar"><div class="ept"><b>全範囲の板書</b><small>まとめ済みの${idx.length}本</small></div></div>`
     : `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の回">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の回">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
-  $('stage').innerHTML = epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}" data-zoom></figure>`).join('')}</div>
-    <div class="bnav"><button id="bprev">← 前</button><span id="bpos">1／${parts.length}</span><button id="bnext">次 →</button></div><p class="note">板書をタップすると大きく表示します。</p>` : '<p class="note">この回の板書はまだありません。</p>') +
-    `<h4 class="btitle">ほかの回を見る</h4>` + listHtml;
-  $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen', JSON.stringify(open)); const y = window.scrollY; renderBoard(); window.scrollTo({ top: y }); });
-  $('stage').querySelectorAll('[data-grp]').forEach(bt => bt.onclick = () => { ls.set(PFX + 'wagrp', bt.dataset.grp); const y = window.scrollY; renderBoard(); window.scrollTo({ top: y }); });
-  $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { if (!bt.dataset.open) return; const t = document.querySelector(`[data-deck="${bt.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  // 上：今の回のバーと黒板（画面の上に固定）　下：話の一覧（ここだけスクロール）
+  $('stage').innerHTML = `<div class="bfix"><div class="bfixin">` + epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}"></figure>`).join('')}</div>
+    <div class="bnav"><button id="bprev" aria-label="前の板書">${chev(0)}</button><span id="bpos">1／${parts.length}</span><button id="bnext" aria-label="次の板書">${chev(1)}</button></div>` : '<p class="note">この回の板書はまだありません。</p>') +
+    `</div></div>` + listHtml;
+  const keepY = fn => { const y = window.scrollY; fn(); window.scrollTo({ top: y }); };
+  $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen', JSON.stringify(open)); keepY(renderBoard); });
+  $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { if (!bt.dataset.open) return; const t = document.querySelector(`[data-deck="${bt.dataset.open}"]`); if (t) keepY(() => t.click()); });
   if (!parts.length) return;
   const bx = $('boards'), pos = () => Math.round(bx.scrollLeft / bx.clientWidth);
   const key = PFX + 'bpos-' + deck;

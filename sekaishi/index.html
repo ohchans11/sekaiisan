@@ -165,8 +165,8 @@ ruby{ruby-position:over}
 .sheet .sb button{flex:1;min-height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700}
 .sheet .sb button[aria-pressed=true]{background:var(--ai);color:#fff;border-color:var(--ai)}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;overflow:auto;display:none}
-.zoom.on{display:block}
-.zoom img{display:block;width:100%;max-width:none}
+.zoom.on{display:flex;padding:calc(env(safe-area-inset-top,0px) + 64px) 0 calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+.zoom img{display:block;width:100%;max-width:none;margin:auto;flex:none}
 .zoom.big img{width:200%}
 .zoom .zb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;display:flex;gap:8px;z-index:51}
 .zoom .zb button{background:#fff;color:#000;border:0;border-radius:999px;min-height:44px;padding:0 16px;font:inherit;font-weight:700}
@@ -192,6 +192,19 @@ header{align-items:center!important;margin-bottom:10px!important}
 .pre{white-space:pre-wrap}.pth{margin:0 0 6px;font-size:13px;color:var(--sub)}.figno{color:var(--sub);margin:-4px 0 8px}
 .kjin{font:inherit;font-size:17px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin:4px 0 10px;box-sizing:border-box}.kjin:disabled{opacity:.8}
 .pfig{margin:4px 0 8px}.pfig img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff}
+.bfix{margin:-21px -19px 0;background:var(--paper);z-index:20}
+.bfixin{background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;padding:10px 14px 3px;box-shadow:0 8px 10px -8px rgba(16,24,40,.22)}
+@media (min-height:560px){.bfix{position:sticky;top:env(safe-area-inset-top,0px)}}
+.bfix .epbar{margin:0 0 6px}
+.bfix .epn{width:36px;height:36px}
+.bfix .boards{margin:0 -4px}.bfix .boards figure{padding:0 4px}.bfix .boards img{cursor:default;border-radius:8px}
+.bfix .bnav{margin-top:1px;gap:10px}
+.bfix .bnav button{min-height:0;width:40px;height:22px;padding:0;border:0;background:none;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.bfix .bnav button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.bfix .bnav span{font-size:12px;color:var(--sub);min-width:34px;text-align:center}
+.bfix + .blst{margin:0 -14px 8px;border:0;border-radius:0;background:none}
+.bfix + .blst .wah:first-child{margin-top:4px}
+.wtog.curwa{background:var(--ai);color:#fff;border-left-color:var(--gold)}.wtog.curwa small{color:#fff}.wtog.curwa .tri{stroke:#fff}
 .navb{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 .navb button{flex:1;max-width:120px;height:var(--tabh);border:0;background:none;color:var(--sub);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative;padding:0}
 .navb button[hidden]{display:none}
@@ -284,6 +297,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=b92d2b24"></script>
+<script src="app.js?v=65155718"></script>
 </body>
 </html>
