@@ -2614,7 +2614,8 @@ function genLoad(){ if(GEN) return Promise.resolve(true); if(GEN_P) return GEN_P
     }catch(e){ try{ localStorage.removeItem(GEN_LS); }catch(x){} return false; } })();
   GEN_P.then(()=>{ GEN_P=null; }); return GEN_P; }
 // 遺産 → 原文の番号（アプリにページのある遺産だけ）
-function genBy(){ if(GEN_BY) return GEN_BY; GEN_BY={}; genFlat().forEach(s=>{ const k=herKey(s.n)||herKey(s.n.replace(/『/g,'「').replace(/』/g,'」')); if(k&&!(k in GEN_BY)) GEN_BY[k]=s.i; });   // テキストの『神宿る島』は、アプリでは「神宿る島」 return GEN_BY; }
+// テキストの『神宿る島』は、アプリでは「神宿る島」と書いてあるので、かっこをそろえてからさがす
+function genBy(){ if(GEN_BY) return GEN_BY; GEN_BY={}; genFlat().forEach(s=>{ const k=herKey(s.n)||herKey(s.n.replace(/『/g,'「').replace(/』/g,'」')); if(k&&!(k in GEN_BY)) GEN_BY[k]=s.i; }); return GEN_BY; }
 const genInl=t=>esc(t).replace(/\{([^{}|]+)\|([^{}|]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>').replace(/\[\[(.+?)\]\]/g,'<b class="redw">$1</b>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/★/g,'<sup class="gen-st">★</sup>');
 // 遺産ページに出すボタン
 function genBtnHtml(e){ const i=genBy()[e.k]; if(i==null) return ''; const s=genFlat()[i];
