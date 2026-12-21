@@ -244,10 +244,11 @@ function renderRun() {
   }
   if (c.kind === 'past') return renderPast(c, cnt);
   if (c.set === 'kj') return renderKj(c, cnt, where);
+  const v = mixed(c);
   st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>
     <p class="q">${esc(c.q.replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
-    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(c.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
-  mc(c.ch.map(esc), c.ans, c); bindNote(c);
+    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
+  mc(v.ch.map(esc), v.ans, c); bindNote(c);
 }
 // 問題文の最後の「1 …」「2 …」を選択肢として取り出す（取り出せないときは番号だけのボタン）
 function splitPast(c) {
@@ -350,6 +351,15 @@ function renderPastPages(c, cnt) {
   // 同じ資料の続きの問題は、設問の位置から表示する（新しい資料は上から読む）
   if (cont) setTimeout(() => { const el = st.querySelector('.ppm') || $('ppq'); if (!el || !el.isConnected) return;
     window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - 70) }); }, 80);
+}
+// 教材の確認問題・センターレベル問題は、選択肢を毎回並べかえて出す（正解がいつも同じ番号にならないように）。
+// 過去問は本番どおりの順。「a―正 b―誤」のような組合せの選択肢と、解説がA〜Dの記号で選択肢を指している問いも元の順のまま。
+// 解説の中の①〜④は、並べかえたあとの番号に合わせて書きかえる。
+function mixed(c) {
+  const n = c.ch.length, M = '①②③④⑤⑥⑦⑧', ex = c.ex || '';
+  if ((c.set !== 'check' && c.set !== 'center') || n < 3 || c.ch.every(x => /[―－—]/.test(x)) || /[A-H][は．、がを]/.test(ex) || c.ch.some(x => /^(上の|以上の|すべて|いずれも|どれも)/.test(x))) return { ch: c.ch, ans: c.ans, ex };
+  const p = shuffle(c.ch.map((_, i) => i));   // p[表示の位置] = 元の位置
+  return { ch: p.map(i => c.ch[i]), ans: p.indexOf(c.ans), ex: ex.replace(/[①②③④⑤⑥⑦⑧]/g, m => { const o = M.indexOf(m); return o < n ? M[p.indexOf(o)] : m; }) };
 }
 function mc(opts, corr, c) {
   if (c.kind === 'ichi') { const ch = choices(c); opts = ch.opts.map(esc); corr = ch.corr; }
