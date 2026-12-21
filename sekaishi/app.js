@@ -636,13 +636,19 @@ async function secJson(name) {
   const buf = new Uint8Array(await r.arrayBuffer());
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, SKEY, buf.slice(12))));
 }
+// 教材（Word）がまだない講の授業内容と、全講のプリントは、話ごとのまとまりで置いてある（1回読めば、その話の講はすぐ出る）
+const BUND = {};
+const w2 = wa => 'w' + String(wa).padStart(2, '0');
+const once = (k, f) => BUND[k] || (BUND[k] = f().catch(e => { delete BUND[k]; throw e; }));
+const bund = (kind, wa) => once(kind + '_' + w2(wa), () => SECRET ? secJson(kind + '_' + w2(wa)) : getf('data/' + kind + '/' + w2(wa) + '.json').then(r => r.json()));
+const wpack = wa => once('pack_' + w2(wa), () => fetch('img/ws/' + w2(wa) + '.pack').then(r => { if (!r.ok) throw new Error('no file'); return r.arrayBuffer(); }));
 async function loadNote(n) {
   if (NOTE[n] || !needNote(n) || (SECRET && !UNLOCKED)) return;
   NOTE[n] = 'ing';
   try {
-    const d = SECRET ? await secJson('note_' + n) : await (await getf('data/note/' + n + '.json')).json(), e = eps[n];
-    if (e.stub) e.sections = d.sections;
-    else d.sections.forEach(x => { const t = e.sections.find(y => y.lock && y.title === x.title); if (t) { t.blocks = x.blocks; delete t.lock; } });
+    const e = eps[n];
+    if (e.stub) { const d = (await bund('note', e.wa))[n]; if (!d) throw new Error('no note'); e.sections = d.sections; }
+    else (await secJson('note_' + n)).sections.forEach(x => { const t = e.sections.find(y => y.lock && y.title === x.title); if (t) { t.blocks = x.blocks; delete t.lock; } });
     NOTE[n] = 'ok';
   } catch (err) { NOTE[n] = 'ng'; }
   if (deck === n && tab === 'read') { const y = window.scrollY; renderRead(); window.scrollTo({ top: y }); }
@@ -651,8 +657,9 @@ async function loadWs(n) {
   if (WSD[n] || !lrow(n).ws || (SECRET && !UNLOCKED)) return;
   WSD[n] = 'ing';
   try {
-    const w = SECRET ? await secJson('ws_' + n) : await (await getf('data/ws/' + n + '.json')).json();
-    w.src = SECRET ? await secUrl('ws/' + n + '.png') : 'img/ws/' + n + '.png';
+    const wa = eps[n].wa, w = { ...(await bund('ws', wa))[n] }; if (!w.w) throw new Error('no ws');
+    // 画像: 外のサイト版は講ごとに暗号化したファイル、Claude の中の版は話ごとのまとまり（.pack）から切り出す
+    w.src = SECRET ? await secUrl('ws/' + n + '.png') : URL.createObjectURL(new Blob([(await wpack(wa)).slice(w.o, w.o + w.l)], { type: 'image/png' }));
     eps[n].ws = w; WSD[n] = 'ok';
   } catch (err) { WSD[n] = 'ng'; }
   if (deck === n && tab === 'ws') renderWs();
@@ -664,7 +671,7 @@ function renderRead() {
   const wait = st === 'lock' ? '<p class="sm">🔒 授業内容は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>'
     : st === 'ng' ? '<p class="note">授業内容を読み込めませんでした。電波のよい所で開き直してください。</p>' : st === 'ing' ? '<p class="note">授業内容を読み込んでいます…</p>' : '';
   const secs = e.sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => /過去問/.test(s.title) ? { ...s, num: n, blocks: kakoRead(s.blocks) } : { ...s, num: n }).filter(s => s.blocks.length || s.lock);
-  if (!secs.length) { $('stage').innerHTML = wait || '<p class="note">この講の授業内容は、まだ入っていません。第1話から順に入れています。上の赤いボタンで動画を、下の「プリント」で授業プリントを見られます。</p>'; return; }
+  if (!secs.length) { $('stage').innerHTML = wait || '<p class="note">この講の授業内容は、まだ入っていません。順に入れています。上の赤いボタンで動画を、下の「プリント」で授業プリントを見られます。</p>'; return; }
   // 問題の章を除くと ①③⑤ と番号が飛ぶので、見出しの丸数字は出さない
   const name = t => t.replace(/^[①-⑳]\s*/, '');
   const wh = secs.some(s => s.blocks.some(b => b.t === 'h2' && /世界遺産/.test(b.h)));
