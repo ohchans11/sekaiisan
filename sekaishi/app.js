@@ -685,14 +685,16 @@ document.addEventListener('keydown', e => {
   }
 });
 
-fetch('data/index.json').then(r => r.json()).then(async d => {
+// データは毎回サーバーに確かめて読む（更新したのに古い内容が出るのを防ぐ。変わっていなければ通信はごくわずか）
+const getf = u => fetch(u, { cache: 'no-cache' }).catch(() => fetch(u));
+getf('data/index.json').then(r => r.json()).then(async d => {
   idx = d;
-  await Promise.all(idx.map(async e => { eps[e.num] = await (await fetch('data/' + e.num + '.json')).json(); }));
-  try { LIST = await (await fetch('data/list.json')).json(); } catch (e) {}
+  await Promise.all(idx.map(async e => { eps[e.num] = await (await getf('data/' + e.num + '.json')).json(); }));
+  try { LIST = await (await getf('data/list.json')).json(); } catch (e) {}
   if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
-  try { const r = await fetch('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
-  try { const r = await fetch('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
-  try { const r = await fetch('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
+  try { const r = await getf('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
+  try { const r = await getf('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
+  try { const r = await getf('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
   restoreView(); render();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
 }
