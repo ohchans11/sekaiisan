@@ -104,9 +104,7 @@ function drawBars() {
   document.querySelector('.bar').hidden = !run; $('qtop').hidden = !run;
   if (run) $('qname').textContent = selName();
   if (e.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(e.yt); } else $('yt').hidden = true;
-  const hasWs = !!eps[deck].ws || (SECRET && !UNLOCKED);
-  $('tabws').hidden = !hasWs;
-  if (!hasWs && tab === 'ws') tab = 'read';
+  $('tabws').hidden = false;   // プリントのタブは常に出す（プリントのない講で消えると探すことになるため）
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   $('sub').textContent = '第' + e.wa + '話 ' + e.chap;
   $('dTitle').textContent = e.num + '　' + e.title;
@@ -634,7 +632,10 @@ function lockForm(msg) {
 
 function renderWs() {
   const list = nums().filter(n => eps[n].ws);
-  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); $('stage').innerHTML = '<p class="note">この講の授業プリントはまだありません。</p>'; return; }
+  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); const have = idx.filter(x => eps[x.num].ws);
+    $('stage').innerHTML = '<p class="note">この講の授業プリントは、まだ入っていません。プリントのPDFが届いた講から、空欄を押すと答えが出る形で入れていきます。</p>' + have.map(x => `<button class="btn reveal pgo" style="margin-top:14px" data-wsgo="${x.num}"><small>プリントが入っている講</small><span>▶ ${x.num}　${esc(x.title)}</span></button>`).join('');
+    $('stage').querySelectorAll('[data-wsgo]').forEach(b => b.onclick = () => { goDeck(b.dataset.wsgo, 'ws'); window.scrollTo({ top: 0 }); });
+    return; }
   $('stage').innerHTML = `<div class="wsbar"><button id="wsall">全部表示</button><button id="wshide">全部かくす</button><button id="wsbig">${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button><span>空欄を押すと答えが出ます。もう一度押すと隠れます。「もっと大きく」では横にずらして読みます。</span></div>` +
     list.map(n => { const w = eps[n].ws, src = w.src || ('img/' + n + '/' + w.img);
       return `${list.length > 1 ? `<p class="sm" style="margin:6px 0">${n} ${esc(eps[n].title)}</p>` : ''}<div class="wsw${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`; }).join('');
