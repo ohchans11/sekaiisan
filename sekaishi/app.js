@@ -64,28 +64,33 @@ let mode = 'm3', queue = [], sessOk = 0, sessNg = 0, sessList = [], revealed = f
 let sel = '';
 const fixTab = t => t === 'past' ? 'quiz' : (TABN[t] ? t : 'board');
 const selKey = () => PFX + 'sel-' + tab;
-const loadSel = () => { let s = isRun() ? (ls.get(selKey()) || '') : ''; if (!/^(due|\d{3}|w\d+|y\d{4})$/.test(s) || (s[0] === 'y' && tab !== 'quiz')) s = ''; sel = s; };
+const loadSel = () => { let s = isRun() ? (ls.get(selKey()) || '') : ''; if (!/^(due|isan|\d{3}|w\d+|y\d{4})$/.test(s) || (s[0] === 'y' && tab !== 'quiz') || (s === 'isan' && tab !== 'ichi')) s = ''; sel = s; };
 const setSel = s => { sel = s; ls.set(selKey(), s); };
 const restoreView = () => { const d = ls.get(PFX + 'deck'); if (d && eps[d]) deck = d; tab = fixTab(ls.get(PFX + 'tab') || tab); fmt = ls.get(PFX + 'fmt') || fmt; };
 const nums = () => [deck];
 // 200講ぶんの入れ物：作成済みの講は教材の問題、そのほかの講も過去問データ（講との対応は自動判定）から出す
 const pid = src => { const m = /(\d{4})年度[^第]*第(\d+)問[\s\u3000]*問(\d+)/.exec(src || ''); return m ? 'P' + m[1] + '-' + m[2] + '-' + m[3] : null; };
-const cardsOf = n => eps[n] ? eps[n].cards.map(c => ({ ...c, num: n, kind: 'ichi' })) : [];
+// 一問一答は「純粋な世界史の問題」と「世界遺産と関連させた問題」を分ける。講の枠は世界史だけ、世界遺産は専用の枠（sel = 'isan'）
+const isWh = c => c.k === '世界遺産';
+const cardsOf = n => eps[n] ? eps[n].cards.filter(c => !isWh(c)).map(c => ({ ...c, num: n, kind: 'ichi' })) : [];
+const whCards = () => idx.flatMap(e => eps[e.num].cards.filter(isWh).map(c => ({ ...c, num: e.num, kind: 'ichi' })));
 const wordQ = n => eps[n] ? eps[n].questions.map(q => ({ ...q, num: n, kind: 'quiz' })) : [];
 const quizOf = n => { const w = wordQ(n), dup = new Set(w.map(q => pid(q.src)).filter(Boolean)); return w.concat((PASTV[+n] || []).filter(x => !dup.has(x.id)).map(x => ({ ...x, kind: 'past' }))); };
 const ofNum = n => tab === 'ichi' ? cardsOf(n) : quizOf(n);
 const uniq = a => { const s = new Set(); return a.filter(x => !s.has(x.id) && s.add(x.id)); };
 const ofWa = w => uniq(LIST.filter(x => x.wa === w).flatMap(x => ofNum(x.num)));
-const allOf = () => tab === 'ichi' ? idx.flatMap(e => cardsOf(e.num)) : idx.flatMap(e => wordQ(e.num)).concat(PAST.map(x => ({ ...x, kind: 'past' })));
+const allOf = () => tab === 'ichi' ? idx.flatMap(e => cardsOf(e.num)).concat(whCards()) : idx.flatMap(e => wordQ(e.num)).concat(PAST.map(x => ({ ...x, kind: 'past' })));
 const items = () => {
   if (!sel) return [];
   if (sel === 'due') { const t = today(); return allOf().filter(x => srs[x.id] && srs[x.id].d <= t); }
+  if (sel === 'isan') return tab === 'ichi' ? whCards() : [];
   if (sel[0] === 'y') return PAST.filter(x => String(x.y) === sel.slice(1)).map(x => ({ ...x, kind: 'past' }));
   if (sel[0] === 'w') return ofWa(+sel.slice(1));
   return ofNum(sel);
 };
 const selName = () => {
   if (sel === 'due') return 'きょうの復習';
+  if (sel === 'isan') return '世界遺産と関連させた問題';
   if (sel[0] === 'y') return sel.slice(1) + '年度　' + (+sel.slice(1) >= 2021 ? '共通テスト' : 'センター試験');
   if (sel[0] === 'w') { const x = (LIST || []).find(l => l.wa === +sel.slice(1)); return '第' + sel.slice(1) + '話　' + ((x && x.chap) || ''); }
   const x = (LIST || []).find(l => l.num === sel); return sel + '　' + (eps[sel] ? eps[sel].title : x ? x.title : '');
@@ -156,12 +161,13 @@ function renderPick() {
   const left = s => { try { const q = (JSON.parse(ls.get(PFX + 's2-' + tab + '|' + s) || 'null') || {}).queue; return Array.isArray(q) ? q.length : 0; } catch (e) { return 0; } };
   const box = x => { const it = ofNum(x.num), N = it.length, pct = N ? Math.round(known(it) / N * 100) : 0;
     return `<button class="pb${eps[x.num] ? ' made' : ''}${x.num === cur ? ' cur' : ''}${pct === 100 ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' : '準備中'}）"><i style="height:${pct}%"></i><b>${x.num}</b></button>`; };
-  const lf = left(cur), locked = !ich && pastLocked();
+  const lf = left(cur), locked = !ich && pastLocked(), wh = ich ? whCards() : [];
   const yrs = (nm, f) => { const ys = pastYears().filter(f).reverse(); return ys.length ? `<p class="sm pn">${nm}</p><div class="py">${ys.map(y => { const it = PAST.filter(x => x.y === y); return `<button data-pick="y${y}"><b>${y}</b><small>${known(it)}/${it.length}</small></button>`; }).join('')}</div>` : ''; };
   $('stage').innerHTML = `<div class="pick">` +
     (ofNum(cur).length ? `<button class="btn reveal pgo" data-pick="${cur}"><small>${lf ? 'つづきから（あと' + lf + '問）' : 'いまの講'}</small><span>▶ ${cur}　${esc(eps[cur].title)}</span></button>` : '') +
     (due ? `<button class="pdue" data-pick="due"><span>きょうの復習</span><b>${due}問 ▶</b></button>` : '') +
-    `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答' : '問題'}が出ます。緑の部分は覚えた割合です。${ich ? '' : '教材がまだない講は、過去問だけが出ます。'}</p>` +
+    (ich && wh.length ? `<button class="pdue pisan" data-pick="isan"><span>世界遺産と関連させた問題</span><b>${known(wh)}/${wh.length} ▶</b></button>` : '') +
+    `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答（純粋な世界史の問題）' : '問題'}が出ます。緑の部分は覚えた割合です。${ich ? '' : '教材がまだない講は、過去問だけが出ます。'}</p>` +
     [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), any = r.some(x => ofNum(x.num).length);
       return `<section class="pw"><h4><span>第${w}話　${esc(r[0].chap || '')}</span>${any ? `<button data-pick="w${w}" aria-label="第${w}話の全講から出す">全講から ▶</button>` : ''}</h4><div class="pg">${r.map(box).join('')}</div></section>`; }).join('') +
     (ich ? `<h3 class="ph">答え方</h3><div class="fmt" role="group" aria-label="答え方"><button data-fmt="mc" aria-pressed="${fmt === 'mc'}">4択で答える</button><button data-fmt="qa" aria-pressed="${fmt === 'qa'}">思い出して答える</button></div>`
@@ -224,7 +230,9 @@ function renderRun() {
   }
   const c = byId(queue[0]); if (!c) { queue.shift(); return renderRun(); }
   const s = srs[c.id], stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
-  const where = (sel === 'due' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '';
+  // 世界遺産と関連させた問題には印を付ける。復習（両方が混ざる）では、純粋な世界史の問題にも印を付けて区別する
+  const kindb = c.kind === 'ichi' ? (isWh(c) ? '<span class="badge whb">世界遺産</span>' : sel === 'due' ? '<span class="badge">世界史</span>' : '') : '';
+  const where = kindb + ((sel === 'due' || sel === 'isan' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '');
   const cnt = `<span class="count">${stage}　あと ${queue.length} 問</span>`;
   if (c.kind === 'ichi') {
     st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
