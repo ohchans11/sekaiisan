@@ -354,6 +354,10 @@ body.kb .navb{display:none}
 .lead .blk{display:inline-block;min-width:2.4em;text-align:center;border:1px solid var(--ink);margin:0 3px;line-height:1.4;font-size:.9em}
 .lead .blk.hit{background:var(--pinkbg);border-color:var(--pink);font-weight:700}
 .lmore{border:0;background:none;color:var(--gold);font:inherit;font-size:13px;font-weight:700;text-decoration:underline;padding:2px 0;cursor:pointer;min-height:32px}
+/* ===== 記録のバックアップの知らせ・原本ページを画面の幅いっぱいに ===== */
+.pbk{margin:14px 0 0;padding:10px 12px;border:1px dashed var(--gold);border-radius:10px;background:none;color:var(--gold);font:inherit;font-size:13px;font-weight:700;line-height:1.5;text-align:left;cursor:pointer}
+.ppw{margin:0 calc(50% - 50vw) 10px!important;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+.ppw .pp{max-width:900px;margin:0 auto}
 </style>
 </head>
 <body>
@@ -371,6 +375,7 @@ body.kb .navb{display:none}
     <div id="footq">正解した問題・覚えた問題は、翌日・3日後・1週間後・2週間後・1か月後に「きょうの復習」に出てきます。</div>
     <button id="reset">この範囲の記録を消す</button>
     <div class="confirm" id="confirm" hidden><span id="cmsg"></span><button class="del" id="cyes">消す</button><button id="cno">やめる</button></div>
+    <button id="bkBtn">記録のバックアップ</button>
     <div id="sync">この端末に保存しています</div>
     <button id="iconBtn">ホーム画面アイコンの画像を選ぶ</button>
   </div>
@@ -384,6 +389,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=67fa3890"></script>
+<script src="app.js?v=6f0fcce8"></script>
 </body>
 </html>

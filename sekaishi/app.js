@@ -168,6 +168,7 @@ function renderPick() {
       return `<section class="pw"><h4><span>第${w}話　${esc(r[0].chap || '')}</span>${any ? `<button data-pick="w${w}" aria-label="第${w}話の全講から出す">全講から ▶</button>` : ''}</h4><div class="pg">${r.map(box).join('')}</div></section>`; }).join('') +
     (ich ? `<h3 class="ph">答え方</h3><div class="fmt" role="group" aria-label="答え方"><button data-fmt="mc" aria-pressed="${fmt === 'mc'}">4択で答える</button><button data-fmt="qa" aria-pressed="${fmt === 'qa'}">思い出して答える</button></div>`
       : `<h3 class="ph">過去問を年度別に解く</h3>` + (locked ? `<button class="pdue" data-unlock="1"><span>🔒 過去問は合言葉で開きます</span><b>開く</b></button>` : yrs('共通テスト', y => y >= 2021) + yrs('センター試験', y => y < 2021))) +
+    (bkDue() ? `<button class="pbk" data-bk="1">記録のバックアップを${+ls.get(PFX + 'bk') ? '2週間以上' : 'まだ'}していません。ここを押すと保存できます。</button>` : '') +
     `</div>`;
 }
 const byId = id => {
@@ -324,7 +325,7 @@ function renderPastPages(c, cnt) {
   st.innerHTML = `<div class="meta"><span class="site">${c.y}年 ${esc(shortEx(c))}</span><span class="badge kako">第${c.dai}問 問${c.q}</span>${cnt}</div>
     <p class="pth">${esc(c.th || '')}</p>
     ${c.om ? '<p class="sm figno">※公開されている原本で、資料や図の一部が著作権の都合により「省略」になっています。解けないときは「？」で答えを確認してください。</p>' : ''}
-    <div class="wsbar ppbar"><button id="ppbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>原本のページ（${c.pgs.length}枚）です。${c.pgs.length > 1 ? '資料から問' + c.q + 'まで順に並んでいます。' : ''}${c.qy != null ? '赤い点線が問' + c.q + 'の始まりです。' : ''}</span></div>
+    <div class="wsbar ppbar"><button id="ppbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>原本のページ（${c.pgs.length}枚）です。iPhoneを横向きにすると大きく読めます。${c.pgs.length > 1 ? '資料から問' + c.q + 'まで順に並んでいます。' : ''}${c.qy != null ? '赤い点線が問' + c.q + 'の始まりです。' : ''}</span></div>
     <div class="wsw ppw${big ? ' big' : ''}" id="ppw"><div class="pp">${c.pgs.map((p, k) => `<div class="ppg"${k === qi ? ' id="ppq"' : ''}><img ${pimg(p[0])} width="${p[1]}" height="${p[2]}" alt="${c.y}年 原本 ${k + 1}枚目">${k === qi && c.qy != null ? `<i class="ppm" style="top:${(c.qy * 100).toFixed(2)}%"></i>` : ''}</div>`).join('')}</div></div>
     <div class="pans" id="pans"><span class="pl">問${c.q}</span>${Array.from({ length: c.n }, (_, k) => `<button class="pk" data-k="${k}">${M[k]}</button>`).join('')}<button class="pk idk" data-k="-1" aria-label="わからない（答えを見る）">？</button></div>`;
   fillSec(st);
@@ -439,6 +440,52 @@ function openList() {
 $('listBtn').onclick = openList; $('deckBtn').onclick = openList;
 
 
+// ===== 記録のバックアップ（ファイルに保存・ファイルから読み込み）。外のサイト版は記録が端末の中だけなので必要 =====
+const bkDue = () => !CLOUD && Object.values(srs).filter(r => r && r.b > 0).length >= 30 && Date.now() - (+ls.get(PFX + 'bk') || 0) > 14 * DAY;
+function mergeSrs(inc) {   // いまの記録と比べて、進んでいる方を残す
+  let add = 0, up = 0;
+  for (const [id, r] of Object.entries(inc || {})) {
+    if (!r || typeof r.b !== 'number' || typeof r.d !== 'number') continue;
+    const cur = srs[id], rec = { b: Math.max(0, Math.min(INT.length, Math.round(r.b))), d: r.d, ...(typeof r.w === 'number' ? { w: r.w } : {}) };
+    if (!cur) { srs[id] = rec; add++; } else if (rec.b > cur.b || (rec.b === cur.b && rec.d > cur.d)) { srs[id] = rec; up++; }
+  }
+  saveSrs(); return [add, up];
+}
+function openBackup() {
+  const sh = $('sheet'), y = window.scrollY, last = +ls.get(PFX + 'bk') || 0;
+  const day = t => { const x = new Date(t); return x.getFullYear() + '年' + (x.getMonth() + 1) + '月' + x.getDate() + '日'; };
+  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 6px">記録のバックアップ</h3>
+    <p class="sm" style="margin:0 0 8px">覚えた問題と復習の予定（いま${Object.keys(srs).length}問ぶん）を、1つのファイルにして保存します。機種変更のときや、ホーム画面のアイコンを消してしまったときに、そのファイルを読み込めば元に戻せます。</p>
+    ${CLOUD ? '<p class="sm" style="margin:0 0 8px">いま開いているClaudeの中の版は、記録がアカウントに自動で保存されるので、バックアップは必要ありません。ホーム画面の版から記録を移したいときに「読み込む」を使えます。</p>' : ''}
+    <p class="sm" id="bkLast" style="margin:0 0 4px">${last ? '最後に保存した日：' + day(last) : 'まだ一度も保存していません。'}</p>
+    <div class="actions" style="padding-top:8px"><button class="btn reveal" id="bkSave">記録をファイルに保存する</button>
+      <label class="btn back2" style="display:flex;align-items:center;justify-content:center;cursor:pointer">保存したファイルから読み込む<input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" hidden></label></div>
+    <p id="bkMsg" style="margin:12px 0 0;font-size:14px;line-height:1.7"></p>
+    <p class="sm" style="margin:12px 0 0">保存を押すと共有の画面が出ます。「"ファイル"に保存」を選ぶと、iPhoneの「ファイル」アプリ（iCloud Drive）に入ります。読み込むときは、同じ場所からそのファイルを選びます。</p>`;
+  const msg = t => { $('bkMsg').textContent = t; };
+  $('bkSave').onclick = async () => {
+    const x = new Date(), name = `世界史学習ノート_記録_${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}.txt`;
+    const kv = {}; ['srs', 'fmt', 'deck'].forEach(k => { const v = ls.get(PFX + k); if (v != null) kv[k] = v; });
+    const text = JSON.stringify({ app: 'sekaishi', v: 1, t: Date.now(), kv });
+    const done = () => { ls.set(PFX + 'bk', String(Date.now())); $('bkLast').textContent = '最後に保存した日：' + day(Date.now()); msg('ファイルを作りました。保存先を選んだ場合は、そこに入っています。'); };
+    try { const f = new File([text], name, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); done(); return; } }
+    catch (e) { if (e && e.name === 'AbortError') { msg('保存をやめました。'); return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); done();
+  };
+  $('bkFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const o = JSON.parse(await f.text()); if (!o || o.app !== 'sekaishi' || !o.kv || !o.kv.srs) throw new Error('x');
+      const [add, up] = mergeSrs(JSON.parse(o.kv.srs)); updateScore();
+      msg(`読み込みました。新しく入った記録が${add}問、進んでいた記録が${up}問です。いまの記録と比べて、進んでいる方を残しています。`); }
+    catch (err) { msg('このファイルは読み込めませんでした。「記録をファイルに保存する」で作ったファイルを選んでください。'); }
+    e.target.value = '';
+  };
+  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('sheetBack').onclick = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; render(); window.scrollTo({ top: y }); };
+}
+$('bkBtn').onclick = openBackup;
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // 端末が勝手に記録を消しにくくする
+
 // ===== ホーム画面アイコンを自分の画像に（画像は端末の中だけで使い、どこにも送らない）=====
 function applyIcon() {
   const u = ls.get(PFX + 'icon'); if (!u) return;
@@ -530,11 +577,14 @@ function renderRead() {
   const secs = nums().flatMap(n => eps[n].sections.filter(s => !/確認問題|センター試験レベル|一問一答|語句記述/.test(s.title)).map(s => ({ ...s, num: n })));
   // 問題の章を除くと ①③⑤ と番号が飛ぶので、見出しの丸数字は出さない
   const name = t => t.replace(/^[①-⑳]\s*/, '');
-  $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${deck === 'all' ? s.num + ' ' : ''}${esc(name(s.title).replace(/（.*$/, '').replace(/^センター試験の/, ''))}</button>`).join('')}</div>
+  const wh = secs.some(s => s.blocks.some(b => b.t === 'h2' && /世界遺産/.test(b.h)));
+  $('stage').innerHTML = `<div class="toc">${secs.map((s, i) => `<button data-sec="${i}">${esc(name(s.title).replace(/（.*$/, '').replace(/^センター試験の/, ''))}</button>${i === 0 && wh ? '<button data-wh="1">世界遺産</button>' : ''}`).join('')}</div>
     <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${deck === 'all' ? s.num + '　' : ''}${esc(name(s.title))}</h3>${blocks(s.num, s.blocks)}`).join('')}</div>`;
   // 見出しが画面の上端（iPhoneでは時計の下のぼやける所）に隠れないよう、少し下に止める
   const sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => window.scrollTo({ top: Math.max(0, $('sec' + b.dataset.sec).getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) }));
+  const top = el => window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) });
+  const wb = $('stage').querySelector('[data-wh]'); if (wb) wb.onclick = () => { const h = [...$('stage').querySelectorAll('.read h4')].find(x => /世界遺産/.test(x.textContent)); if (h) top(h); };
   bindWsf($('stage'));
 }
 
@@ -605,7 +655,8 @@ function render() {
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock]'); if (!t) return;
+  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk]'); if (!t) return;
+  if (t.dataset.bk) { openBackup(); return; }
   if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
   else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); renderPick(); }
