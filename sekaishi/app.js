@@ -268,14 +268,18 @@ let LIST = null;
 async function openList() {
   if (!LIST) { try { LIST = await (await fetch('data/list.json')).json(); } catch (e) { LIST = []; } }
   const sh = $('sheet'), y = window.scrollY, cur = deck === 'all' ? null : deck;
-  const curWa = (LIST.find(x => x.num === cur) || {}).wa || 1;
   const was = [...new Set(LIST.map(x => x.wa))];
-  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 4px">全${LIST.length}本の一覧</h3><p class="sm" style="margin:0 0 12px;color:var(--sub)">「▶ 動画」でYouTubeが開きます。「開く」はまとめができている回です（今 ${LIST.filter(x => x.has).length}本）。</p><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}本）</button>` : ''}` +
-    was.map(w => { const r = LIST.filter(x => x.wa === w), h = r.filter(x => x.has).length;
-      return `<details${w === curWa ? ' open' : ''}><summary><span>第${w}話　${esc(r[0].num)}〜${esc(r[r.length - 1].num)}</span><span class="c">${r.length}本${h ? '・まとめ' + h : ''}</span></summary>` +
-        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}"><span class="t"><b>${x.num}</b>${esc(x.title)}</span>${x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener">▶ 動画</a>` : ''}<button class="go" data-open="${x.num}"${x.has ? '' : ' disabled'}>${x.has ? '開く' : '準備中'}</button></div>`).join('') + '</details>'; }).join('') + '</div>';
+  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
+  const yt = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
+  const groups = []; for (let i = 0; i < was.length; i += 5) groups.push(was.slice(i, i + 5));
+  $('sheetIn').innerHTML = `<div class="lsthead"><h3>全${LIST.length}本の一覧</h3><p class="sm">赤いボタンで動画が開きます。緑の題名は、まとめを開きます。</p>
+    <div class="lstjump">${groups.map(g => `<button data-jump="${g[0]}">第${g[0]}〜${g[g.length - 1]}話</button>`).join('')}</div></div><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}本）</button>` : ''}` +
+    was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w);
+      return `<h4 class="wah" id="wa${w}">第${w}話${c ? '　' + esc(c) : ''}<small>${r[0].num}〜${r[r.length - 1].num}</small></h4>` +
+        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${yt(x)}</div>`).join(''); }).join('') + '</div>';
   const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; };
-  $('sheetIn').querySelectorAll('[data-open]:not([disabled])').forEach(b => b.onclick = () => { close(); const t = document.querySelector(`[data-deck="${b.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0 }); });
+  $('sheetIn').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { close(); const t = document.querySelector(`[data-deck="${b.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0 }); });
+  $('sheetIn').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const h = $('wa' + b.dataset.jump); sh.scrollTo({ top: h.offsetTop - $('sheetIn').querySelector('.lsthead').offsetHeight - 8, behavior: 'smooth' }); });
   $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
   $('sheetBack').onclick = () => { close(); window.scrollTo({ top: y }); };
   const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });

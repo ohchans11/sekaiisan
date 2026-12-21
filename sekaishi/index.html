@@ -142,18 +142,6 @@ button:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
 rt{font-size:.5em;font-weight:500;color:var(--sub)}
 ruby{ruby-position:over}
 .listbtn{display:block;width:100%;margin:0 0 10px;min-height:44px;border:1.5px solid var(--ai);border-radius:10px;background:var(--card);color:var(--ai);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-.lst details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px;overflow:hidden}
-.lst summary{padding:12px 14px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
-.lst summary::-webkit-details-marker{display:none}
-.lst summary .c{color:var(--sub);font-weight:500;font-size:13px}
-.lst .row{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)}
-.lst .row .t{flex:1;font-size:15px;line-height:1.4}
-.lst .row .t b{color:var(--sub);font-weight:500;margin-right:6px;font-size:13px}
-.lst .row.cur{background:var(--goldbg)}
-.lst .go,.lst .ytb{flex:none;min-height:40px;min-width:52px;padding:0 10px;border-radius:9px;font:inherit;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
-.lst .ytb{background:#C4302B;color:#fff;border:0}
-.lst .go{background:var(--ai);color:#fff;border:0}
-.lst .go[disabled]{background:none;color:var(--sub);border:1px dashed var(--line);font-weight:500}
 .safetop{position:sticky;top:0;z-index:60;height:env(safe-area-inset-top,0px);background:var(--paper)}
 @media (display-mode: standalone){.wrap{padding-top:56px!important}}
 #iconBtn{margin-top:10px}
@@ -206,6 +194,25 @@ body.kb .navb{display:none}
 .navb button[aria-pressed="true"]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
 .sheet{z-index:70!important}
 .zoom{z-index:80!important}
+.lsthead{position:sticky;top:calc(-12px - env(safe-area-inset-top,0px));z-index:2;background:var(--paper);padding:4px 0 8px;margin:0 0 4px}
+.lsthead h3{margin:0 0 2px}
+.lsthead .sm{margin:0 0 8px;color:var(--sub)}
+.lstjump{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lstjump button{min-height:40px;border:1.5px solid var(--ai);border-radius:10px;background:var(--card);color:var(--ai);font:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer}
+.lst{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0 0 6px}
+.lst .allb{margin:12px 12px 4px!important;width:calc(100% - 24px)!important}
+.wah{margin:14px 12px 2px;padding:9px 12px;background:var(--goldbg);border-left:5px solid var(--gold);border-radius:6px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.wah small{font-size:12px;color:var(--sub);font-weight:500}
+.lst .row{display:flex;align-items:center;gap:8px;margin:0 12px;border-bottom:1px solid var(--line);min-height:52px}
+.lst .row .t{flex:1;display:flex;align-items:baseline;gap:10px;background:none;border:0;padding:10px 0;text-align:left;font:inherit;font-size:15px;line-height:1.45;color:var(--ink)}
+.lst .row .t[disabled]{color:var(--ink);opacity:1}
+.lst .row.has .t{cursor:pointer;font-weight:700;color:var(--ai)}
+.lst .row .t b{font-weight:700;color:var(--sub);font-size:14px;letter-spacing:.06em;flex:none}
+.lst .row .t i{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--ai);border-radius:999px;padding:1px 8px;flex:none;align-self:center}
+.lst .row.cur{background:var(--goldbg);margin:0;padding:0 12px}
+.lst .ytb{flex:none;width:52px;height:38px;display:flex;align-items:center;justify-content:center}
+.lst .ytb svg{width:40px;height:28px}
+.lst .ytb rect{fill:#E62117}.lst .ytb path{fill:#fff}
 .lst .allb{display:block;width:100%;margin:0 0 12px;min-height:48px;border-radius:12px;border:1.5px solid var(--ai);background:var(--card);color:var(--ai);font:inherit;font-weight:700;cursor:pointer}
 .lst .allb[aria-pressed="true"]{background:var(--ai);color:#fff}
 </style>
@@ -247,6 +254,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=d3c80f46"></script>
+<script src="app.js?v=af0312da"></script>
 </body>
 </html>
