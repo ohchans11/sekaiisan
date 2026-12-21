@@ -81,7 +81,7 @@ function drawBars() {
   $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
   const e = idx.find(x => x.num === deck);
   const one = deck === 'all' ? null : idx.find(x => x.num === deck);
-  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
+  if (one && one.yt && tab !== 'board') { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
   const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
   if (!hasWs && tab === 'ws') tab = 'board';
@@ -328,13 +328,31 @@ applyIcon();
 
 // ===== 板書・要点 =====
 function renderBoard() {
+  if (!LIST) { fetch('data/list.json').then(r => r.json()).then(d => { LIST = d; if (tab === 'board') renderBoard(); }).catch(() => { LIST = []; renderBoard(); }); $('stage').innerHTML = '<p class="note">読み込み中です…</p>'; return; }
+  // 上：話ごとの一覧（▷で開く・閉じる）、下：選んだ回の板書
+  const cur = deck === 'all' ? null : deck, curWa = (LIST.find(x => x.num === cur) || {}).wa;
+  let open; try { open = JSON.parse(ls.get(PFX + 'waopen') || 'null'); } catch (e) { open = null; }
+  if (!Array.isArray(open)) open = curWa ? [curWa] : [1];
+  const was = [...new Set(LIST.map(x => x.wa))];
+  const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
+  const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
+  const grps = []; for (let i = 0; i < was.length; i += 5) grps.push(was.slice(i, i + 5));
+  let g = +ls.get(PFX + 'wagrp'); if (!(g >= 0 && g < grps.length)) g = Math.max(0, grps.findIndex(x => x.includes(curWa || 1)));
+  const listHtml = `<div class="lstjump bjump">${grps.map((x, i) => `<button data-grp="${i}" aria-pressed="${i === g}">第${x[0]}〜${x[x.length - 1]}話</button>`).join('')}</div><div class="lst blst">` + grps[g].map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
+      return `<button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><i class="tri">▶</i>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
+        (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : ''); }).join('') + '</div>';
   const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
-  $('stage').innerHTML = `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}" data-zoom></figure>`).join('')}</div>
-    <div class="bnav"><button id="bprev">← 前</button><span id="bpos">1／${parts.length}</span><button id="bnext">次 →</button></div><p class="note">板書をタップすると大きく表示します。</p>`;
+  const title = deck === 'all' ? '全範囲の板書' : `${cur}　${esc(eps[cur].title)} の板書`;
+  $('stage').innerHTML = listHtml + `<h4 class="btitle">${title}</h4>` + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}" data-zoom></figure>`).join('')}</div>
+    <div class="bnav"><button id="bprev">← 前</button><span id="bpos">1／${parts.length}</span><button id="bnext">次 →</button></div><p class="note">板書をタップすると大きく表示します。</p>` : '<p class="note">この回の板書はまだありません。</p>');
+  $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen', JSON.stringify(open)); const y = window.scrollY; renderBoard(); window.scrollTo({ top: y }); });
+  $('stage').querySelectorAll('[data-grp]').forEach(bt => bt.onclick = () => { ls.set(PFX + 'wagrp', bt.dataset.grp); const y = window.scrollY; renderBoard(); window.scrollTo({ top: y }); });
+  $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { const t = document.querySelector(`[data-deck="${bt.dataset.open}"]`); if (t) t.click(); requestAnimationFrame(() => { const h = $('stage').querySelector('.btitle'); if (h) h.scrollIntoView({ block: 'start', behavior: 'smooth' }); }); });
+  if (!parts.length) return;
   const bx = $('boards'), pos = () => Math.round(bx.scrollLeft / bx.clientWidth);
   const key = PFX + 'bpos-' + deck;
   bx.addEventListener('scroll', () => { $('bpos').textContent = (pos() + 1) + '／' + parts.length; ls.set(key, String(pos())); });
-  const to = i => bx.children[Math.max(0, Math.min(parts.length - 1, i))].scrollIntoView({ block: 'nearest', inline: 'start' });
+  const to = i => bx.scrollTo({ left: Math.max(0, Math.min(parts.length - 1, i)) * bx.clientWidth, behavior: 'smooth' });
   $('bprev').onclick = () => to(pos() - 1); $('bnext').onclick = () => to(pos() + 1);
   const p = +ls.get(key) || 0; if (p) requestAnimationFrame(() => { bx.scrollLeft = p * bx.clientWidth; });
 }

@@ -143,7 +143,7 @@ rt{font-size:.5em;font-weight:500;color:var(--sub)}
 ruby{ruby-position:over}
 .listbtn{display:block;width:100%;margin:0 0 10px;min-height:44px;border:1.5px solid var(--ai);border-radius:10px;background:var(--card);color:var(--ai);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .safetop{position:sticky;top:0;z-index:60;height:env(safe-area-inset-top,0px);background:var(--paper)}
-@media (display-mode: standalone){.wrap{padding-top:56px!important}}
+@media (display-mode: standalone){.wrap{padding-top:32px!important}}
 #iconBtn{margin-top:10px}
 .crop{position:relative;width:280px;height:280px;margin:10px auto;border-radius:62px;overflow:hidden;background:#ccc;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 .crop canvas{width:280px;height:280px;display:block}
@@ -200,6 +200,16 @@ body.kb .navb{display:none}
 .lstjump{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .lstjump button{min-height:40px;border:1.5px solid var(--ai);border-radius:10px;background:var(--card);color:var(--ai);font:inherit;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer}
 .lst{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding:0 0 6px}
+.blst{margin:0 -4px 14px;border-radius:12px}
+.bjump{margin:-4px -4px 10px;grid-template-columns:repeat(4,1fr)!important;gap:5px!important}
+.bjump button{font-size:12px!important;min-height:38px!important;letter-spacing:0!important;padding:0 2px}
+.bjump button[aria-pressed="true"]{background:var(--ai);color:#fff}
+.wtog{width:calc(100% - 24px);border:0;border-left:5px solid var(--gold);font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+.wtog .tri{font-style:normal;display:inline-block;font-size:11px;color:var(--gold);margin-right:8px;transition:transform .15s}
+.wtog[aria-expanded="true"] .tri{transform:rotate(90deg)}
+.blst .wah{margin-top:8px}
+.blst .wah:first-child{margin-top:12px}
+.btitle{margin:4px 2px 10px;font-size:16px}
 .lst .allb{margin:12px 12px 4px!important;width:calc(100% - 24px)!important}
 .wah{margin:14px 12px 2px;padding:9px 12px;background:var(--goldbg);border-left:5px solid var(--gold);border-radius:6px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .wah small{font-size:12px;color:var(--sub);font-weight:500}
@@ -254,6 +264,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=af0312da"></script>
+<script src="app.js?v=e62540da"></script>
 </body>
 </html>
