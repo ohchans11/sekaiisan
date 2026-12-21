@@ -228,7 +228,7 @@ function renderRun() {
   const cnt = `<span class="count">${stage}　あと ${queue.length} 問</span>`;
   if (c.kind === 'ichi') {
     st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
-      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${noteBtn(c)}</div>
+      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${c.wh ? whChip(c.wh) : ''}${noteBtn(c)}</div>
       <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
     if (fmt === 'mc') { mc(null, null, c); bindNote(c); return; }
     $('rv').onclick = reveal; bindNote(c); return;
@@ -393,6 +393,45 @@ function noteFor(c) {
   let best = 0, bs = -1;
   cs.forEach((ch, k) => { let sc = 0; bg.forEach(g => { if (ch.text.includes(g)) sc++; }); keys.forEach(x => { if (ch.text.includes(x)) sc += 100; }); if (ch.title === cs[0].title && k === 0) sc -= 5; if (sc > bs) { bs = sc; best = k; } });
   return { num, k: best, title: cs[best].title, keys };
+}
+// ===== 世界遺産アプリ（世界遺産検定）との連携 =====
+// data/wh.json: 講に出てくる遺産のうち、世界遺産アプリにもあるもの（名前は世界遺産アプリの表記）
+let WH = {};
+const WH_URL = /github\.io$/.test(location.hostname) ? '../' : 'https://ohchans11.github.io/sekaiisan/';
+const whChip = n => WH[n] ? `<button class="whc" data-whn="${esc(n)}">世界遺産検定 ▸</button>` : '';
+const whMark = t => esc(t).replace(/【(.+?)】/g, '<b>$1</b>');
+function openWh(name) {
+  const w = WH[name]; if (!w) return;
+  const sh = $('sheet'), y = window.scrollY;
+  const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; window.scrollTo({ top: y }); };
+  const meta = [w.c, w.t, w.y ? w.y + '登録' : '', w.cr ? '登録基準 ' + w.cr : ''].filter(Boolean).join('｜');
+  $('sheetIn').innerHTML = `<p class="sm" style="margin:4px 0 2px">世界遺産検定（世界遺産アプリ）での名前</p>
+    <h3 style="margin:0 0 6px;line-height:1.45">${esc(name)}</h3>
+    <p class="sm" style="margin:0 0 4px">${esc(meta)}</p>
+    ${w.imp ? `<p class="sm" style="margin:0 0 10px">検定での重要度　<span style="color:var(--gold);letter-spacing:2px">${'★'.repeat(4 - w.imp)}</span><span style="color:var(--line);letter-spacing:2px">${'★'.repeat(w.imp - 1)}</span></p>` : ''}
+    ${w.cl && w.cl.length ? `<div class="read" style="margin-top:4px"><h4 style="margin-top:6px">検定で問われる3つの説明</h4><ul>${w.cl.map(t => `<li>${whMark(t)}</li>`).join('')}</ul></div>` : ''}
+    <div class="read"><h4>世界史でこの遺産が出てくる講</h4></div>
+    ${w.v.filter(n => eps[n]).map(n => `<button class="btn back2" style="width:100%;margin:0 0 8px;text-align:left;padding:10px 14px" data-whgo="${n}">▶ ${n}　${esc(eps[n].title)}</button>`).join('')}
+    <p style="margin:14px 0 0;text-align:center"><a href="${WH_URL}#s=${encodeURIComponent(name)}" target="_blank" rel="noopener" style="color:var(--ai);font-weight:700">世界遺産アプリを開く</a></p>`;
+  $('sheetIn').querySelectorAll('[data-whgo]').forEach(b => b.onclick = () => { close(); goWh(b.dataset.whgo); });
+  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden'; $('sheetBack').onclick = close;
+}
+// その講の要点の「世界遺産」のところを開く
+function goWh(n) {
+  if (!eps[n]) return;
+  goDeck(n, 'read');
+  requestAnimationFrame(() => { const b = $('stage').querySelector('[data-wh]'); if (b) b.click(); else window.scrollTo({ top: 0 }); });
+}
+// ほかのアプリからの入口: #005（その講の要点） #005-wh（その講の世界遺産） #wh=遺産名（その遺産が出てくる最初の講の世界遺産）
+function fromHash() {
+  let h = ''; try { h = decodeURIComponent((location.hash || '').slice(1)); } catch (e) { return false; }
+  if (!h) return false;
+  let m = /^(\d{3})(-wh)?$/.exec(h), n = m && m[1], wh = m && m[2];
+  if (!m && /^wh=/.test(h)) { const w = WH[h.slice(3)]; n = w && w.v.find(x => eps[x]); wh = true; }
+  if (!n || !eps[n]) return false;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (wh) goWh(n); else { goDeck(n, 'read'); window.scrollTo({ top: 0 }); }
+  return true;
 }
 function noteBtn(c) { const n = noteFor(c); return n ? `<button class="tonote" id="tonote">📖 ノートで「${esc(n.title.replace(/^\d+[．.]\s*/, ''))}」を見る</button>` : ''; }
 function bindNote(c) { const b = $('tonote'); if (b) b.onclick = () => openNote(c); }
@@ -561,7 +600,7 @@ function blocks(num, bs) {
     if (b.t === 'h2' || b.t === 'h3') out += `<h4>${b.h}</h4>`;
     else if (b.t === 'p') out += `<p>${b.h}</p>`;
     else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
-    else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}</li>`; }
+    else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(`img/${num}/${b.src}`);
     else if (b.t === 'img') out += `<figure><img src="img/${num}/${b.src}" alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
     else if (b.t === 'lock') out += SIMG[num + '/' + b.src] ? wsf(SIMG[num + '/' + b.src]) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
@@ -663,7 +702,8 @@ function render() {
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk]'); if (!t) return;
+  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk],[data-whn]'); if (!t) return;
+  if (t.dataset.whn) { openWh(t.dataset.whn); return; }
   if (t.dataset.bk) { openBackup(); return; }
   if (t.dataset.unlock) { lockForm('過去問の問題文と解説、授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
@@ -700,10 +740,11 @@ getf('data/index.json').then(r => r.json()).then(async d => {
   await Promise.all(idx.map(async e => { eps[e.num] = await (await getf('data/' + e.num + '.json')).json(); }));
   try { LIST = await (await getf('data/list.json')).json(); } catch (e) {}
   if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
+  try { const r = await getf('data/wh.json'); if (r.ok) WH = await r.json(); } catch (e) {}
   try { const r = await getf('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
   try { const r = await getf('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
   try { const r = await getf('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
-  restoreView(); render();
+  restoreView(); render(); fromHash();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
 }
 

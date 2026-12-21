@@ -154,6 +154,8 @@ ruby{ruby-position:over}
 .wsbar{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .wsbar button{flex:1;font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;cursor:pointer}
 .wsbar span{flex-basis:100%;font-size:13px;color:var(--sub)}
+.whc{display:inline-block;margin:2px 0 2px 6px;padding:3px 10px;border:1.5px solid var(--gold);background:var(--goldbg);color:var(--gold);border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;line-height:1.5;cursor:pointer;white-space:nowrap;vertical-align:baseline}
+.ans .whc{display:block;margin:12px 0 0;padding:8px 12px;font-size:14px;width:100%;border-radius:12px;white-space:normal}
 .tonote{display:block;width:100%;margin-top:12px;padding:11px;border:1.5px solid var(--gold);background:var(--goldbg);color:var(--gold);border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
 .ans .ex{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);text-align:left}
 .sheet{position:fixed;inset:0;background:var(--paper);z-index:40;overflow:auto;display:none;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(90px + env(safe-area-inset-bottom,0px))}
@@ -389,6 +391,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=c39c487a"></script>
+<script src="app.js?v=409b8cb1"></script>
 </body>
 </html>
