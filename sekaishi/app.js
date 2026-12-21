@@ -81,12 +81,13 @@ function drawBars() {
   $('fMc').setAttribute('aria-pressed', fmt === 'mc'); $('fQa').setAttribute('aria-pressed', fmt === 'qa');
   const e = idx.find(x => x.num === deck);
   const one = deck === 'all' ? null : idx.find(x => x.num === deck);
-  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ YouTubeで「' + one.num + ' ' + one.title + '」を見る'; } else $('yt').hidden = true;
+  if (one && one.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
   const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
   if (!hasWs && tab === 'ws') tab = 'board';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  $('sub').textContent = deck === 'all' ? '全範囲（' + idx.length + '本）' : '第' + e.wa + '話 ' + e.chap + '　' + e.num + ' ' + e.title;
+  $('sub').textContent = deck === 'all' ? 'まとめ済みの' + idx.length + '本を合わせて' : '第' + e.wa + '話 ' + e.chap;
+  $('dTitle').textContent = deck === 'all' ? '全範囲まとめて' : e.num + '　' + e.title;
   updateScore();
 }
 function updateScore() {
@@ -267,7 +268,7 @@ async function openList() {
   const sh = $('sheet'), y = window.scrollY, cur = deck === 'all' ? null : deck;
   const curWa = (LIST.find(x => x.num === cur) || {}).wa || 1;
   const was = [...new Set(LIST.map(x => x.wa))];
-  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 4px">全${LIST.length}本の一覧</h3><p class="sm" style="margin:0 0 12px;color:var(--sub)">「▶ 動画」でYouTubeが開きます。「開く」はまとめができている回です（今 ${LIST.filter(x => x.has).length}本）。</p><div class="lst">` +
+  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 4px">全${LIST.length}本の一覧</h3><p class="sm" style="margin:0 0 12px;color:var(--sub)">「▶ 動画」でYouTubeが開きます。「開く」はまとめができている回です（今 ${LIST.filter(x => x.has).length}本）。</p><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}本）</button>` : ''}` +
     was.map(w => { const r = LIST.filter(x => x.wa === w), h = r.filter(x => x.has).length;
       return `<details${w === curWa ? ' open' : ''}><summary><span>第${w}話　${esc(r[0].num)}〜${esc(r[r.length - 1].num)}</span><span class="c">${r.length}本${h ? '・まとめ' + h : ''}</span></summary>` +
         r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}"><span class="t"><b>${x.num}</b>${esc(x.title)}</span>${x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener">▶ 動画</a>` : ''}<button class="go" data-open="${x.num}"${x.has ? '' : ' disabled'}>${x.has ? '開く' : '準備中'}</button></div>`).join('') + '</details>'; }).join('') + '</div>';
@@ -277,7 +278,7 @@ async function openList() {
   $('sheetBack').onclick = () => { close(); window.scrollTo({ top: y }); };
   const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });
 }
-$('listBtn').onclick = openList;
+$('listBtn').onclick = openList; $('deckBtn').onclick = openList;
 
 
 // ===== ホーム画面アイコンを自分の画像に（画像は端末の中だけで使い、どこにも送らない）=====
@@ -415,7 +416,7 @@ $('fMc').onclick = () => setFmt('mc'); $('fQa').onclick = () => setFmt('qa');
 const setFs = v => { document.documentElement.style.setProperty('--fs', v + 'px'); ls.set(PFX + 'fs', v); document.querySelectorAll('[data-fs]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fs === v)); };
 setFs(ls.get(PFX + 'fs') || '17');
 const hideConfirm = () => { $('confirm').hidden = true; };
-$('reset').onclick = () => { $('cmsg').textContent = `「${$('sub').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
+$('reset').onclick = () => { $('cmsg').textContent = `「${$('dTitle').textContent}」の${TABN[tab]}${tab === 'quiz' && qset !== 'all' ? '（' + SETN[qset] + '）' : ''}の記録を消しますか？`; $('confirm').hidden = false; };
 $('cno').onclick = hideConfirm;
 $('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); start('m3'); };
 $('zclose').onclick = () => { $('zoom').className = 'zoom'; };
