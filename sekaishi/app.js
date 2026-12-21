@@ -279,6 +279,46 @@ async function openList() {
 }
 $('listBtn').onclick = openList;
 
+
+// ===== ホーム画面アイコンを自分の画像に（画像は端末の中だけで使い、どこにも送らない）=====
+function applyIcon() {
+  const u = ls.get(PFX + 'icon'); if (!u) return;
+  document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(l => l.remove());
+  const l = document.createElement('link'); l.rel = 'apple-touch-icon'; l.sizes = '180x180'; l.href = u; document.head.appendChild(l);
+}
+function openIcon() {
+  const sh = $('sheet'), y = window.scrollY;
+  const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; window.scrollTo({ top: y }); };
+  $('sheetIn').innerHTML = `<h3 style="margin:4px 0 6px">ホーム画面アイコンの画像</h3>
+    <p class="sm" style="margin:0 0 8px">好きな画像を選んで、指で位置を動かし、下のつまみで大きさを合わせてください。画像はこのiPhoneの中だけに保存され、どこにも送られません。</p>
+    <div class="croph"><label class="btn reveal" style="display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;cursor:pointer">写真から選ぶ<input type="file" id="icf" accept="image/*" hidden></label></div>
+    <div class="crop" id="icc"><canvas id="icv" width="560" height="560"></canvas></div>
+    <input type="range" class="cropz" id="icz" min="1" max="4" step="0.01" value="1" aria-label="大きさ">
+    <div class="croph"><button id="icd">最初のアイコンに戻す</button><button class="pri" id="ics">この形で決める</button></div>
+    <p class="sm" id="icm" style="margin:8px 0 0"></p>`;
+  const cv = $('icv'), cx = cv.getContext('2d'); let img = null, z = 1, ox = 0, oy = 0;
+  const draw = () => { cx.fillStyle = '#fff'; cx.fillRect(0, 0, 560, 560); if (!img) return; const b = Math.max(560 / img.width, 560 / img.height) * z, w = img.width * b, h = img.height * b;
+    ox = Math.min(0, Math.max(560 - w, ox)); oy = Math.min(0, Math.max(560 - h, oy)); cx.drawImage(img, ox, oy, w, h); };
+  const cur = ls.get(PFX + 'icon'); if (cur) { const i = new Image(); i.onload = () => { img = i; ox = oy = 0; draw(); }; i.src = cur; }
+  $('icf').onchange = e => { const f = e.target.files[0]; if (!f) return; const i = new Image(); i.onload = () => { img = i; z = 1; $('icz').value = 1;
+    const b = Math.max(560 / i.width, 560 / i.height); ox = (560 - i.width * b) / 2; oy = (560 - i.height * b) / 2; draw(); }; i.src = URL.createObjectURL(f); };
+  $('icz').oninput = e => { const nz = +e.target.value; if (img) { const c = 280, k = nz / z; ox = c - (c - ox) * k; oy = c - (c - oy) * k; } z = nz; draw(); };
+  let drag = null; const box = $('icc');
+  box.onpointerdown = e => { drag = [e.clientX, e.clientY]; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = e => { if (!drag) return; ox += (e.clientX - drag[0]) * 2; oy += (e.clientY - drag[1]) * 2; drag = [e.clientX, e.clientY]; draw(); };
+  box.onpointerup = box.onpointercancel = () => { drag = null; };
+  $('ics').onclick = () => { if (!img) { $('icm').textContent = '先に「写真から選ぶ」で画像を選んでください。'; return; }
+    const o = document.createElement('canvas'); o.width = o.height = 180; o.getContext('2d').drawImage(cv, 0, 0, 180, 180);
+    ls.set(PFX + 'icon', o.toDataURL('image/png')); applyIcon();
+    $('icm').innerHTML = '<b>決めました。</b>このままSafariの共有ボタン →「ホーム画面に追加」を押すと、この画像がアイコンになります。前のアイコンは長押しで削除してください。'; };
+  $('icd').onclick = () => { delete MEM[PFX + 'icon']; localStorage.removeItem(PFX + 'icon'); location.reload(); };
+  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden'; $('sheetBack').onclick = close; draw();
+}
+// ホーム画面から開いたときと Claude の中では出さない（Safari で開いたときだけ）
+if (!navigator.standalone && !matchMedia('(display-mode: standalone)').matches && /apple-touch-icon\.png/.test((document.querySelector('link[rel="apple-touch-icon"]') || {}).href || '')) $('iconBtn').hidden = false;
+$('iconBtn').onclick = openIcon;
+applyIcon();
+
 // ===== 板書・要点 =====
 function renderBoard() {
   const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();

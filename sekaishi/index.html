@@ -154,6 +154,13 @@ ruby{ruby-position:over}
 .lst .go{background:var(--ai);color:#fff;border:0}
 .lst .go[disabled]{background:none;color:var(--sub);border:1px dashed var(--line);font-weight:500}
 .safetop{position:sticky;top:0;z-index:60;height:env(safe-area-inset-top,0px);background:var(--paper)}
+#iconBtn{margin-top:10px}
+.crop{position:relative;width:280px;height:280px;margin:10px auto;border-radius:62px;overflow:hidden;background:#ccc;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.crop canvas{width:280px;height:280px;display:block}
+.cropz{display:block;width:280px;margin:10px auto}
+.croph{display:flex;gap:8px;max-width:420px;margin:10px auto}
+.croph button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:700}
+.croph button.pri{background:var(--ai);color:#fff;border-color:var(--ai)}
 .wsbar{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .wsbar button{flex:1;font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:44px;cursor:pointer}
 .wsbar span{flex-basis:100%;font-size:13px;color:var(--sub)}
@@ -203,6 +210,7 @@ ruby{ruby-position:over}
     <button id="reset">この範囲の記録を消す</button>
     <div class="confirm" id="confirm" hidden><span id="cmsg"></span><button class="del" id="cyes">消す</button><button id="cno">やめる</button></div>
     <div id="sync">この端末に保存しています</div>
+    <button id="iconBtn" hidden>ホーム画面アイコンの画像を選ぶ</button>
   </div>
 </div>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
