@@ -202,8 +202,15 @@ header{align-items:center!important;margin-bottom:10px!important}
 .bfix .bnav button{min-height:0;width:40px;height:22px;padding:0;border:0;background:none;color:var(--sub);display:flex;align-items:center;justify-content:center}
 .bfix .bnav button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .bfix .bnav span{font-size:12px;color:var(--sub);min-width:34px;text-align:center}
-.bfix + .blst{margin:0 -14px 8px;border:0;border-radius:0;background:none}
-.bfix + .blst .wah:first-child{margin-top:4px}
+.bfix + .blst{margin:0 -14px 8px;border:0;border-radius:0;background:none;overflow:visible;padding-bottom:0}
+.wahw{position:sticky;z-index:6;background:var(--card);padding:4px 0 3px}
+.wahw .wah{margin:0 12px!important}
+.blst .wahw{top:calc(env(safe-area-inset-top,0px) + var(--bfixh,0px))}
+.blst .wahw .wtog{display:flex}
+#sheetIn .lst{overflow:visible}
+#sheetIn .lst .wahw{top:calc(var(--lsth,0px) - 12px - env(safe-area-inset-top,0px));padding-top:8px}
+.wah small{flex:none;white-space:nowrap}
+#sheetIn .lst .wsec:last-child .row:last-child{border-bottom:0}
 .wtog>span{padding-left:24px;text-indent:-24px;text-align:left}.wtog small{flex:none}
 #stage>.sm,#stage .figno{font-size:13px;line-height:1.6;color:var(--sub)}
 .ppw{margin:0 -17px 10px}.pp{width:100%}.wsw.big .pp{width:160%}
@@ -230,7 +237,7 @@ body.kb .navb{display:none}
 .navb button[aria-pressed="true"]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
 .sheet{z-index:70!important}
 .zoom{z-index:80!important}
-.lsthead{position:sticky;top:calc(-12px - env(safe-area-inset-top,0px));z-index:2;background:var(--paper);padding:4px 0 8px;margin:0 0 4px}
+.lsthead{position:sticky;top:calc(-12px - env(safe-area-inset-top,0px));z-index:8;background:var(--paper);margin:calc(-12px - env(safe-area-inset-top,0px)) -16px 4px;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 8px}
 .lsthead h3{margin:0 0 2px}
 .lsthead .sm{margin:0 0 8px;color:var(--sub)}
 .lstjump{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -279,10 +286,10 @@ body.kb .navb{display:none}
 <div class="wrap">
   <header>
     <h1>世界史 学習ノート<small>歴史能力検定・共通テスト</small></h1>
-    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="全200本の一覧"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
+    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="全200講の一覧"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
   </header>
-  <button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">回を変える ▾</span></button>
-  <div class="seg" role="group" aria-label="回" id="decks" hidden></div>
+  <button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button>
+  <div class="seg" role="group" aria-label="講" id="decks" hidden></div>
   <div class="bar"><i id="barfill"></i></div>
   <a id="yt" class="yt" target="_blank" rel="noopener" hidden></a>
   <div class="fmt" role="group" aria-label="問題の種類" id="sets"></div>
@@ -313,6 +320,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=caf5947e"></script>
+<script src="app.js?v=201893be"></script>
 </body>
 </html>

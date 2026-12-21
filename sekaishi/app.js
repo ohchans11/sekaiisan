@@ -90,7 +90,7 @@ function drawBars() {
   $('psets').hidden = tab !== 'past' || pastLocked();
   if (tab === 'past' && !pastLocked()) {
     const e1 = deck === 'all' ? null : eps[deck];
-    $('pby').innerHTML = [['year', '年度別'], ['wa', e1 ? '第' + e1.wa + '話の範囲' : '話の範囲'], ['v', deck === 'all' ? 'まとめた回' : 'この回（' + deck + '）']].map(([k, v]) => `<button data-pby="${k}" aria-pressed="${pby === k}">${v}</button>`).join('');
+    $('pby').innerHTML = [['year', '年度別'], ['wa', e1 ? '第' + e1.wa + '話の範囲' : '話の範囲'], ['v', deck === 'all' ? 'まとめた講' : 'この講（' + deck + '）']].map(([k, v]) => `<button data-pby="${k}" aria-pressed="${pby === k}">${v}</button>`).join('');
     $('pyrs').hidden = pby !== 'year';
     if (pby === 'year') $('pyrs').innerHTML = pastYears().map(y => { const x = PAST.find(q => q.y === y); return `<button data-pyear="${y}" aria-pressed="${String(y) === String(pyear)}">${y}<small>${x.uv ? '要点のみ' : /センター/.test(x.ex_) ? 'センター' : '共通テスト'}</small></button>`; }).join('');
   }
@@ -103,12 +103,12 @@ function drawBars() {
   const e = idx.find(x => x.num === deck);
   const one = deck === 'all' ? null : idx.find(x => x.num === deck);
   $('deckBtn').hidden = tab === 'board' || (tab === 'past' && pby === 'year'); document.querySelector('.bar').hidden = tab === 'board';
-  if (one && one.yt && tab !== 'board' && !(tab === 'past' && pby === 'year')) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この回の動画をYouTubeで見る'; } else $('yt').hidden = true;
+  if (one && one.yt && tab !== 'board' && !(tab === 'past' && pby === 'year')) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(one.yt); $('yt').textContent = '▶ この講の動画をYouTubeで見る'; } else $('yt').hidden = true;
   const hasWs = nums().some(n => eps[n].ws) || (SECRET && !UNLOCKED);
   $('tabws').hidden = !hasWs;
   if (!hasWs && tab === 'ws') tab = 'board';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  $('sub').textContent = deck === 'all' ? 'まとめ済みの' + idx.length + '本を合わせて' : '第' + e.wa + '話 ' + e.chap;
+  $('sub').textContent = deck === 'all' ? 'まとめ済みの' + idx.length + '講を合わせて' : '第' + e.wa + '話 ' + e.chap;
   $('dTitle').textContent = deck === 'all' ? '全範囲まとめて' : e.num + '　' + e.title;
   updateScore();
 }
@@ -380,17 +380,18 @@ async function openList() {
   const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
   const yt = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
   const groups = []; for (let i = 0; i < was.length; i += 5) groups.push(was.slice(i, i + 5));
-  $('sheetIn').innerHTML = `<div class="lsthead"><h3>全${LIST.length}本の一覧</h3><p class="sm">赤いボタンで動画が開きます。緑の題名は、まとめを開きます。</p>
-    <div class="lstjump">${groups.map(g => `<button data-jump="${g[0]}">第${g[0]}〜${g[g.length - 1]}話</button>`).join('')}</div></div><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}本）</button>` : ''}` +
+  $('sheetIn').innerHTML = `<div class="lsthead"><h3>全${LIST.length}講の一覧</h3><p class="sm">赤いボタンで動画が開きます。緑の題名は、まとめを開きます。</p>
+    <div class="lstjump">${groups.map(g => `<button data-jump="${g[0]}">第${g[0]}〜${g[g.length - 1]}話</button>`).join('')}</div></div><div class="lst">${idx.length > 1 ? `<button class="allb" data-open="all" aria-pressed="${deck === 'all'}">全範囲まとめて（まとめ済み${idx.length}講）</button>` : ''}` +
     was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w);
-      return `<h4 class="wah" id="wa${w}">第${w}話${c ? '　' + esc(c) : ''}<small>${r[0].num}〜${r[r.length - 1].num}</small></h4>` +
-        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${yt(x)}</div>`).join(''); }).join('') + '</div>';
+      return `<section class="wsec" id="wa${w}"><div class="wahw"><h4 class="wah">第${w}話${c ? '　' + esc(c) : ''}<small>${r[0].num}〜${r[r.length - 1].num}</small></h4></div>` +
+        r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${yt(x)}</div>`).join('') + '</section>'; }).join('') + '</div>';
+  const lh = () => $('sheetIn').style.setProperty('--lsth', ($('sheetIn').querySelector('.lsthead') || { offsetHeight: 0 }).offsetHeight + 'px');
   const close = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; };
   $('sheetIn').querySelectorAll('[data-open]').forEach(b => b.onclick = () => { close(); const t = document.querySelector(`[data-deck="${b.dataset.open}"]`); if (t) t.click(); window.scrollTo({ top: 0 }); });
-  $('sheetIn').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const h = $('wa' + b.dataset.jump); sh.scrollTo({ top: h.offsetTop - $('sheetIn').querySelector('.lsthead').offsetHeight - 8, behavior: 'smooth' }); });
+  $('sheetIn').querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const h = $('wa' + b.dataset.jump); sh.scrollTo({ top: h.offsetTop - $('sheetIn').querySelector('.lsthead').offsetHeight, behavior: 'smooth' }); });
   $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
   $('sheetBack').onclick = () => { close(); window.scrollTo({ top: y }); };
-  const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });
+  lh(); const c = $('sheetIn').querySelector('.row.cur'); if (c) c.scrollIntoView({ block: 'center' });
 }
 $('listBtn').onclick = openList; $('deckBtn').onclick = openList;
 
@@ -445,19 +446,23 @@ function renderBoard() {
   const chapOf = w => { const e = idx.find(x => x.wa === w && x.chap) || LIST.find(x => x.wa === w && x.chap); return e ? e.chap : ''; };
   const ytb = x => x.yt ? `<a class="ytb" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.yt)}" target="_blank" rel="noopener" aria-label="${x.num} の動画をYouTubeで開く"><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a>` : '';
   const listHtml = `<div class="lst blst">` + was.map(w => { const r = LIST.filter(x => x.wa === w), c = chapOf(w), on = open.includes(w);
-      return `<button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button>` +
-        (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : ''); }).join('') + '</div>';
+      return `<section class="wsec"><div class="wahw"><button class="wah wtog" data-wa="${w}" aria-expanded="${on}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>第${w}話${c ? '　' + esc(c) : ''}</span><small>${r[0].num}〜${r[r.length - 1].num}</small></button></div>` +
+        (on ? r.map(x => `<div class="row${x.num === cur ? ' cur' : ''}${x.has ? ' has' : ''}"><button class="t"${x.has ? ` data-open="${x.num}"` : ' disabled'}><b>${x.num}</b><span>${esc(x.title)}</span>${x.has ? '<i>まとめ</i>' : ''}</button>${ytb(x)}</div>`).join('') : '') + '</section>'; }).join('') + '</div>';
   const parts = nums().map(n => eps[n].boards.map((b, i) => ({ src: 'img/' + n + '/' + b, alt: n + ' 板書' + (i + 1) }))).flat();
   // 上：今の回のバー（前の回・次の回・動画）→ 黒板 → 下：ほかの回を選ぶ一覧
   const has = idx.map(e => e.num), k = has.indexOf(cur), me = LIST.find(x => x.num === cur);
   const chev = d => `<svg viewBox="0 0 24 24"><path d="${d ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
-  const epbar = deck === 'all' ? `<div class="epbar"><div class="ept"><b>全範囲の板書</b><small>まとめ済みの${idx.length}本</small></div></div>`
-    : `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の回">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の回">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
+  const epbar = deck === 'all' ? `<div class="epbar"><div class="ept"><b>全範囲の板書</b><small>まとめ済みの${idx.length}講</small></div></div>`
+    : `<div class="epbar"><button class="epn" data-open="${has[k - 1] || ''}" ${k > 0 ? '' : 'disabled'} aria-label="前の講">${chev(0)}</button><div class="ept"><b>${cur}　${esc(eps[cur].title)}</b><small>第${eps[cur].wa}話 ${esc(eps[cur].chap || '')}</small></div><button class="epn" data-open="${has[k + 1] || ''}" ${k < has.length - 1 ? '' : 'disabled'} aria-label="次の講">${chev(1)}</button>${me ? ytb(me) : ''}</div>`;
   // 上：今の回のバーと黒板（画面の上に固定）　下：話の一覧（ここだけスクロール）
   $('stage').innerHTML = `<div class="bfix"><div class="bfixin">` + epbar + (parts.length ? `<div class="boards" id="boards">${parts.map(p => `<figure><img src="${p.src}" alt="${esc(p.alt)}"></figure>`).join('')}</div>
-    <div class="bnav"><button id="bprev" aria-label="前の板書">${chev(0)}</button><span id="bpos">1／${parts.length}</span><button id="bnext" aria-label="次の板書">${chev(1)}</button></div>` : '<p class="note">この回の板書はまだありません。</p>') +
+    <div class="bnav"><button id="bprev" aria-label="前の板書">${chev(0)}</button><span id="bpos">1／${parts.length}</span><button id="bnext" aria-label="次の板書">${chev(1)}</button></div>` : '<p class="note">この講の板書はまだありません。</p>') +
     `</div></div>` + listHtml;
   const keepY = fn => { const y = window.scrollY; fn(); window.scrollTo({ top: y }); };
+  // 固定した黒板の高さ（話の見出しを、そのすぐ下に残すため）
+  const fx = $('stage').querySelector('.bfix');
+  const setH = () => { if (fx.isConnected) document.documentElement.style.setProperty('--bfixh', (getComputedStyle(fx).position === 'sticky' ? fx.offsetHeight : 0) + 'px'); };
+  setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(fx);
   $('stage').querySelectorAll('[data-wa]').forEach(bt => bt.onclick = () => { const w = +bt.dataset.wa; open = open.includes(w) ? open.filter(x => x !== w) : open.concat(w); ls.set(PFX + 'waopen', JSON.stringify(open)); keepY(renderBoard); });
   $('stage').querySelectorAll('[data-open]').forEach(bt => bt.onclick = () => { if (!bt.dataset.open) return; const t = document.querySelector(`[data-deck="${bt.dataset.open}"]`); if (t) keepY(() => t.click()); });
   if (!parts.length) return;
@@ -528,7 +533,7 @@ function lockForm(msg) {
 
 function renderWs() {
   const list = nums().filter(n => eps[n].ws);
-  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); $('stage').innerHTML = '<p class="note">この回の授業プリントはまだありません。</p>'; return; }
+  if (!list.length) { if (SECRET && !UNLOCKED) return lockForm('授業プリントは合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); $('stage').innerHTML = '<p class="note">この講の授業プリントはまだありません。</p>'; return; }
   $('stage').innerHTML = `<div class="wsbar"><button id="wsall">全部表示</button><button id="wshide">全部かくす</button><button id="wsbig">${ls.get(PFX + 'wsbig') === '1' ? '元の大きさ' : 'もっと大きく'}</button><span>空欄を押すと答えが出ます。もう一度押すと隠れます。「もっと大きく」では横にずらして読みます。</span></div>` +
     list.map(n => { const w = eps[n].ws, src = w.src || ('img/' + n + '/' + w.img);
       return `${list.length > 1 ? `<p class="sm" style="margin:6px 0">${n} ${esc(eps[n].title)}</p>` : ''}<div class="wsw${ls.get(PFX + 'wsbig') === '1' ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`; }).join('');
@@ -548,7 +553,7 @@ function render() {
   else if (tab === 'read') renderRead();
   else if (tab === 'ws') renderWs();
   else if (tab === 'past' && pastLocked()) lockForm('過去問は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。');
-  else if (tab === 'past' && !items().length) { $('stage').innerHTML = `<p class="note">${pby === 'year' ? 'この年度の過去問はありません。' : 'この範囲に関係する過去問は、まだ見つかっていません。「年度別」か、ほかの回で探してください。'}</p>`; }
+  else if (tab === 'past' && !items().length) { $('stage').innerHTML = `<p class="note">${pby === 'year' ? 'この年度の過去問はありません。' : 'この範囲に関係する過去問は、まだ見つかっていません。「年度別」か、ほかの講で探してください。'}</p>`; }
   else openRun();
 }
 
