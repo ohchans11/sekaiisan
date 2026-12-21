@@ -372,10 +372,11 @@ async function unlock(pass) {
 }
 function lockForm(msg) {
   $('stage').innerHTML = `<div class="end"><h2>合言葉を入れてください</h2><p>${msg}</p>
-    <form id="lf"><input id="lpass" type="password" autocomplete="current-password" aria-label="合言葉" style="font:inherit;font-size:16px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:12px">
+    <form id="lf"><input id="lpass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="合言葉" placeholder="合言葉（カタカナ）" style="font:inherit;font-size:16px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-bottom:12px">
     <div class="actions" style="padding-top:0"><button class="btn reveal" type="submit">開く</button></div><p id="lerr" style="color:var(--ng);margin-top:10px"></p></form></div>`;
   $('lf').onsubmit = async ev => { ev.preventDefault(); $('lerr').textContent = '確認しています…';
-    if (await unlock($('lpass').value)) { render(); } else $('lerr').textContent = '合言葉が違います。'; };
+    const raw = $('lpass').value.normalize('NFKC').trim().replace(/\s+/g, ''), kata = raw.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+    if (await unlock(kata) || (kata !== raw && await unlock(raw))) { render(); } else $('lerr').textContent = '合言葉が違います。'; };
   $('lpass').focus();
 }
 
@@ -444,3 +445,7 @@ fetch('data/index.json').then(r => r.json()).then(async d => {
   restoreView(); render();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
 }
+
+// キーボードを出している間は下のタブを隠す（iPhoneで画面の途中に浮くため）
+document.addEventListener('focusin', e => { if (e.target.matches('input[type=text],input[type=password],textarea')) document.body.classList.add('kb'); });
+document.addEventListener('focusout', () => document.body.classList.remove('kb'));
