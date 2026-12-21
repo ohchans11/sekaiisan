@@ -52,6 +52,7 @@ const TABN = { board: '目次', read: '要点', ichi: '一問一答', quiz: '問
 const isRun = () => tab === 'ichi' || tab === 'quiz';
 // ===== 過去問（センター・共通テスト本試験）=====
 let PAST = [], PASTMAP = {}, PASTV = {};
+let LEADS = {};   // センターのリード文（設問が指す文章）: leadId → {h 見出し, t 本文, n 注}
 const setPast = a => { PAST = a || []; PASTMAP = {}; PASTV = {}; PAST.forEach(x => { PASTMAP[x.id] = x; (x.v || []).forEach(v => (PASTV[v] = PASTV[v] || []).push(x)); }); };
 const pastYears = () => [...new Set(PAST.map(x => x.y))].sort((a, b) => a - b);
 const shortEx = x => /センター/.test(x.ex_) ? 'センター' : (/探究/.test(x.ex_) ? '共テ 世界史探究' : '共テ 世界史B');
@@ -215,7 +216,7 @@ function renderRun() {
         <div class="actions">${more ? `<button class="btn reveal" id="next3">▶ 次の${Math.min(SESSION, more)}問</button>` : again}${back}</div>${reviewList()}</div>`;
     } else {
       const done = mode === 'due' && !sessOk && !sessNg;
-      st.innerHTML = `<div class="end">${done ? '<h2>きょうの復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> 問</span></div><p>今回「${unit}」の問題数</p>`}
+      st.innerHTML = `<div class="end">${done ? '<h2>きょうの復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> / ${sessOk + sessNg} 問 ${unit}</span></div>`}
         <p class="next">${nextInfo()}</p><div class="actions">${mode === 'due' ? '' : again}${back}</div>${reviewList()}</div>`;
     }
     if ($('next3')) $('next3').onclick = () => { setSel(sel); start('m3'); window.scrollTo({ top: 0 }); };
@@ -275,6 +276,27 @@ function renderKj(c, cnt, where) {
   $('kjf').onsubmit = e => { e.preventDefault(); go(); };
   $('kjgo').onclick = go;
 }
+// センターの設問が指す文章（リード文）：設問の「下線部③」「空欄ア」にあたる所を目立たせ、まずその前後の文だけを出す
+function leadHtml(c) {
+  const L = c.ld && LEADS[c.ld]; if (!L || !L.t) return '';
+  const M = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳', flat = c.t.replace(/\s+/g, '');
+  const us = [...flat.matchAll(/下線部([0-9０-９]+|[①-⑳])/g)].map(m => { const x = m[1].normalize('NFKC'); return /^\d+$/.test(x) ? M[+x - 1] : x; });
+  const bs = [...flat.matchAll(/空欄([ア-ン])/g)].map(m => m[1]).concat((flat.match(/^問\d+([ア-ン])に入れる/) || []).slice(1));
+  const fmt = s => esc(s).replace(/\[u\]([①-⑳]?)([\s\S]*?)\[\/u\]/g, (m, n, body) => `<u${us.includes(n) ? ' class="hit"' : ''}>${n ? `<b>${n}</b>` : ''}${body}</u>`)
+    .replace(/［([ア-ン])］/g, (m, k) => `<span class="blk${bs.includes(k) ? ' hit' : ''}">${k}</span>`).replace(/\n/g, '<br>');
+  // 目立たせる所を含む文（。から。まで）だけを抜き出す
+  const t = L.t, rs = [];
+  const add = (i, j) => { let a = Math.max(t.lastIndexOf('。', i - 1), t.lastIndexOf('\n', i - 1)) + 1, b = t.indexOf('。', j); const nl = t.indexOf('\n', j); b = b < 0 ? (nl < 0 ? t.length : nl) : b + 1; rs.push([a, b]); };
+  for (const m of t.matchAll(/\[u\]([①-⑳]?)[\s\S]*?\[\/u\]/g)) if (us.includes(m[1])) add(m.index, m.index + m[0].length);
+  for (const m of t.matchAll(/［([ア-ン])］/g)) if (bs.includes(m[1])) add(m.index, m.index + m[0].length);
+  rs.sort((x, y) => x[0] - y[0]); const mg = []; for (const r of rs) { const l = mg[mg.length - 1]; if (l && r[0] <= l[1]) l[1] = Math.max(l[1], r[1]); else mg.push(r.slice()); }
+  const part = mg.map(r => t.slice(r[0], r[1]).trim()).join(' …… ');
+  const whole = `<p class="lhd">${esc(L.h)}</p><p>${fmt(t)}</p>${L.n ? `<p class="sm">※${esc(L.n)}</p>` : ''}`;
+  const sec = (c.ld.split('-')[2] || '');
+  return `<div class="lead" id="lead"><p class="lh">第${c.dai}問${/^[A-Z]$/.test(sec) ? ' ' + sec : ''} の文章${part ? '（設問が指す部分）' : ''}</p>` +
+    (part ? `<div id="leadPart"><p>${fmt(part)}</p><button class="lmore" id="leadAll">文章を全部見る</button></div><div id="leadFull" hidden>${whole}</div>` : `<div>${whole}</div>`) + `</div>`;
+}
+function bindLead() { const b = $('leadAll'); if (b) b.onclick = () => { $('leadPart').hidden = true; $('leadFull').hidden = false; }; }
 function renderPast(c, cnt) {
   const st = $('stage');
   if (c.pgs && c.a != null) return renderPastPages(c, cnt);
@@ -288,9 +310,9 @@ function renderPast(c, cnt) {
   }
   const sp = splitPast(c); c.chx = sp.ch;
   const im = c.img || '';
-  st.innerHTML = meta + (im ? `<figure class="pfig"><img ${pimg(im)} alt="${c.y}年 第${c.dai}問 問${c.q}の問題（原本）" data-zoom></figure><p class="sm figno">図をタップすると大きく表示します。</p>${/-[A-Z]\.png$/.test(c.img) ? `<p class="q pre">${esc(sp.stem)}</p>` : ''}` : `<p class="q pre">${esc(sp.stem)}</p>${c.fig ? '<p class="sm figno">※この問題には地図・図・資料があります（アプリでは省略）。文章だけで解ける選択肢もあります。</p>' : ''}`) + `
+  st.innerHTML = meta + leadHtml(c) + (im ? `<figure class="pfig"><img ${pimg(im)} alt="${c.y}年 第${c.dai}問 問${c.q}の問題（原本）" data-zoom></figure><p class="sm figno">図をタップすると大きく表示します。</p>${/-[A-Z]\.png$/.test(c.img) ? `<p class="q pre">${esc(sp.stem)}</p>` : ''}` : `<p class="q pre">${esc(sp.stem)}</p>${c.fig ? '<p class="sm figno">※この問題には地図・図・資料があります（アプリでは省略）。文章だけで解ける選択肢もあります。</p>' : ''}`) + `
     <div class="ans" id="ans"><p class="ex pre"><b>解説</b>\n${esc(c.e || '解説はまだありません。')}</p></div><div class="actions" id="act"></div>`;
-  fillSec(st);
+  fillSec(st); bindLead();
   mc(sp.ch.map(x => esc(x) || '　'), c.a, c);
 }
 // 共通テスト（2024〜）：原本ページの画像を読み、下の番号ボタンで答える
@@ -350,7 +372,7 @@ function mark(ok) {
   const id = queue.shift(), t = today();
   sessList.push([id, ok ? 1 : 0]);
   if (ok) { const b = Math.min(((srs[id] && srs[id].b) || 0) + 1, INT.length); srs[id] = { b, d: t + INT[b - 1] * DAY }; sessOk++; }
-  else { sessNg++; if (mode === 'm3') srs[id] = { b: 0, d: t, w: Date.now() }; else { srs[id] = { b: 0, d: t + DAY, w: Date.now() }; queue.splice(Math.min(3, queue.length), 0, id); } }
+  else { sessNg++; if (mode === 'm3') srs[id] = { b: 0, d: t, w: Date.now() }; else { srs[id] = { b: 0, d: t + DAY, w: Date.now() }; if (sel[0] !== 'y') queue.splice(Math.min(3, queue.length), 0, id); } }   // 年度別は本番と同じく1問1回（間違いは翌日の復習へ）
   saveSrs(); saveSess(); updateScore(); renderRun(); window.scrollTo({ top: 0 });
 }
 
@@ -539,7 +561,7 @@ async function unlock(pass) {
     for (const [n, qs] of Object.entries(d.q || {})) if (eps[n]) { const have = new Set(eps[n].questions.map(q => q.id)); eps[n].questions.push(...qs.filter(q => !have.has(q.id))); }
     for (const [n, w] of Object.entries(d.ws || {})) if (eps[n]) eps[n].ws = { ...w, src: URL.createObjectURL(new Blob([b64(w.data)], { type: 'image/png' })) };
     for (const [k, v] of Object.entries(d.img || {})) SIMG[k] = URL.createObjectURL(new Blob([b64(v)], { type: 'image/png' }));
-    if (d.past) setPast(d.past);
+    if (d.past) setPast(d.past); if (d.lead) LEADS = d.lead;
     UNLOCKED = true; ls.set(PFX + 'pass', pass); return true;
   } catch (e) { return false; }
 }
@@ -618,6 +640,7 @@ fetch('data/index.json').then(r => r.json()).then(async d => {
   try { LIST = await (await fetch('data/list.json')).json(); } catch (e) {}
   if (!Array.isArray(LIST) || !LIST.length) LIST = idx.map(e => ({ num: e.num, wa: e.wa, title: e.title, yt: e.yt, has: true, chap: e.chap }));
   try { const r = await fetch('data/past.json'); if (r.ok) setPast(await r.json()); } catch (e) {}
+  try { const r = await fetch('data/pastlead.json'); if (r.ok) LEADS = await r.json(); } catch (e) {}
   try { const r = await fetch('secret.json'); if (r.ok) { SECRET = await r.json(); const p = ls.get(PFX + 'pass'); if (p) await unlock(p); } } catch (e) {}
   restoreView(); render();
 }).catch(() => { $('stage').innerHTML = '<p>データを読み込めませんでした。ページを開き直してください。</p>'; });
