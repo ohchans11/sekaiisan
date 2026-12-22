@@ -766,7 +766,9 @@ function renderBoard() {
 }
 const capOf = x => (x.cap || '').replace(/^図\d+[\s\u3000]*/, '');
 // 答えに場所や実物が入っている問いに付ける、地図・写真（答えを見たあとに出す）
-const figHtml = c => (c.fg || []).map(x => `<figure class="afig"><img ${isrc(c.num + '/' + x.src)} alt="${esc(capOf(x))}" loading="lazy" data-zoom><figcaption>${x.ph ? '' : '地図：'}${esc(capOf(x))}${x.lb && x.lb.length ? `（${x.lb.map(esc).join('・')}）` : ''}${x.cr ? `<small>${esc(x.cr)}</small>` : ''}</figcaption></figure>`).join('');
+// 写真のクレジット（作者・ライセンス・出典）。出典の語は、もとの写真のページへの入口
+const crHtml = x => x.cr ? `<small>${x.u ? esc(x.cr).replace('出典：Wikimedia Commons', `出典：<a href="${esc(x.u)}" target="_blank" rel="noopener">Wikimedia Commons</a>`) : esc(x.cr)}</small>` : '';
+const figHtml = c => (c.fg || []).map(x => `<figure class="afig"><img${x.ph ? ' class="pi"' : ''} ${isrc(c.num + '/' + x.src)} alt="${esc(capOf(x))}" loading="lazy" data-zoom><figcaption>${x.ph ? '' : '地図：'}${esc(capOf(x))}${x.lb && x.lb.length ? `（${x.lb.map(esc).join('・')}）` : ''}${crHtml(x)}</figcaption></figure>`).join('');
 function blocks(num, bs, open) {
   let out = '', ul = false;
   for (const b of bs) {
@@ -778,7 +780,7 @@ function blocks(num, bs, open) {
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}${b.pq ? pqChip(b.pq) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
     else if (b.t === 'img' && b.ref) out += `<details class="mapref"${open ? ' open' : ''}><summary>地図で場所を確かめる<span>${b.lb.map(esc).join('・')}</span></summary><figure><img ${isrc(num + '/' + b.src)} alt="${esc(capOf(b))}" loading="lazy" data-zoom></figure></details>`;   // その節に出てくる場所の地図（tools/figs.py が付ける）。要点タブでは閉じておき、問題から開くノートでは開いておく
-    else if (b.t === 'img' && b.ph) out += `<figure class="ph"><img ${isrc(num + '/' + b.src)} alt="${esc(b.cap)}" loading="lazy" data-zoom><figcaption>${esc(b.cap)}${b.cr ? `<small>${esc(b.cr)}</small>` : ''}</figcaption></figure>`;
+    else if (b.t === 'img' && b.ph) out += `<figure class="phf"><img ${isrc(num + '/' + b.src)} alt="${esc(b.cap)}" loading="lazy" data-zoom><figcaption>${esc(b.cap)}${crHtml(b)}</figcaption></figure>`;
     else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
     else if (b.t === 'lock') out += SKEY ? wsf(`data-sec="wsf/${num}/${b.src}" src="${BLANK}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
     else if (b.t === 'table') out += `<div class="scroll"><table${b.rows.length > 1 && b.rows[0].length <= 3 && b.rows[0].every(x => /^<b>.*<\/b>$/.test(x)) ? ' class="stk"' : ''}>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;

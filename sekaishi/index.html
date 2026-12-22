@@ -416,10 +416,12 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 .mapref summary::before{content:"▸";font-size:12px}.mapref[open] summary::before{content:"▾"}
 .mapref summary span{font-weight:400;color:var(--sub);font-size:12.5px}
 .mapref figure{margin:0;padding:0 8px 8px}.mapref img{width:100%;height:auto;border-radius:6px;background:#fff}
-.mapref figcaption,.afig figcaption,.ph figcaption{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:4px}
+.mapref figcaption,.afig figcaption,.phf figcaption{font-size:12.5px;color:var(--sub);line-height:1.5;margin-top:4px}
 .afig{margin:12px 0 0}.afig img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
-.ph{margin:10px 0 14px}.ph img{width:100%;height:auto;border-radius:8px;background:#fff}
-.afig figcaption small,.ph figcaption small{display:block;font-size:11px;opacity:.85}
+.phf{margin:10px 0 14px}.phf img{width:100%;height:auto;border-radius:8px;background:#fff}
+.afig figcaption small,.phf figcaption small{display:block;font-size:11px;opacity:.85}
+.afig figcaption small a,.phf figcaption small a{color:inherit;text-decoration:underline}
+.phf img,.afig img.pi{width:auto;max-width:100%;max-height:62vh;display:block;margin:0 auto}
 </style>
 </head>
 <body>
@@ -453,6 +455,6 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="sheet" id="qsheet"><div class="in" id="qsheetIn"></div><button class="btn reveal back" id="qsheetBack">▶ もどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=158c0dc7"></script>
+<script src="app.js?v=a1e67b23"></script>
 </body>
 </html>
