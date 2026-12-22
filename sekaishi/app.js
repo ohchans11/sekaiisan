@@ -127,6 +127,7 @@ function updateScore() {
   const run = isRun() && !!sel;
   const it = run && sel !== 'due' ? items() : isRun() ? allOf().filter(x => x.kind !== 'past') : [...eps[deck].cards, ...eps[deck].questions];
   $('known').textContent = it.filter(x => rec(x.id) && rec(x.id).b > 0).length; $('total').textContent = it.length;
+  if ($('klab')) $('klab').textContent = tab === 'quiz' ? ' 正解' : ' 覚えた';   // 古い index.html が残っている間は部品がない
   if (run) { const done = sessList.length, tot = done + queue.length; $('barfill').style.width = (tot ? done / tot * 100 : 0) + '%'; }
 }
 
@@ -220,6 +221,18 @@ function reviewList() {
       : c.set === 'kj' ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${esc(c.a)}</div><div class="rt">${esc(c.ex)}</div></li>`
       : `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${MARK[c.set][c.ans]}　${esc(c.ch[c.ans])}</div><div class="rt">${esc(c.ex)}</div></li>`; }).join('')}</ol></div>`;
 }
+// 終わりの画面：今回の結果（○と✕）と、この範囲の全体で「何問中何問」覚えたかを分けて出す
+const sessLine = () => `<p class="sess">今回の${sessOk + sessNg}問　<b class="o">○ ${sessOk}問</b>　<b class="x">✕ ${sessNg}問</b>${sessNg && mode === 'm3' ? '<small>✕の問題は、次の回にもう一度出ます。</small>' : ''}</p>`;
+function totBlock() {
+  if (sel === 'due') return '';
+  const it = items(), n = it.length; if (!n) return '';
+  const k = it.filter(x => rec(x.id) && rec(x.id).b > 0).length, w = it.filter(x => rec(x.id) && rec(x.id).b === 0).length, unit = tab === 'quiz' ? '正解' : '覚えた';
+  const pc = x => (x / n * 100).toFixed(1) + '%';
+  return `<div class="tot"><div class="totl">${esc(selName())}${tab === 'ichi' ? '（' + FMTN[fmt] + '）' : ''}</div>
+    <div class="totn">${n}問中 <b>${k}</b>問 ${unit}</div>
+    <div class="totbar" role="img" aria-label="${n}問中${k}問 ${unit}"><i class="k" style="width:${pc(k)}"></i><i class="w" style="width:${pc(w)}"></i></div>
+    <div class="totleg"><span><i class="k"></i>${unit} ${k}問</span><span><i class="w"></i>間違えたまま ${w}問</span><span><i class="n"></i>まだ出ていない ${n - k - w}問</span></div></div>`;
+}
 function renderRun() {
   revealed = false; const st = $('stage');
   if (!queue.length) {
@@ -230,11 +243,11 @@ function renderRun() {
     const again = `<button class="btn ng" id="restart">全${it.length}問をはじめから解く</button>`;
     if (mode === 'm3') {
       const more = fresh + wrong + dueN, none = !sessOk && !sessNg;
-      st.innerHTML = `<div class="end">${none ? `<h2>ここは全部覚えています</h2><p>次に出てくるのは、忘れかけたころです。</p><p class="next">${nextInfo()}</p>` : `<h2>おつかれさまでした</h2><div class="big">${sessOk}<span style="font-size:20px"> 問 ${unit}</span></div><p>もう一度：${sessNg}問（次の回に出てきます）</p><p class="next">まだ出ていない問題：${fresh}問　／　間違えたままの問題：${wrong}問</p>`}
+      st.innerHTML = `<div class="end">${none ? `<h2>ここは全部覚えています</h2><p>次に出てくるのは、忘れかけたころです。</p>${totBlock()}<p class="next">${nextInfo()}</p>` : `<h2>おつかれさまでした</h2>${sessLine()}${totBlock()}`}
         <div class="actions">${more ? `<button class="btn reveal" id="next3">▶ 次の${Math.min(SESSION, more)}問</button>` : again}${back}</div>${reviewList()}</div>`;
     } else {
       const done = mode === 'due' && !sessOk && !sessNg;
-      st.innerHTML = `<div class="end">${done ? '<h2>きょうの復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2><div class="big">${sessOk}<span style="font-size:20px"> / ${sessOk + sessNg} 問 ${unit}</span></div>`}
+      st.innerHTML = `<div class="end">${done ? '<h2>きょうの復習は終わっています</h2><p>次に出てくるのは、忘れかけたころです。</p>' : `<h2>おしまい</h2>${sessLine()}${totBlock()}`}
         <p class="next">${nextInfo()}</p><div class="actions">${mode === 'due' ? '' : again}${back}</div>${reviewList()}</div>`;
     }
     if ($('next3')) $('next3').onclick = () => { setSel(sel); start('m3'); window.scrollTo({ top: 0 }); };
@@ -405,8 +418,9 @@ function reveal() {
 function mark(ok) {
   const id = queue.shift(), t = today(), k = rk(id);
   sessList.push([id, ok ? 1 : 0]);
-  if (ok) { const b = Math.min(((srs[k] && srs[k].b) || 0) + 1, INT.length); srs[k] = { b, d: t + INT[b - 1] * DAY }; sessOk++; }
-  else { sessNg++; if (mode === 'm3') srs[k] = { b: 0, d: t, w: Date.now() }; else { srs[k] = { b: 0, d: t + DAY, w: Date.now() }; if (sel[0] !== 'y') queue.splice(Math.min(3, queue.length), 0, id); } }   // 年度別は本番と同じく1問1回（間違いは翌日の復習へ）
+  const u = Math.floor(Date.now() / 6e4);   // 答えた時刻（分）。端末どうしで記録を合わせるとき、あとで答えた方を残すため
+  if (ok) { const b = Math.min(((srs[k] && srs[k].b) || 0) + 1, INT.length); srs[k] = { b, d: t + INT[b - 1] * DAY, u }; sessOk++; }
+  else { sessNg++; if (mode === 'm3') srs[k] = { b: 0, d: t, w: Date.now(), u }; else { srs[k] = { b: 0, d: t + DAY, w: Date.now(), u }; if (sel[0] !== 'y') queue.splice(Math.min(3, queue.length), 0, id); } }   // 年度別は本番と同じく1問1回（間違いは翌日の復習へ）
   saveSrs(); saveSess(); updateScore(); renderRun(); window.scrollTo({ top: 0 });
 }
 
@@ -516,12 +530,13 @@ $('listBtn').onclick = openList; $('deckBtn').onclick = openList;
 
 // ===== 記録のバックアップ（ファイルに保存・ファイルから読み込み）。外のサイト版は記録が端末の中だけなので必要 =====
 const bkDue = () => !CLOUD && Object.values(srs).filter(r => r && r.b > 0).length >= 30 && Date.now() - (+ls.get(PFX + 'bk') || 0) > 14 * DAY;
-function mergeSrs(inc) {   // いまの記録と比べて、進んでいる方を残す
+function mergeSrs(inc) {   // いまの記録と比べて、あとで答えた方を残す（答えた時刻のない古い記録どうしは、進んでいる方）
   let add = 0, up = 0;
   for (const [id, r] of Object.entries(inc || {})) {
     if (!r || typeof r.b !== 'number' || typeof r.d !== 'number') continue;
-    const cur = srs[id], rec = { b: Math.max(0, Math.min(INT.length, Math.round(r.b))), d: r.d, ...(typeof r.w === 'number' ? { w: r.w } : {}) };
-    if (!cur) { srs[id] = rec; add++; } else if (rec.b > cur.b || (rec.b === cur.b && rec.d > cur.d)) { srs[id] = rec; up++; }
+    const cur = srs[id], rec = { b: Math.max(0, Math.min(INT.length, Math.round(r.b))), d: r.d, ...(typeof r.w === 'number' ? { w: r.w } : {}), ...(typeof r.u === 'number' ? { u: r.u } : {}) };
+    if (!cur) { srs[id] = rec; add++; }
+    else if (rec.u && cur.u ? rec.u > cur.u : (rec.b > cur.b || (rec.b === cur.b && rec.d > cur.d))) { srs[id] = rec; up++; }
   }
   saveSrs(); return [add, up];
 }
@@ -550,7 +565,7 @@ function openBackup() {
     const f = e.target.files[0]; if (!f) return;
     try { const o = JSON.parse(await f.text()); if (!o || o.app !== 'sekaishi' || !o.kv || !o.kv.srs) throw new Error('x');
       const [add, up] = mergeSrs(JSON.parse(o.kv.srs)); updateScore();
-      msg(`読み込みました。新しく入った記録が${add}問、進んでいた記録が${up}問です。いまの記録と比べて、進んでいる方を残しています。`); }
+      msg(`読み込みました。新しく入った記録が${add}問、ファイルの方が新しかった記録が${up}問です。同じ問題は、あとで答えた方を残しています。`); }
     catch (err) { msg('このファイルは読み込めませんでした。「記録をファイルに保存する」で作ったファイルを選んでください。'); }
     e.target.value = '';
   };
@@ -558,6 +573,75 @@ function openBackup() {
   $('sheetBack').onclick = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; render(); window.scrollTo({ top: y }); };
 }
 $('bkBtn').onclick = openBackup;
+
+// ===== 記録の更新：iPhoneとパソコンで同じ「記録ファイル」を読み書きして、達成度をそろえる =====
+const SYNCNAME = '世界史学習ノート_記録.txt';
+const syncText = () => JSON.stringify({ app: 'sekaishi', v: 1, t: Date.now(), kv: { srs: ls.get(PFX + 'srs') || '{}' } });
+const syncMerge = text => {   // ファイルの中身を、いまの記録に合わせる。[新しく入った数, ファイルの方が新しかった数]
+  if (!String(text).trim()) return [0, 0];
+  const o = JSON.parse(text); if (!o || o.app !== 'sekaishi' || !o.kv || !o.kv.srs) throw new Error('bad');
+  const r = mergeSrs(JSON.parse(o.kv.srs)); updateScore(); return r;
+};
+const idbH = (mode, fn) => new Promise((res, rej) => { try { const o = indexedDB.open('sekaishi-fs', 1); o.onupgradeneeded = () => o.result.createObjectStore('h'); o.onerror = () => rej(o.error);
+  o.onsuccess = () => { try { const tx = o.result.transaction('h', mode), rq = fn(tx.objectStore('h')); tx.oncomplete = () => res(rq.result); tx.onerror = () => rej(tx.error); } catch (e) { rej(e); } }; } catch (e) { rej(e); } });
+let SYNCH = null;   // パソコン（Chrome・Edge）で選んだ記録ファイル。次からは「更新する」の1回で読み書きできる
+function openSync() {
+  const sh = $('sheet'), y = window.scrollY, FS = !!(window.showOpenFilePicker && window.showSaveFilePicker);
+  const when = t => { const x = new Date(t); return (x.getMonth() + 1) + '月' + x.getDate() + '日 ' + x.getHours() + '時' + String(x.getMinutes()).padStart(2, '0') + '分'; };
+  const n = () => Object.keys(srs).length, opt = { types: [{ description: '記録ファイル', accept: { 'text/plain': ['.txt'] } }] };
+  const draw = () => {
+    const last = +ls.get(PFX + 'sync') || 0;
+    $('sheetIn').innerHTML = `<h3 style="margin:4px 0 6px">記録の更新</h3>
+      <p class="sm" style="margin:0 0 8px">iPhoneとパソコンで同じ「記録ファイル」を読み書きして、達成度をそろえます。同じ問題は、あとで答えた方の記録が残ります。記録ファイルは、両方から見える場所（iCloud Drive、OneDrive、Googleドライブなど）に置いてください。</p>
+      ${CLOUD ? '<p class="sm" style="margin:0 0 8px">いま開いているClaudeの中の版は、記録がアカウントに自動で保存されます。外のサイトの版（ホーム画面のアイコン）と合わせたいときに使ってください。</p>' : ''}
+      <p class="sm" id="syLast" style="margin:0 0 4px">${last ? 'この端末で最後に更新した日時：' + when(last) : 'この端末では、まだ更新していません。'}</p>
+      ${FS ? `<div class="actions" style="padding-top:8px">${SYNCH ? `<button class="btn reveal" id="syGo">更新する（${esc(SYNCH.name || '記録ファイル')}）</button>` : ''}
+          <button class="btn ${SYNCH ? 'back2' : 'reveal'}" id="syOpen">${SYNCH ? '別の記録ファイルを選ぶ' : '記録ファイルを選んで更新する'}</button>
+          <button class="btn back2" id="syNew">はじめて使う（記録ファイルを新しく作る）</button></div>
+        <p class="sm" style="margin:12px 0 0">一度選ぶと、次からは「更新する」を押すだけで、ファイルの記録を読み込み、合わせた記録をファイルに書き戻します。うまくいかないときは、下の手順でもできます。</p>
+        <details style="margin-top:8px"><summary class="sm" style="cursor:pointer">手で読み込む・保存する</summary>` : ''}
+      <div class="actions" style="padding-top:8px">
+        <label class="btn reveal" id="syInL" style="display:flex;align-items:center;justify-content:center;cursor:pointer">① 記録ファイルを読み込む<input type="file" id="syIn" accept=".txt,.json,text/plain,application/json" hidden></label>
+        <button class="btn back2" id="syOut">② この端末の記録をファイルに保存する</button></div>
+      <p class="sm" style="margin:12px 0 0">①でもう一方の端末の記録を読み込み、②で合わせた記録を保存します。②では「"ファイル"に保存」を選び、①と同じ場所に同じ名前で保存して「置き換える」を選んでください。はじめてのときは、②だけ行います。</p>
+      ${FS ? '</details>' : ''}
+      <p id="syMsg" style="margin:12px 0 0;font-size:14px;line-height:1.7"></p>`;
+    const msg = t => { $('syMsg').textContent = t; };
+    const stamp = () => { ls.set(PFX + 'sync', String(Date.now())); $('syLast').textContent = 'この端末で最後に更新した日時：' + when(Date.now()); };
+    // ファイルを読み、いまの記録と合わせて、同じファイルに書き戻す
+    const run = async (h, fresh) => {
+      try {
+        if (h.requestPermission && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') { msg('ファイルを使う許可が出ませんでした。もう一度押して「許可」を選んでください。'); return; }
+        let add = 0, up = 0;
+        if (!fresh) { try { [add, up] = syncMerge(await (await h.getFile()).text()); } catch (e) { msg('このファイルは記録ファイルではないようです。書きかえずにやめました。「記録の更新」で作ったファイルを選んでください。'); return; } }
+        const w = await h.createWritable(); await w.write(syncText()); await w.close();
+        SYNCH = h; idbH('readwrite', s => s.put(h, 'sync')).catch(() => {}); stamp();
+        const text = fresh ? `記録ファイルを作り、この端末の記録（${n()}問ぶん）を書きました。もう一方の端末で、このファイルを選んで更新してください。` : `更新しました。ファイルから入った記録は、新しく${add}問、ファイルの方が新しかったものが${up}問です。合わせた記録（${n()}問ぶん）をファイルに書き戻しました。`;
+        draw(); $('syMsg').textContent = text;
+      } catch (e) { if (e && e.name === 'AbortError') msg('やめました。'); else msg('ファイルを読み書きできませんでした。下の「手で読み込む・保存する」を使ってください。'); }
+    };
+    if ($('syGo')) $('syGo').onclick = () => run(SYNCH, false);
+    if ($('syOpen')) $('syOpen').onclick = async () => { try { const [h] = await window.showOpenFilePicker(opt); await run(h, false); } catch (e) { if (!e || e.name !== 'AbortError') msg('ファイルを選べませんでした。下の「手で読み込む・保存する」を使ってください。'); } };
+    if ($('syNew')) $('syNew').onclick = async () => { try { const h = await window.showSaveFilePicker({ suggestedName: SYNCNAME, ...opt }); await run(h, true); } catch (e) { if (!e || e.name !== 'AbortError') msg('ファイルを作れませんでした。下の「手で読み込む・保存する」を使ってください。'); } };
+    $('syIn').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try { const [add, up] = syncMerge(await f.text()); msg(`① 読み込みました。新しく入った記録が${add}問、ファイルの方が新しかった記録が${up}問です。続けて②を押して、合わせた記録（${n()}問ぶん）を保存してください。`); $('syOut').className = 'btn reveal'; $('syInL').className = 'btn back2'; }
+      catch (err) { msg('このファイルは読み込めませんでした。「記録の更新」か「記録のバックアップ」で作ったファイルを選んでください。'); }
+      e.target.value = '';
+    };
+    $('syOut').onclick = async () => {
+      const text = syncText(), done = () => { stamp(); msg('② ファイルを作りました。保存先を選んだ場合は、そこに入っています。もう一方の端末では、このファイルを①で読み込んでください。'); };
+      try { const f = new File([text], SYNCNAME, { type: 'text/plain' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); done(); return; } }
+      catch (e) { if (e && e.name === 'AbortError') { msg('保存をやめました。'); return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = SYNCNAME; document.body.appendChild(a); a.click(); a.remove(); done();
+    };
+  };
+  draw();
+  if (FS && !SYNCH) idbH('readonly', s => s.get('sync')).then(h => { if (h && !SYNCH && sh.classList.contains('on') && $('syOpen')) { SYNCH = h; draw(); } }).catch(() => {});
+  $('sheetBack').textContent = '▶ もどる'; sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('sheetBack').onclick = () => { sh.classList.remove('on'); document.body.style.overflow = ''; $('sheetBack').textContent = '▶ 問題にもどる'; render(); window.scrollTo({ top: y }); };
+}
+if ($('syncBtn')) $('syncBtn').onclick = openSync;   // 古い index.html が残っている間は部品がない
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}   // 端末が勝手に記録を消しにくくする
 
 // ===== ホーム画面アイコンを自分の画像に（画像は端末の中だけで使い、どこにも送らない）=====

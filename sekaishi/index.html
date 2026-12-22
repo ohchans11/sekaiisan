@@ -94,6 +94,15 @@ button:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
 .end p{color:var(--sub);margin:0 0 16px}
 .big{font-size:44px;font-weight:700;color:var(--ok);line-height:1.1}
 .next{font-size:14px;color:var(--sub);margin-top:4px}
+.end .sess{font-size:16px;color:var(--ink);margin:0 0 14px}.sess .o{color:var(--ok)}.sess .x{color:var(--ng)}.sess small{display:block;font-size:13px;color:var(--sub);font-weight:400;margin-top:2px}
+.tot{border:1px solid var(--line);border-radius:14px;padding:12px 14px 12px;margin:0 0 16px;background:var(--paper)}
+.totl{font-size:13px;color:var(--sub);line-height:1.4}
+.totn{font-size:20px;font-weight:700;margin:2px 0 10px;line-height:1.2}.totn b{font-size:42px;color:var(--ok);line-height:1}
+.totbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}.totbar i{display:block;height:100%}
+.totbar .k,.totleg .k{background:var(--ok)}.totbar .w,.totleg .w{background:var(--ng)}.totleg .n{background:var(--line)}
+.totleg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;font-size:13px;color:var(--sub);margin-top:8px}
+.totleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+body.qa .totn b{color:var(--qa)}body.qa .totbar .k,body.qa .totleg .k{background:var(--qa)}
 .rev{text-align:left;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .rev h3{font-size:16px;margin:0 0 8px}
 .rev ol{padding-left:20px;margin:0}
@@ -128,6 +137,7 @@ img[data-im]:not([width]){aspect-ratio:17/10}
 .toc button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:4px 12px;min-height:36px;cursor:pointer}
 .foot{margin-top:14px;font-size:12px;color:var(--sub);text-align:center}
 .foot button{background:none;border:0;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer;padding:6px}
+.foot .syncb{display:block;margin:10px auto 2px;padding:9px 16px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--card)}
 .foot .fs{margin:8px 0 2px}
 .foot .fs button{text-decoration:none;border:1px solid var(--line);border-radius:8px;min-width:40px;min-height:36px;margin:0 2px}
 .foot .fs button[aria-pressed="true"]{background:var(--ai);color:#fff;border-color:var(--ai)}
@@ -385,7 +395,7 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 <div class="wrap">
   <header>
     <h1>世界史 学習ノート<small>歴史能力検定・共通テスト</small></h1>
-    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="目次" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
+    <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="目次" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score"><span id="total">0</span>問中 <b id="known">0</b>問<span id="klab"> 覚えた</span></div></div>
   </header>
   <div class="deckrow" id="deckRow"><button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button><a id="yt" class="dyt" target="_blank" rel="noopener" aria-label="この講の動画をYouTubeで開く" hidden><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a></div>
   <div class="qtop" id="qtop" hidden><button id="qback" aria-label="一覧にもどる">‹ 一覧</button><b id="qname"></b><div class="fmt2" id="fmt2" role="group" aria-label="答え方" hidden><button data-fmt="mc">4択</button><button data-fmt="qa">一問一答</button></div></div>
@@ -395,6 +405,7 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
     <div id="footq">正解した問題・覚えた問題は、翌日・3日後・1週間後・2週間後・1か月後に「きょうの復習」に出てきます。</div>
     <button id="reset">この範囲の記録を消す</button>
     <div class="confirm" id="confirm" hidden><span id="cmsg"></span><button class="del" id="cyes">消す</button><button id="cno">やめる</button></div>
+    <button id="syncBtn" class="syncb">記録を更新（iPhone・パソコンでそろえる）</button>
     <button id="bkBtn">記録のバックアップ</button>
     <div id="sync">この端末に保存しています</div>
     <button id="iconBtn">ホーム画面アイコンの画像を選ぶ</button>
@@ -409,6 +420,6 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=ff0837e8"></script>
+<script src="app.js?v=2e228a1a"></script>
 </body>
 </html>
