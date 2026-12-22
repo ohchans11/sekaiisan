@@ -263,7 +263,7 @@ function renderRun() {
   const cnt = `<span class="count">${stage}　あと ${queue.length} 問</span>`;
   if (c.kind === 'ichi') {
     st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
-      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${c.wh ? whChip(c.wh) : ''}${noteBtn(c)}</div>
+      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${c.wh ? whChip(c.wh) : ''}${figHtml(c)}${noteBtn(c)}</div>
       <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
     if (fmt === 'mc') { mc(null, null, c); bindNote(c); return; }
     $('rv').onclick = reveal; bindNote(c); return;
@@ -276,7 +276,7 @@ function renderRun() {
   const pf = pp && pp.fig && pp.img ? `<figure class="pfig"><img ${pimg(pp.img)} alt="${esc(c.src)}の図（原本）" data-zoom></figure><p class="sm figno">もとの問題の図です。タップすると大きく表示します。</p>` : '';
   st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>${pf}
     <p class="q">${esc((pf ? c.q.replace(/(このページのあとの|下の)「過去問の図」/, '上の図') : c.q).replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
-    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${noteBtn(c)}</div><div class="actions" id="act"></div>`;
+    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${figHtml(c)}${noteBtn(c)}</div><div class="actions" id="act"></div>`;
   if (pf) fillSec(st);
   mc(v.ch.map(esc), v.ans, c); bindNote(c);
 }
@@ -298,7 +298,7 @@ function renderKj(c, cnt, where) {
     <p class="q">${esc(c.q)}</p>
     <form id="kjf" autocomplete="off"><input id="kjin" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="答えを書く（書かずに思い浮かべるだけでもOK）" aria-label="答え" class="kjin"></form>
     <div class="verdict" id="kjv"></div>
-    <div class="ans" id="ans"><div class="a">${esc(c.a)}</div>${c.ex ? `<p class="ex"><b>解説</b>　${esc(c.ex)}</p>` : ''}${noteBtn(c)}</div>
+    <div class="ans" id="ans"><div class="a">${esc(c.a)}</div>${c.ex ? `<p class="ex"><b>解説</b>　${esc(c.ex)}</p>` : ''}${figHtml(c)}${noteBtn(c)}</div>
     <div class="actions" id="act"><button class="btn reveal" id="kjgo">答え合わせ</button></div>`;
   bindNote(c);
   const go = () => {
@@ -545,7 +545,7 @@ function openNote(c) {
   const ch = chunks(n.num)[n.k];
   const show = v => {
     $('sheetIn').innerHTML = `<div class="sb"><button data-v="yo" aria-pressed="${v === 'yo'}">要点</button><button data-v="bd" aria-pressed="${v === 'bd'}">板書</button></div>` +
-      (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　${esc(ch.sec.replace(/^[①-⑳]\s*/, ''))}</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b)), n.keys)}</div>`
+      (v === 'yo' ? `<div class="card read"><p class="sm" style="margin:0 0 4px">${n.num} ${esc(eps[n.num].title)}　${esc(ch.sec.replace(/^[①-⑳]\s*/, ''))}</p>${hl(blocks(n.num, ch.bs.map(b => b.t === 'h2' ? { ...b, t: 'h3' } : b), true), n.keys)}</div>`
         : `<div class="card read">${eps[n.num].boards.map((b, i) => `<figure><img ${isrc(n.num + '/' + b)} alt="${n.num} 板書${i + 1}" data-zoom></figure>`).join('')}<p class="note">板書をタップすると大きく表示します。</p></div>`);
     $('sheetIn').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { show(b.dataset.v); sh.scrollTop = 0; });
     fillSec($('sheetIn'));
@@ -764,7 +764,10 @@ function renderBoard() {
   $('bprev').onclick = () => to(pos() - 1); $('bnext').onclick = () => to(pos() + 1);
   const p = +ls.get(key) || 0; if (p) requestAnimationFrame(() => { bx.scrollLeft = p * bx.clientWidth; });
 }
-function blocks(num, bs) {
+const capOf = x => (x.cap || '').replace(/^図\d+[\s\u3000]*/, '');
+// 答えに場所や実物が入っている問いに付ける、地図・写真（答えを見たあとに出す）
+const figHtml = c => (c.fg || []).map(x => `<figure class="afig"><img ${isrc(c.num + '/' + x.src)} alt="${esc(capOf(x))}" loading="lazy" data-zoom><figcaption>${x.ph ? '' : '地図：'}${esc(capOf(x))}${x.lb && x.lb.length ? `（${x.lb.map(esc).join('・')}）` : ''}${x.cr ? `<small>${esc(x.cr)}</small>` : ''}</figcaption></figure>`).join('');
+function blocks(num, bs, open) {
   let out = '', ul = false;
   for (const b of bs) {
     if (b.t !== 'li' && ul) { out += '</ul>'; ul = false; }
@@ -774,6 +777,8 @@ function blocks(num, bs) {
     else if (b.t === 'bk') out += `<div class="bk"><span class="bkt">この節の要点</span>${b.ls.map(x => `<p>${x}</p>`).join('')}</div>`;   // 節ごとの、板書レベルの数行（板書メモ/<番号>.md）
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}${b.pq ? pqChip(b.pq) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
+    else if (b.t === 'img' && b.ref) out += `<details class="mapref"${open ? ' open' : ''}><summary>地図で場所を確かめる<span>${b.lb.map(esc).join('・')}</span></summary><figure><img ${isrc(num + '/' + b.src)} alt="${esc(capOf(b))}" loading="lazy" data-zoom></figure></details>`;   // その節に出てくる場所の地図（tools/figs.py が付ける）。要点タブでは閉じておき、問題から開くノートでは開いておく
+    else if (b.t === 'img' && b.ph) out += `<figure class="ph"><img ${isrc(num + '/' + b.src)} alt="${esc(b.cap)}" loading="lazy" data-zoom><figcaption>${esc(b.cap)}${b.cr ? `<small>${esc(b.cr)}</small>` : ''}</figcaption></figure>`;
     else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
     else if (b.t === 'lock') out += SKEY ? wsf(`data-sec="wsf/${num}/${b.src}" src="${BLANK}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
     else if (b.t === 'table') out += `<div class="scroll"><table${b.rows.length > 1 && b.rows[0].length <= 3 && b.rows[0].every(x => /^<b>.*<\/b>$/.test(x)) ? ' class="stk"' : ''}>${b.rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
