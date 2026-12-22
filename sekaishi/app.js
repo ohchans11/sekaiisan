@@ -108,6 +108,7 @@ function drawBars() {
   $('deckRow').hidden = !(tab === 'read' || tab === 'ws');
   document.querySelector('.bar').hidden = !run; $('qtop').hidden = !run;
   if (run) $('qname').textContent = selName();
+  if ($('fmt2')) { $('fmt2').hidden = !(run && tab === 'ichi'); document.querySelectorAll('#fmt2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === fmt)); }   // 古い index.html が残っている間は部品がない
   if (e.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(e.yt); } else $('yt').hidden = true;
   $('tabws').hidden = false;   // プリントのタブは常に出す（プリントのない講で消えると探すことになるため）
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
@@ -171,7 +172,7 @@ function renderPick() {
     `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答（純粋な世界史の問題）' : '問題'}が出ます。緑の部分は覚えた割合です。${ich ? '' : '教材がまだない講は、過去問だけが出ます。'}</p>` +
     [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), any = r.some(x => ofNum(x.num).length);
       return `<section class="pw"><h4><span>第${w}話　${esc(r[0].chap || '')}</span>${any ? `<button data-pick="w${w}" aria-label="第${w}話の全講から出す">全講から ▶</button>` : ''}</h4><div class="pg">${r.map(box).join('')}</div></section>`; }).join('') +
-    (ich ? `<h3 class="ph">答え方</h3><div class="fmt" role="group" aria-label="答え方"><button data-fmt="mc" aria-pressed="${fmt === 'mc'}">4択で答える</button><button data-fmt="qa" aria-pressed="${fmt === 'qa'}">思い出して答える</button></div>`
+    (ich ? ''
       : `<h3 class="ph">過去問を年度別に解く</h3>` + (locked ? `<button class="pdue" data-unlock="1"><span>🔒 過去問は合言葉で開きます</span><b>開く</b></button>` : yrs('共通テスト', y => y >= 2021) + yrs('センター試験', y => y < 2021))) +
     (bkDue() ? `<button class="pbk" data-bk="1">記録のバックアップを${+ls.get(PFX + 'bk') ? '2週間以上' : 'まだ'}していません。ここを押すと保存できます。</button>` : '') +
     `</div>`;
@@ -387,7 +388,7 @@ function mc(opts, corr, c) {
 function reveal() {
   if (revealed) return; revealed = true; $('ans').classList.add('show');
   const act = $('act'); act.className = 'actions two';
-  act.innerHTML = '<button class="btn ng" id="ng">もう一度出す</button><button class="btn ok" id="ok">覚えた</button>';
+  act.innerHTML = '<button class="btn ng" id="ng">✕ 言えなかった</button><button class="btn ok" id="ok">○ 言えた</button>';
   $('ng').onclick = () => mark(false); $('ok').onclick = () => mark(true);
 }
 function mark(ok) {
@@ -625,6 +626,7 @@ function blocks(num, bs) {
     if (b.t === 'h2' || b.t === 'h3') out += `<h4>${b.h}</h4>`;
     else if (b.t === 'p') out += `<p>${b.h}</p>`;
     else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
+    else if (b.t === 'bk') out += `<div class="bk"><span class="bkt">この節の要点</span>${b.ls.map(x => `<p>${x}</p>`).join('')}</div>`;   // 節ごとの、板書レベルの数行（板書メモ/<番号>.md）
     else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
     else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
@@ -808,7 +810,7 @@ document.addEventListener('click', ev => {
   if (t.dataset.bk) { openBackup(); return; }
   if (t.dataset.unlock) { lockForm('授業内容、授業プリント、過去問の問題文と解説は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
   if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
-  else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); renderPick(); }
+  else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); drawBars(); if (isRun() && sel) { if (queue.length) renderRun(); } else renderPick(); }
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
   else if (t.dataset.zoom !== undefined) { $('zimg').src = t.src; $('zimg').alt = t.alt; $('zoom').className = 'zoom on'; $('zbig').textContent = '拡大'; $('zclose').focus(); }
 });

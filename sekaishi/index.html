@@ -334,6 +334,15 @@ body.kb .navb{display:none}
 .btn.back2{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
 :root[data-theme="dark"] .pb.made b,:root[data-theme="dark"] .pw h4 button,:root[data-theme="dark"] .qtop button{color:#8FD3B6}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pb.made b,:root:not([data-theme="light"]) .pw h4 button,:root:not([data-theme="light"]) .qtop button{color:#8FD3B6}}
+.qtop .fmt2{flex:none;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.qtop .fmt2[hidden]{display:none}
+.qtop .fmt2 button{min-height:38px;padding:0 11px;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--sub);font-size:13px;font-weight:700}
+.qtop .fmt2 button[aria-pressed="true"]{background:var(--ai);color:#fff}
+.read .bk{margin:4px 0 18px;padding:9px 12px 10px 13px;border-left:4px solid var(--ai);border-radius:0 10px 10px 0;background:var(--paper);font-size:.94em;line-height:1.6}
+.read .bk .bkt{display:block;margin-bottom:3px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--sub)}
+.read .bk p{margin:0 0 4px;padding-left:1em;text-indent:-1em}
+.read .bk p::before{content:"・"}
+.read .bk p:last-child{margin-bottom:0}
 /* ===== 目次（シート）：20話が並び、話を押すと中の講が出る ===== */
 .sheet.tocsh{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
 .sheet.tocsh .back{display:none}
@@ -374,7 +383,7 @@ body.kb .navb{display:none}
     <div class="hbtns"><button class="ibtn" id="listBtn" aria-label="目次" hidden><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><div class="score">覚えた <b id="known">0</b> / <span id="total">0</span></div></div>
   </header>
   <div class="deckrow" id="deckRow"><button class="deckcard" id="deckBtn"><span class="dl"><b id="dTitle"></b><small id="sub">　</small></span><span class="dc">講を変える ▾</span></button><a id="yt" class="dyt" target="_blank" rel="noopener" aria-label="この講の動画をYouTubeで開く" hidden><svg viewBox="0 0 28 20"><rect width="28" height="20" rx="5"/><path d="M11 5.5v9l8-4.5z"/></svg></a></div>
-  <div class="qtop" id="qtop" hidden><button id="qback" aria-label="一覧にもどる">‹ 一覧</button><b id="qname"></b></div>
+  <div class="qtop" id="qtop" hidden><button id="qback" aria-label="一覧にもどる">‹ 一覧</button><b id="qname"></b><div class="fmt2" id="fmt2" role="group" aria-label="答え方" hidden><button data-fmt="mc">4択</button><button data-fmt="qa">思い出す</button></div></div>
   <div class="bar" hidden><i id="barfill"></i></div>
   <main id="stage" class="card" aria-live="polite"><p>読み込み中です…</p></main>
   <div class="foot">
@@ -395,6 +404,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=b3b6a94c"></script>
+<script src="app.js?v=7f330374"></script>
 </body>
 </html>
