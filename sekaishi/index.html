@@ -19,12 +19,12 @@
 <style>
 :root{
   --paper:#F1F3F2; --card:#FFFFFF; --ink:#1A1F26; --sub:#5B6470; --line:#D8DDE0;
-  --ai:#1F4A3A; --ai-ink:#FFFFFF; --ok:#3F7D3A; --ng:#8E3B46; --pink:#C2185B; --pinkbg:#FCE4EC; --gold:#9A7420; --goldbg:#F6EED9; --bluebg:#E4ECF6;
+  --ai:#1F4A3A; --ai-ink:#FFFFFF; --ok:#3F7D3A; --ng:#8E3B46; --pink:#C2185B; --pinkbg:#FCE4EC; --gold:#9A7420; --goldbg:#F6EED9; --bluebg:#E4ECF6; --qa:#2C68B0;
   --fs:17px;
   color-scheme:light; box-sizing:border-box; padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#14181D;--card:#1E242B;--ink:#E9ECEF;--sub:#A3ACB7;--line:#323A43;--ai:#2E6B54;--ok:#6FB066;--ng:#D07A86;--pink:#F48FB1;--pinkbg:#3A2230;--gold:#D9B45C;--goldbg:#3A3220;--bluebg:#22324A;color-scheme:dark}}
-:root[data-theme="dark"]{--paper:#14181D;--card:#1E242B;--ink:#E9ECEF;--sub:#A3ACB7;--line:#323A43;--ai:#2E6B54;--ok:#6FB066;--ng:#D07A86;--pink:#F48FB1;--pinkbg:#3A2230;--gold:#D9B45C;--goldbg:#3A3220;--bluebg:#22324A;color-scheme:dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#14181D;--card:#1E242B;--ink:#E9ECEF;--sub:#A3ACB7;--line:#323A43;--ai:#2E6B54;--ok:#6FB066;--ng:#D07A86;--pink:#F48FB1;--pinkbg:#3A2230;--gold:#D9B45C;--goldbg:#3A3220;--bluebg:#22324A;--qa:#6FA6E6;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#14181D;--card:#1E242B;--ink:#E9ECEF;--sub:#A3ACB7;--line:#323A43;--ai:#2E6B54;--ok:#6FB066;--ng:#D07A86;--pink:#F48FB1;--pinkbg:#3A2230;--gold:#D9B45C;--goldbg:#3A3220;--bluebg:#22324A;--qa:#6FA6E6;color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 html,body{height:auto}
 body{min-height:calc(100vh - env(safe-area-inset-bottom,0px))}
@@ -325,6 +325,11 @@ body.kb .navb{display:none}
 .pb i{position:absolute;left:0;right:0;bottom:0;background:var(--ok);opacity:.32}
 .pb.made{border:1.5px solid var(--ai)}.pb.made b{font-weight:700;color:var(--ai)}
 .pb.full i{opacity:1}.pb.full b{color:#fff}
+.pb.two i{right:auto;width:50%;opacity:.38}.pb.two i.h2{left:50%;background:var(--qa)}.pb.two i.f{opacity:.66}.pb.two.full i{opacity:1}
+.pb.two::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;margin-left:-.5px;background:linear-gradient(var(--line),var(--line)) top/100% 27% no-repeat,linear-gradient(var(--line),var(--line)) bottom/100% 27% no-repeat}.pb.two b{z-index:1}
+.cm{color:var(--ok)}.cq{color:var(--qa)}.pdue.pisan b .cm{color:var(--ok)}.pdue.pisan b .cq{color:var(--qa)}
+.plg{margin:-4px 0 10px;font-size:12.5px;color:var(--sub)}
+body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 .pb.cur{box-shadow:0 0 0 2.5px var(--gold)}
 .pb:disabled{border-style:dashed;cursor:default}.pb:disabled b{color:var(--sub);opacity:.5}
 .py{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 10px}
@@ -337,7 +342,7 @@ body.kb .navb{display:none}
 .qtop .fmt2{flex:none;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
 .qtop .fmt2[hidden]{display:none}
 .qtop .fmt2 button{min-height:38px;padding:0 11px;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--sub);font-size:13px;font-weight:700}
-.qtop .fmt2 button[aria-pressed="true"]{background:var(--ai);color:#fff}
+.qtop .fmt2 button[aria-pressed="true"]{background:var(--ok);color:#fff}.qtop .fmt2 button[data-fmt="qa"][aria-pressed="true"]{background:var(--qa)}
 .read .bk{margin:4px 0 18px;padding:9px 12px 10px 13px;border-left:4px solid var(--ai);border-radius:0 10px 10px 0;background:var(--paper);font-size:.94em;line-height:1.6}
 .read .bk .bkt{display:block;margin-bottom:3px;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--sub)}
 .read .bk p{margin:0 0 4px;padding-left:1em;text-indent:-1em}
@@ -404,6 +409,6 @@ body.kb .navb{display:none}
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=7f330374"></script>
+<script src="app.js?v=ff0837e8"></script>
 </body>
 </html>

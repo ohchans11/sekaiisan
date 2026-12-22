@@ -60,6 +60,12 @@ const shortEx = x => /センター/.test(x.ex_) ? 'センター' : (/探究/.tes
 let idx = [], eps = {}, LIST = null;
 let deck = ls.get(PFX + 'deck') || null, tab = ls.get(PFX + 'tab') || 'board', fmt = ls.get(PFX + 'fmt') || 'mc';
 let mode = 'm3', queue = [], sessOk = 0, sessNg = 0, sessList = [], revealed = false;
+// 一問一答のタブは、答え方（4択 mc ／ 選択肢なしの一問一答 qa）ごとに記録と出題の続きを分ける。
+// qa の記録は同じ srs の中に 'q:' を付けた名前で持つ（バックアップ・端末間の引き継ぎがそのまま効く。古い版はこの名前を読まないだけ）
+const QA = () => tab === 'ichi' && fmt === 'qa';
+const rk = (id, q = QA()) => (q ? 'q:' : '') + id;
+const rec = (id, q) => srs[rk(id, q)];
+const FMTN = { mc: '4択', qa: '一問一答' };
 // 一問一答・問題のタブで選んでいる範囲：'' = 枠の一覧 ／ '003' = その講 ／ 'w1' = 第1話の全講 ／ 'y2020' = 年度別の過去問 ／ 'due' = きょうの復習
 let sel = '';
 const fixTab = t => t === 'past' ? 'quiz' : (TABN[t] ? t : 'board');
@@ -82,7 +88,7 @@ const ofWa = w => uniq(LIST.filter(x => x.wa === w).flatMap(x => ofNum(x.num)));
 const allOf = () => tab === 'ichi' ? idx.flatMap(e => cardsOf(e.num)).concat(whCards()) : idx.flatMap(e => wordQ(e.num)).concat(PAST.map(x => ({ ...x, kind: 'past' })));
 const items = () => {
   if (!sel) return [];
-  if (sel === 'due') { const t = today(); return allOf().filter(x => srs[x.id] && srs[x.id].d <= t); }
+  if (sel === 'due') { const t = today(); return allOf().filter(x => rec(x.id) && rec(x.id).d <= t); }
   if (sel === 'isan') return tab === 'ichi' ? whCards() : [];
   if (sel[0] === 'y') return PAST.filter(x => String(x.y) === sel.slice(1)).map(x => ({ ...x, kind: 'past' }));
   if (sel[0] === 'w') return ofWa(+sel.slice(1));
@@ -95,7 +101,7 @@ const selName = () => {
   if (sel[0] === 'w') { const x = (LIST || []).find(l => l.wa === +sel.slice(1)); return '第' + sel.slice(1) + '話　' + ((x && x.chap) || ''); }
   const x = (LIST || []).find(l => l.num === sel); return sel + '　' + (eps[sel] ? eps[sel].title : x ? x.title : '');
 };
-const scope = () => tab + '|' + sel;
+const scope = () => tab + '|' + sel + (QA() ? '|qa' : '');
 const saveSess = () => { if (isRun() && sel) ls.set(PFX + 's2-' + scope(), JSON.stringify({ mode, queue, sessOk, sessNg, sessList })); };
 const loadSess = () => { try { return JSON.parse(ls.get(PFX + 's2-' + scope()) || 'null'); } catch (e) { return null; } };
 const saveView = () => { ls.set(PFX + 'deck', deck); ls.set(PFX + 'tab', tab); };
@@ -108,6 +114,7 @@ function drawBars() {
   $('deckRow').hidden = !(tab === 'read' || tab === 'ws');
   document.querySelector('.bar').hidden = !run; $('qtop').hidden = !run;
   if (run) $('qname').textContent = selName();
+  document.body.classList.toggle('qa', QA());
   if ($('fmt2')) { $('fmt2').hidden = !(run && tab === 'ichi'); document.querySelectorAll('#fmt2 button').forEach(b => b.setAttribute('aria-pressed', b.dataset.fmt === fmt)); }   // 古い index.html が残っている間は部品がない
   if (e.yt) { $('yt').hidden = false; $('yt').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(e.yt); } else $('yt').hidden = true;
   $('tabws').hidden = false;   // プリントのタブは常に出す（プリントのない講で消えると探すことになるため）
@@ -119,16 +126,16 @@ function drawBars() {
 function updateScore() {
   const run = isRun() && !!sel;
   const it = run && sel !== 'due' ? items() : isRun() ? allOf().filter(x => x.kind !== 'past') : [...eps[deck].cards, ...eps[deck].questions];
-  $('known').textContent = it.filter(x => srs[x.id] && srs[x.id].b > 0).length; $('total').textContent = it.length;
+  $('known').textContent = it.filter(x => rec(x.id) && rec(x.id).b > 0).length; $('total').textContent = it.length;
   if (run) { const done = sessList.length, tot = done + queue.length; $('barfill').style.width = (tot ? done / tot * 100 : 0) + '%'; }
 }
 
 // ===== 出題の組み立て（世界遺産アプリと同じ：新しい問題の間に、間違えた問題と復習を混ぜる） =====
 function build3(list) {
   const t = today();
-  const wrong = list.filter(x => srs[x.id] && srs[x.id].b === 0).sort((a, b) => (b.star || 0) - (a.star || 0) || (srs[a.id].w || 0) - (srs[b.id].w || 0));
-  const due = shuffle(list.filter(x => srs[x.id] && srs[x.id].b > 0 && srs[x.id].d <= t));
-  const fresh = list.filter(x => !srs[x.id]);
+  const wrong = list.filter(x => rec(x.id) && rec(x.id).b === 0).sort((a, b) => (b.star || 0) - (a.star || 0) || (rec(a.id).w || 0) - (rec(b.id).w || 0));
+  const due = shuffle(list.filter(x => rec(x.id) && rec(x.id).b > 0 && rec(x.id).d <= t));
+  const fresh = list.filter(x => !rec(x.id));
   const take = (arr, n) => arr.splice(0, Math.max(0, n));
   const w = take(wrong, 3), d = take(due, 2), f = take(fresh, SESSION - w.length - d.length);
   let extra = []; const have = () => w.length + d.length + f.length + extra.length;
@@ -158,18 +165,22 @@ function openRun() {
 // ===== 枠の一覧：200講ぶんの枠を話ごとに並べ、押した講の範囲から出題する =====
 function renderPick() {
   const t = today(), ich = tab === 'ichi', cur = deck;
-  const due = allOf().filter(x => srs[x.id] && srs[x.id].d <= t).length;
-  const known = it => it.filter(x => srs[x.id] && srs[x.id].b > 0).length;
-  const left = s => { try { const q = (JSON.parse(ls.get(PFX + 's2-' + tab + '|' + s) || 'null') || {}).queue; return Array.isArray(q) ? q.length : 0; } catch (e) { return 0; } };
-  const box = x => { const it = ofNum(x.num), N = it.length, pct = N ? Math.round(known(it) / N * 100) : 0;
-    return `<button class="pb${eps[x.num] && !eps[x.num].stub ? ' made' : ''}${x.num === cur ? ' cur' : ''}${pct === 100 ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' : '準備中'}）"><i style="height:${pct}%"></i><b>${x.num}</b></button>`; };
+  const all = allOf(), dueN = q => all.filter(x => rec(x.id, q) && rec(x.id, q).d <= t).length;
+  const known = (it, q) => it.filter(x => rec(x.id, q) && rec(x.id, q).b > 0).length;
+  const left = s => { try { const q = (JSON.parse(ls.get(PFX + 's2-' + tab + '|' + s + (QA() ? '|qa' : '')) || 'null') || {}).queue; return Array.isArray(q) ? q.length : 0; } catch (e) { return 0; } };
+  // 一問一答のタブでは、マスを縦に半分に分けて、左に4択、右に一問一答（選択肢なし）の覚えた割合を別の色で積み上げる
+  const box = x => { const it = ofNum(x.num), N = it.length, p = q => N ? Math.round(known(it, q) / N * 100) : 0, a = p(false), b = ich ? p(true) : 0;
+    return `<button class="pb${ich ? ' two' : ''}${eps[x.num] && !eps[x.num].stub ? ' made' : ''}${x.num === cur ? ' cur' : ''}${a === 100 && (!ich || b === 100) ? ' full' : ''}" data-pick="${x.num}"${N ? '' : ' disabled'} aria-label="${x.num} ${esc(x.title)}（${N ? N + '問' + (ich ? '、4択 ' + a + '%、一問一答 ' + b + '%' : '') : '準備中'}）">` +
+      (ich ? `<i class="h1${a === 100 ? ' f' : ''}" style="height:${a}%"></i><i class="h2${b === 100 ? ' f' : ''}" style="height:${b}%"></i>` : `<i style="height:${a}%"></i>`) + `<b>${x.num}</b></button>`; };
+  const dueBtn = q => { const n = dueN(q); return n ? `<button class="pdue" data-pick="due"${ich ? ` data-fmt="${q ? 'qa' : 'mc'}"` : ''}><span>きょうの復習${ich ? '（' + FMTN[q ? 'qa' : 'mc'] + '）' : ''}</span><b>${n}問 ▶</b></button>` : ''; };
   const lf = left(cur), locked = !ich && pastLocked(), wh = ich ? whCards() : [];
   const yrs = (nm, f) => { const ys = pastYears().filter(f).reverse(); return ys.length ? `<p class="sm pn">${nm}</p><div class="py">${ys.map(y => { const it = PAST.filter(x => x.y === y); return `<button data-pick="y${y}"><b>${y}</b><small>${known(it)}/${it.length}</small></button>`; }).join('')}</div>` : ''; };
   $('stage').innerHTML = `<div class="pick">` +
-    (ofNum(cur).length ? `<button class="btn reveal pgo" data-pick="${cur}"><small>${lf ? 'つづきから（あと' + lf + '問）' : 'いまの講'}</small><span>▶ ${cur}　${esc(eps[cur].title)}</span></button>` : '') +
-    (due ? `<button class="pdue" data-pick="due"><span>きょうの復習</span><b>${due}問 ▶</b></button>` : '') +
-    (ich && wh.length ? `<button class="pdue pisan" data-pick="isan"><span>世界遺産と関連させた問題</span><b>${known(wh)}/${wh.length} ▶</b></button>` : '') +
-    `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答（純粋な世界史の問題）' : '問題'}が出ます。緑の部分は覚えた割合です。${ich ? '' : '教材がまだない講は、過去問だけが出ます。'}</p>` +
+    (ofNum(cur).length ? `<button class="btn reveal pgo" data-pick="${cur}"><small>${lf ? 'つづきから（あと' + lf + '問）' : 'いまの講'}${ich ? '・' + FMTN[fmt] : ''}</small><span>▶ ${cur}　${esc(eps[cur].title)}</span></button>` : '') +
+    (ich ? dueBtn(false) + dueBtn(true) : dueBtn(false)) +
+    (ich && wh.length ? `<button class="pdue pisan" data-pick="isan"><span>世界遺産と関連させた問題</span><b><span class="cm">${known(wh, false)}</span>・<span class="cq">${known(wh, true)}</span>/${wh.length} ▶</b></button>` : '') +
+    `<h3 class="ph">講を選ぶ</h3><p class="sm pn">番号を押すと、その講の${ich ? '一問一答（純粋な世界史の問題）' : '問題'}が出ます。${ich ? 'マスの左半分は4択、右半分は一問一答（選択肢なし）で覚えた割合です。' : '緑の部分は覚えた割合です。教材がまだない講は、過去問だけが出ます。'}</p>` +
+    (ich ? `<p class="plg"><span class="cm">■</span> 4択　<span class="cq">■</span> 一問一答</p>` : '') +
     [...new Set(LIST.map(x => x.wa))].map(w => { const r = LIST.filter(x => x.wa === w), any = r.some(x => ofNum(x.num).length);
       return `<section class="pw"><h4><span>第${w}話　${esc(r[0].chap || '')}</span>${any ? `<button data-pick="w${w}" aria-label="第${w}話の全講から出す">全講から ▶</button>` : ''}</h4><div class="pg">${r.map(box).join('')}</div></section>`; }).join('') +
     (ich ? ''
@@ -199,7 +210,7 @@ function choices(c) {
   const opts = shuffle([ans].concat(pool.slice(0, 3).map(x => x[1])));
   return { opts, corr: opts.indexOf(ans) };
 }
-function nextInfo() { const t = today(); let tm = 0, wk = 0; (sel === 'due' ? allOf() : items()).forEach(x => { const s = srs[x.id]; if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
+function nextInfo() { const t = today(); let tm = 0, wk = 0; (sel === 'due' ? allOf() : items()).forEach(x => { const s = rec(x.id); if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
 function reviewList() {
   if (!sessList.length) return '';
   return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3><ol>${sessList.map(([id, ok]) => { const c = byId(id); if (!c) return '';
@@ -215,7 +226,7 @@ function renderRun() {
     // 終わったら、次に開いたときは枠の一覧から（この画面のボタンで続きも選べる）
     ls.set(PFX + 's2-' + scope(), 'null'); ls.set(selKey(), '');
     const back = '<button class="btn back2" id="toPick">一覧にもどる</button>', unit = tab === 'quiz' ? '正解' : '覚えた';
-    const it = items(), t = today(), fresh = it.filter(x => !srs[x.id]).length, wrong = it.filter(x => srs[x.id] && srs[x.id].b === 0).length, dueN = it.filter(x => srs[x.id] && srs[x.id].b > 0 && srs[x.id].d <= t).length;
+    const it = items(), t = today(), fresh = it.filter(x => !rec(x.id)).length, wrong = it.filter(x => rec(x.id) && rec(x.id).b === 0).length, dueN = it.filter(x => rec(x.id) && rec(x.id).b > 0 && rec(x.id).d <= t).length;
     const again = `<button class="btn ng" id="restart">全${it.length}問をはじめから解く</button>`;
     if (mode === 'm3') {
       const more = fresh + wrong + dueN, none = !sessOk && !sessNg;
@@ -231,7 +242,7 @@ function renderRun() {
     $('toPick').onclick = toPick; updateScore(); return;
   }
   const c = byId(queue[0]); if (!c) { queue.shift(); return renderRun(); }
-  const s = srs[c.id], stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
+  const s = rec(c.id), stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
   // 世界遺産と関連させた問題には印を付ける。復習（両方が混ざる）では、純粋な世界史の問題にも印を付けて区別する
   const kindb = c.kind === 'ichi' ? (isWh(c) ? '<span class="badge whb">世界遺産</span>' : sel === 'due' ? '<span class="badge">世界史</span>' : '') : '';
   const where = kindb + ((sel === 'due' || sel === 'isan' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '');
@@ -392,10 +403,10 @@ function reveal() {
   $('ng').onclick = () => mark(false); $('ok').onclick = () => mark(true);
 }
 function mark(ok) {
-  const id = queue.shift(), t = today();
+  const id = queue.shift(), t = today(), k = rk(id);
   sessList.push([id, ok ? 1 : 0]);
-  if (ok) { const b = Math.min(((srs[id] && srs[id].b) || 0) + 1, INT.length); srs[id] = { b, d: t + INT[b - 1] * DAY }; sessOk++; }
-  else { sessNg++; if (mode === 'm3') srs[id] = { b: 0, d: t, w: Date.now() }; else { srs[id] = { b: 0, d: t + DAY, w: Date.now() }; if (sel[0] !== 'y') queue.splice(Math.min(3, queue.length), 0, id); } }   // 年度別は本番と同じく1問1回（間違いは翌日の復習へ）
+  if (ok) { const b = Math.min(((srs[k] && srs[k].b) || 0) + 1, INT.length); srs[k] = { b, d: t + INT[b - 1] * DAY }; sessOk++; }
+  else { sessNg++; if (mode === 'm3') srs[k] = { b: 0, d: t, w: Date.now() }; else { srs[k] = { b: 0, d: t + DAY, w: Date.now() }; if (sel[0] !== 'y') queue.splice(Math.min(3, queue.length), 0, id); } }   // 年度別は本番と同じく1問1回（間違いは翌日の復習へ）
   saveSrs(); saveSess(); updateScore(); renderRun(); window.scrollTo({ top: 0 });
 }
 
@@ -809,17 +820,17 @@ document.addEventListener('click', ev => {
   if (t.dataset.whn) { openWh(t.dataset.whn); return; }
   if (t.dataset.bk) { openBackup(); return; }
   if (t.dataset.unlock) { lockForm('授業内容、授業プリント、過去問の問題文と解説は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }
-  if (t.dataset.pick) { if (t.disabled) return; saveSess(); const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
-  else if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); drawBars(); if (isRun() && sel) { if (queue.length) renderRun(); } else renderPick(); }
+  if (t.dataset.pick) { if (t.disabled) return; saveSess(); if (t.dataset.fmt) { fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); } const v = t.dataset.pick; if (eps[v]) deck = v; setSel(v); saveView(); hideConfirm(); render(); window.scrollTo({ top: 0 }); }
+  else if (t.dataset.fmt) { if (t.dataset.fmt === fmt) return; saveSess(); fmt = t.dataset.fmt; ls.set(PFX + 'fmt', fmt); hideConfirm(); render(); }   // 答え方を変えると、その答え方の続き（なければ新しい10問）に切り替わる
   else if (t.dataset.tab) { saveSess(); tab = t.dataset.tab; saveView(); hideConfirm(); render(); }
   else if (t.dataset.zoom !== undefined) { $('zimg').src = t.src; $('zimg').alt = t.alt; $('zoom').className = 'zoom on'; $('zbig').textContent = '拡大'; $('zclose').focus(); }
 });
 $('qback').onclick = toPick;
 document.documentElement.style.setProperty('--fs', '17px');   // 文字の大きさは「中」で統一（選ぶ部品はなくした）
 const hideConfirm = () => { $('confirm').hidden = true; };
-$('reset').onclick = () => { $('cmsg').textContent = `「${selName().replace(/\u3000/g, ' ')}」の${TABN[tab]}の記録を消しますか？`; $('confirm').hidden = false; };
+$('reset').onclick = () => { $('cmsg').textContent = `「${selName().replace(/\u3000/g, ' ')}」の${tab === 'ichi' ? (fmt === 'qa' ? '一問一答（選択肢なし）' : '4択') : TABN[tab]}の記録を消しますか？`; $('confirm').hidden = false; };
 $('cno').onclick = hideConfirm;
-$('cyes').onclick = () => { items().forEach(x => delete srs[x.id]); saveSrs(); hideConfirm(); setSel(sel); start(defMode()); };
+$('cyes').onclick = () => { items().forEach(x => delete srs[rk(x.id)]); saveSrs(); hideConfirm(); setSel(sel); start(defMode()); };
 $('zclose').onclick = () => { $('zoom').className = 'zoom'; };
 $('zbig').onclick = () => { const z = $('zoom'); z.classList.toggle('big'); $('zbig').textContent = z.classList.contains('big') ? '縮小' : '拡大'; };
 document.addEventListener('keydown', e => {
