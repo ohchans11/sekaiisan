@@ -920,6 +920,10 @@ function lockForm(msg) {
   $('lpass').focus();
 }
 
+// プリントの下に出す注記: 今の教科書・現状に合わせた直し（fix）と、教材づくりで付けた注記（note）。データは tools/ws_fix.py が入れる
+const wsFx = w => { const f = (w.fx || []).filter(x => x.k === 'fix'), n = (w.fx || []).filter(x => x.k === 'note');
+  return (f.length ? `<div class="wsfx"><h4>今の教科書・現状に合わせた直し</h4><ul>${f.map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div>` : '') +
+    (n.length ? `<div class="wsfx nt"><h4>このプリントの注記</h4>${n.map(x => `<p>${esc(x.t)}</p>`).join('')}</div>` : ''); };
 function renderWs() {
   const n = deck, w = eps[n].ws;
   if (!w) {
@@ -929,8 +933,8 @@ function renderWs() {
     $('stage').innerHTML = `<p class="note">${WSD[n] === 'ng' ? '授業プリントを読み込めませんでした。電波のよい所で開き直してください。' : '授業プリントを読み込んでいます…'}</p>`; return;
   }
   const big = ls.get(PFX + 'wsbig') === '1', any = w.boxes.length > 0;
-  $('stage').innerHTML = `<div class="wsbar">${any ? '<button id="wsall">全部表示</button><button id="wshide">全部かくす</button>' : ''}<button id="wsbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>${any ? '空欄を押すと答えが出ます。もう一度押すと隠れます。' : 'この講のプリントは、答えがまだ入っていません（空欄のままです）。'}「もっと大きく」では横にずらして読みます。</span></div>` +
-    `<div class="wsw${big ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${w.src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%${b.s ? ';font-size:calc(var(--wsf,11px)*' + b.s + ')' : ''}" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>`;
+  $('stage').innerHTML = `<div class="wsbar">${any ? '<button id="wsall">全部表示</button><button id="wshide">全部かくす</button>' : ''}<button id="wsbig">${big ? '元の大きさ' : 'もっと大きく'}</button><span>${any ? '空欄を押すと答えが出ます。もう一度押すと隠れます。' : 'この講のプリントは、答えがまだ入っていません（空欄のままです）。'}「もっと大きく」では横にずらして読みます。${w.boxes.some(b => b.c) ? '<b class="fxk">青い字</b>は、今の教科書に合わせて直した答えです（説明はプリントの下）。' : ''}</span></div>` +
+    `<div class="wsw${big ? ' big' : ''}"><div class="ws" data-w="${w.w}"><img src="${w.src}" alt="${n} 授業プリント">${w.boxes.map((b, i) => `<button${b.c ? ' class="fx"' : ''} style="left:${b.x / w.w * 100}%;top:${b.y / w.h * 100}%;width:${b.w / w.w * 100}%;height:${b.h / w.h * 100}%${b.s ? ';font-size:calc(var(--wsf,11px)*' + b.s + ')' : ''}" aria-label="空欄${i + 1}"><span>${esc(b.a)}</span></button>`).join('')}</div></div>` + wsFx(w);
   const fit = () => document.querySelectorAll('.ws').forEach(el => el.style.setProperty('--wsf', (el.clientWidth / +el.dataset.w * 11.5) + 'px'));
   fit(); new ResizeObserver(fit).observe($('stage'));
   $('stage').querySelectorAll('.ws button').forEach(b => b.onclick = () => b.classList.toggle('on'));
