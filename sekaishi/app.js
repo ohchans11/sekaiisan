@@ -53,7 +53,8 @@ const isRun = () => tab === 'ichi' || tab === 'quiz';
 // ===== 過去問（センター・共通テスト本試験）=====
 let PAST = [], PASTMAP = {}, PASTV = {};
 let LEADS = {};   // センターのリード文（設問が指す文章）: leadId → {h 見出し, t 本文, n 注}
-const setPast = a => { PAST = a || []; PASTMAP = {}; PASTV = {}; PAST.forEach(x => { PASTMAP[x.id] = x; (x.v || []).forEach(v => (PASTV[v] = PASTV[v] || []).push(x)); }); };
+// x の付いた問い（古い年度の原本ページ）は、要点の「実際の問題」から開くだけ。年度別の一覧や出題には入れない
+const setPast = a => { PAST = (a || []).filter(x => !x.x); PASTMAP = {}; PASTV = {}; (a || []).forEach(x => { PASTMAP[x.id] = x; }); PAST.forEach(x => { (x.v || []).forEach(v => (PASTV[v] = PASTV[v] || []).push(x)); }); };
 const pastYears = () => [...new Set(PAST.map(x => x.y))].sort((a, b) => a - b);
 const shortEx = x => /センター/.test(x.ex_) ? 'センター' : (/探究/.test(x.ex_) ? '共テ 世界史探究' : '共テ 世界史B');
 
@@ -483,6 +484,55 @@ function fromHash() {
   if (wh) goWh(n); else { goDeck(n, 'read'); window.scrollTo({ top: 0 }); }
   return true;
 }
+// ===== 要点の「過去問から覚える正しい文」の各行から、実際の問題を開く =====
+// 行と問いの対応は、作成のとき tools/pq_match.py が付ける（li の pq＝問いの id の並び）
+const pqChip = ids => `<button class="pqb" data-pq="${esc(ids.join(','))}">実際の問題 ›</button>`;
+function pqItem(id) {
+  if (id[0] !== 'P') {   // 教材の過去問（その講のWordにある問い）
+    const num = id.slice(0, 3), q = eps[num] && eps[num].questions.find(x => x.id === id); if (!q) return null;
+    const pp = PASTMAP[pid(q.src)], fig = pp && pp.fig && pp.img ? pp.img : '';
+    return { head: q.src, fig, figNote: 'もとの問題の図です。タップすると大きく表示します。', stem: (fig ? q.q.replace(/(このページのあとの|下の)「過去問の図」/, '上の図') : q.q).replace(/\u3000([a-c])\u3000/g, '\n$1　'), ch: q.ch, a: q.ans, ex: q.ex };
+  }
+  const p = PASTMAP[id]; if (!p) return null;
+  const head = `${p.y}年度 ${p.ex_} 第${p.dai}問 問${p.q}`;
+  if (p.pgs && p.a != null) return { head, th: p.th, p, pgs: p.pgs, ch: Array.from({ length: p.n }, () => ''), a: p.a, alt: p.alt, tp: p.tp, an: p.an };   // 共通テスト：原本のページ
+  if (!p.full) return { head, th: p.th, none: true, tp: p.tp, a: p.a, uv: p.uv, ch: [], ex: p.e };
+  const sp = splitPast(p), whole = p.img && !/-[A-Z]\.png$/.test(p.img);
+  return { head, th: p.th, lead: leadHtml(p).replace(' id="lead"', '').replace(/id="lead(Part|All|Full)"/g, 'data-ld="$1"'), fig: p.img || '', figNote: '図をタップすると大きく表示します。',
+    stem: whole ? '' : sp.stem, ch: p.a == null ? [] : sp.ch, a: p.a, alt: p.alt, uv: p.uv, ex: p.e, an: p.an, omit: p.fig && !p.img };
+}
+function openPq(ids, li) {
+  const sh = $('qsheet'), its = ids.map(pqItem).filter(Boolean), M = MARK.kako, y = window.scrollY, under = $('sheet').classList.contains('on');
+  let src = ''; if (li) { const x = li.cloneNode(true); x.querySelectorAll('button').forEach(b => b.remove()); src = x.innerHTML; }
+  const card = (c, i) => `<div class="card pqc" data-i="${i}"><div class="meta"><span class="badge kako">${esc(c.head)}</span></div>${c.th ? `<p class="pth">${esc(c.th)}</p>` : ''}` +
+    (c.none ? `<p class="sm">この年度は、公式サイトでの公開が終わっていて問題文がありません。出題された内容の要点だけ確認できます。</p><p class="q">${esc(c.tp || '')}</p>`
+      : (c.lead || '') +
+        (c.pgs ? `<p class="sm figno">原本のページ（${c.pgs.length}枚）です。${c.p.qy != null ? '赤い点線が問' + c.p.q + 'の始まりです。' : ''}タップすると大きく表示します。</p><div class="pqpg">${c.pgs.map((g, k) => `<div class="ppg"><img ${pimg(g[0])} width="${g[1]}" height="${g[2]}" alt="${esc(c.head)} 原本 ${k + 1}枚目" data-zoom>${k === (c.p.qi == null ? c.pgs.length - 1 : c.p.qi) && c.p.qy != null ? `<i class="ppm" style="top:${(c.p.qy * 100).toFixed(2)}%"></i>` : ''}</div>`).join('')}</div>` : '') +
+        (c.fig ? `<figure class="pfig"><img ${pimg(c.fig)} alt="${esc(c.head)}の図（原本）" data-zoom></figure><p class="sm figno">${c.figNote}</p>` : '') +
+        (c.stem ? `<p class="q pre">${esc(c.stem)}</p>` : '') + (c.omit ? '<p class="sm figno">※この問題には地図・図・資料があります（アプリでは省略）。</p>' : '') +
+        (c.ch.length ? `<div class="${c.pgs ? 'pqn' : 'opts4'}">${c.ch.map((x, k) => c.pgs ? `<button class="pk" data-k="${k}">${M[k]}</button>` : `<button class="opt4" data-k="${k}"><span class="no">${M[k]}</span><span>${esc(x) || '　'}</span></button>`).join('')}</div>` : '')) +
+    `<div class="verdict"></div><div class="pqa" hidden>${c.a != null && !c.uv ? `<p class="pqr">正解 ${M[c.a]}${c.alt != null ? ' または ' + M[c.alt] : ''}${c.ch[c.a] ? '　' + esc(c.ch[c.a]) : ''}</p>` : '<p class="sm">正解のデータが確認できていない問題です。</p>'}${c.an ? `<p class="sm">※${esc(c.an)}</p>` : ''}${c.pgs && c.tp ? `<p class="sm">内容：${esc(c.tp)}</p>` : ''}${c.ex ? `<p class="ex pre"><b>解説</b>\n${esc(c.ex)}</p>` : ''}</div>
+    <button class="btn reveal pqrv">答えを見る</button></div>`;
+  $('qsheetIn').innerHTML = (src ? `<div class="pqsrc"><span>要点の文</span><p>${src}</p></div>` : '') +
+    (its.length ? `<p class="pqt">この文のもとになった、実際の問題${its.length > 1 ? `（${its.length}問）` : ''}</p>` + its.map(card).join('') + '<p class="sm pqf">ここで答えても、学習の記録には入りません。</p>'
+      : SECRET && !UNLOCKED ? '<div class="card"><p>🔒 過去問は合言葉で守っています。合言葉を入れると、ここに実際の問題が出ます。</p><div class="actions"><button class="btn reveal" data-unlock="1">合言葉を入れる</button></div></div>'
+        : '<div class="card"><p>この問題のデータを読み込めませんでした。</p></div>');
+  $('qsheetIn').querySelectorAll('.pqc').forEach(el => {
+    const c = its[+el.dataset.i];
+    const show = k => {
+      if (el.dataset.done) return; el.dataset.done = '1';
+      el.querySelectorAll('[data-k]').forEach((x, m) => { x.disabled = true; if (m === c.a || (c.alt != null && m === c.alt)) x.classList.add('right'); else if (m === k) x.classList.add('wrong'); });
+      if (k >= 0) { const ok = k === c.a || (c.alt != null && k === c.alt), v = el.querySelector('.verdict'); v.textContent = ok ? '○ 正解' : '✕ ざんねん'; v.className = 'verdict ' + (ok ? 'ok' : 'ng'); }
+      el.querySelector('.pqa').hidden = false; el.querySelector('.pqrv').hidden = true;
+    };
+    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => show(+b.dataset.k));
+    el.querySelector('.pqrv').onclick = () => show(-1);
+    const la = el.querySelector('[data-ld="All"]'); if (la) la.onclick = () => { el.querySelector('[data-ld="Part"]').hidden = true; el.querySelector('[data-ld="Full"]').hidden = false; };
+  });
+  fillSec($('qsheetIn'));
+  sh.classList.add('on'); sh.scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('qsheetBack').onclick = () => { sh.classList.remove('on'); if (!under) { document.body.style.overflow = ''; window.scrollTo({ top: y }); } };
+}
 function noteBtn(c) { const n = noteFor(c); return n ? `<button class="tonote" id="tonote">📖 ノートで「${esc(n.title.replace(/^\d+[．.]\s*/, ''))}」を見る</button>` : ''; }
 function bindNote(c) { const b = $('tonote'); if (b) b.onclick = () => openNote(c); }
 function hl(html, keys) {
@@ -722,7 +772,7 @@ function blocks(num, bs) {
     else if (b.t === 'p') out += `<p>${b.h}</p>`;
     else if (b.t === 'note') out += `<p class="sm">${b.h}</p>`;
     else if (b.t === 'bk') out += `<div class="bk"><span class="bkt">この節の要点</span>${b.ls.map(x => `<p>${x}</p>`).join('')}</div>`;   // 節ごとの、板書レベルの数行（板書メモ/<番号>.md）
-    else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}</li>`; }
+    else if (b.t === 'li') { if (!ul) { out += '<ul>'; ul = true; } out += `<li>${b.h}${b.wh ? whChip(b.wh) : ''}${b.pq ? pqChip(b.pq) : ''}</li>`; }
     else if (b.t === 'img' && /^ws_filled/.test(b.src)) out += wsf(isrc(num + '/' + b.src));
     else if (b.t === 'img') out += `<figure><img ${isrc(num + '/' + b.src)} alt="${b.cap ? esc(strip(b.cap)) : '図'}" loading="lazy" data-zoom>${b.cap ? `<figcaption>${b.cap}</figcaption>` : ''}</figure>`;
     else if (b.t === 'lock') out += SKEY ? wsf(`data-sec="wsf/${num}/${b.src}" src="${BLANK}"`) : `<p class="sm">🔒 この部分は合言葉を入れると表示されます。<button data-unlock="1" style="font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:36px;padding:0 10px;cursor:pointer">合言葉を入れる</button></p>`;
@@ -900,7 +950,8 @@ function render() {
 
 // ===== 操作 =====
 document.addEventListener('click', ev => {
-  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk],[data-whn]'); if (!t) return;
+  const t = ev.target.closest('[data-tab],[data-pick],[data-fmt],[data-zoom],[data-unlock],[data-bk],[data-whn],[data-pq]'); if (!t) return;
+  if (t.dataset.pq) { if ($('qsheet')) openPq(t.dataset.pq.split(','), t.closest('li')); return; }
   if (t.dataset.whn) { openWh(t.dataset.whn); return; }
   if (t.dataset.bk) { openBackup(); return; }
   if (t.dataset.unlock) { lockForm('授業内容、授業プリント、過去問の問題文と解説は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。'); return; }

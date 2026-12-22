@@ -388,6 +388,19 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 .pbk{margin:14px 0 0;padding:10px 12px;border:1px dashed var(--gold);border-radius:10px;background:none;color:var(--gold);font:inherit;font-size:13px;font-weight:700;line-height:1.5;text-align:left;cursor:pointer}
 .ppw{margin:0 calc(50% - 50vw) 10px!important;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .ppw .pp{max-width:900px;margin:0 auto}
+/* 要点の「過去問の正しい文」から開く、実際の問題 */
+.pqb{display:inline-block;margin:2px 0 2px 6px;padding:3px 10px;border:1.5px solid var(--pink);background:var(--pinkbg);color:var(--pink);border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;line-height:1.5;cursor:pointer;white-space:nowrap;vertical-align:baseline}
+#qsheet{z-index:75!important}#qsheet .back{z-index:76}
+.pqsrc{border-left:4px solid var(--pink);background:var(--pinkbg);border-radius:8px;padding:8px 12px;margin:0 0 12px}
+.pqsrc span{display:block;font-size:12px;font-weight:700;color:var(--pink)}.pqsrc p{margin:2px 0 0;line-height:1.7}
+.pqt{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 8px}
+.pqc{margin-bottom:14px}.pqc .meta{margin-bottom:8px}.pqc .badge{white-space:normal}
+.pqc .pqrv{width:100%;margin-top:10px}
+.pqa{border-top:1px dashed var(--line);margin-top:10px;padding-top:12px}
+.pqa .pqr{font-weight:700;color:var(--ok);margin:0 0 6px;line-height:1.6}
+.pqpg{margin:0 -17px 10px;border-top:1px solid var(--line)}
+.pqn{display:flex;gap:6px}.pqn .pk.right{background:var(--ok);border-color:var(--ok);color:#fff}.pqn .pk.wrong{background:var(--ng);border-color:var(--ng);color:#fff}
+.pqf{text-align:center;color:var(--sub)}
 </style>
 </head>
 <body>
@@ -419,7 +432,8 @@ body.qa .bar i{background:var(--qa)}body.qa .score b{color:var(--qa)}
 <button data-tab="ws" id="tabws" hidden><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5"/></svg><span>プリント</span></button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div><button class="btn reveal back" id="sheetBack">▶ 問題にもどる</button></div>
+<div class="sheet" id="qsheet"><div class="in" id="qsheetIn"></div><button class="btn reveal back" id="qsheetBack">▶ もどる</button></div>
 <div class="zoom" id="zoom"><div class="zb"><button id="zbig">拡大</button><button id="zclose">閉じる</button></div><img id="zimg" alt=""></div>
-<script src="app.js?v=2e228a1a"></script>
+<script src="app.js?v=f02cba93"></script>
 </body>
 </html>
