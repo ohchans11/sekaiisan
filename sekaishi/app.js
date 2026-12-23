@@ -380,7 +380,7 @@ function renderPastPages(c, cnt) {
   bar.querySelectorAll('.pk').forEach(b => b.onclick = () => pick(+b.dataset.k));
   // 同じ資料の続きの問題は、設問の位置から表示する（新しい資料は上から読む）
   if (cont) setTimeout(() => { const el = st.querySelector('.ppm') || $('ppq'); if (!el || !el.isConnected) return;
-    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - 70) }); }, 80);
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 38 : 70)) }); }, 80);
 }
 // 教材の確認問題・センターレベル問題は、選択肢を毎回並べかえて出す（正解がいつも同じ番号にならないように）。
 // 過去問は本番どおりの順。「a―正 b―誤」のような組合せの選択肢と、解説がA〜Dの記号で選択肢を指している問いも元の順のまま。
@@ -847,7 +847,7 @@ function renderRead() {
     <div class="read">${secs.map((s, i) => `<h3 id="sec${i}">${esc(name(s.title))}</h3>${s.lock ? wait : blocks(s.num, s.blocks)}`).join('')}</div>`;
   // 見出しが画面の上端（iPhoneでは時計の下のぼやける所）に隠れないよう、少し下に止める
   const sa = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  const top = el => window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 56 : 14)) });
+  const top = el => window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - document.querySelector('.safetop').offsetHeight - (sa ? 24 : 14)) });
   $('stage').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => top($('sec' + b.dataset.sec)));
   const wb = $('stage').querySelector('[data-wh]'); if (wb) wb.onclick = () => { const h = [...$('stage').querySelectorAll('.read h4')].find(x => /世界遺産/.test(x.textContent)); if (h) top(h); };
   bindWsf($('stage')); fillSec($('stage'));
