@@ -213,14 +213,17 @@ function choices(c) {
   return { opts, corr: opts.indexOf(ans) };
 }
 function nextInfo() { const t = today(); let tm = 0, wk = 0; (sel === 'due' ? allOf() : items()).forEach(x => { const s = rec(x.id); if (s) { if (s.d <= t + DAY) tm++; if (s.d <= t + 7 * DAY) wk++; } }); return `明日の復習：${tm}問　／　1週間以内：${wk}問`; }
+// 動画に出ない内容をふくむ問題の印と、答えのあとの一言
+const supBadge = c => c && c.sup ? '<span class="badge supb" title="この講の動画には出てこない内容をふくむ問題">動画外</span>' : '';
+const supNote = c => c && c.sup ? '<p class="supn">※ この講の動画には出てこない内容をふくむ問題です。センター試験レベルで知っておきたいこととして、教科書から補っています（要点の「教科書で補っておきたいこと」）。</p>' : '';
 function reviewList() {
   if (!sessList.length) return '';
   return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3><ol>${sessList.map(([id, ok]) => { const c = byId(id); if (!c) return '';
     if (c.kind === 'past') return `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.y}年 ${shortEx(c)} 第${c.dai}問 問${c.q}　${esc(c.th || '')}</div><div class="ra">${c.uv ? '' : '正解：' + (c.a == null ? '未確認' : c.a + 1) + '　'}${esc(c.tp || '')}</div></li>`;
     return c.kind === 'ichi'
-      ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.f}</div><div class="ra">答え：${esc(c.b)}${c.y ? '（' + esc(c.y) + '）' : ''}</div></li>`
-      : c.set === 'kj' ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${esc(c.a)}</div><div class="rt">${esc(c.ex)}</div></li>`
-      : `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}</div><div class="ra">答え：${MARK[c.set][c.ans]}　${esc(c.ch[c.ans])}</div><div class="rt">${esc(c.ex)}</div></li>`; }).join('')}</ol></div>`;
+      ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${c.f}${supBadge(c)}</div><div class="ra">答え：${esc(c.b)}${c.y ? '（' + esc(c.y) + '）' : ''}</div></li>`
+      : c.set === 'kj' ? `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}${supBadge(c)}</div><div class="ra">答え：${esc(c.a)}</div><div class="rt">${esc(c.ex)}</div></li>`
+      : `<li class="${ok ? 'okk' : 'ngg'}"><div class="rq">${ok ? '○' : '✕'} ${esc(c.q)}${supBadge(c)}</div><div class="ra">答え：${MARK[c.set][c.ans]}　${esc(c.ch[c.ans])}</div><div class="rt">${esc(c.ex)}</div></li>`; }).join('')}</ol></div>`;
 }
 // 終わりの画面：今回の結果（○と✕）と、この範囲の全体で「何問中何問」覚えたかを分けて出す
 const sessLine = () => `<p class="sess">今回の${sessOk + sessNg}問　<b class="o">○ ${sessOk}問</b>　<b class="x">✕ ${sessNg}問</b>${sessNg && mode === 'm3' ? '<small>✕の問題は、次の回にもう一度出ます。</small>' : ''}</p>`;
@@ -259,11 +262,12 @@ function renderRun() {
   const s = rec(c.id), stage = !s ? 'はじめて' : (s.b > 0 ? '復習' + s.b + '回目' : 'もう一度');
   // 世界遺産と関連させた問題には印を付ける。復習（両方が混ざる）では、純粋な世界史の問題にも印を付けて区別する
   const kindb = c.kind === 'ichi' ? (isWh(c) ? '<span class="badge whb">世界遺産</span>' : sel === 'due' ? '<span class="badge">世界史</span>' : '') : '';
-  const where = kindb + ((sel === 'due' || sel === 'isan' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '');
+  // 動画に出ない内容（要点の「教科書で補っておきたいこと」）をふくむ問題には印を付ける。データの sup は tools/sup_mark.py が決める
+  const where = kindb + supBadge(c) + ((sel === 'due' || sel === 'isan' || sel[0] === 'w') && c.num ? `<span class="badge">${c.num} ${esc(eps[c.num].title)}</span>` : '');
   const cnt = `<span class="count">${stage}　あと ${queue.length} 問</span>`;
   if (c.kind === 'ichi') {
     st.innerHTML = `<div class="meta"><span class="site">問${c.no}</span><span class="star" title="頻出度">${'★'.repeat(c.star)}${'☆'.repeat(5 - c.star)}</span>${where}${cnt}</div>
-      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${c.wh ? whChip(c.wh) : ''}${figHtml(c)}${noteBtn(c)}</div>
+      <p class="q">${c.f}</p><div class="ans" id="ans"><div class="a">${c.b}</div>${c.y ? `<p class="y">${esc(c.y)}</p>` : ''}${c.x ? `<p class="ex"><b>解説</b>　${c.x}</p>` : ''}${supNote(c)}${c.wh ? whChip(c.wh) : ''}${figHtml(c)}${noteBtn(c)}</div>
       <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
     if (fmt === 'mc') { mc(null, null, c); bindNote(c); return; }
     $('rv').onclick = reveal; bindNote(c); return;
@@ -276,7 +280,7 @@ function renderRun() {
   const pf = pp && pp.fig && pp.img ? `<figure class="pfig"><img ${pimg(pp.img)} alt="${esc(c.src)}の図（原本）" data-zoom></figure><p class="sm figno">もとの問題の図です。タップすると大きく表示します。</p>` : '';
   st.innerHTML = `<div class="meta"><span class="site">${SETN[c.set]}</span>${c.src ? `<span class="badge kako">${esc(c.src)}</span>` : ''}${where}${cnt}</div>${pf}
     <p class="q">${esc((pf ? c.q.replace(/(このページのあとの|下の)「過去問の図」/, '上の図') : c.q).replace(/\u3000([a-c])\u3000/g, '\n$1　'))}</p>
-    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${figHtml(c)}${noteBtn(c)}</div><div class="actions" id="act"></div>`;
+    <div class="ans" id="ans"><p class="ex"><b>解説</b>　${esc(v.ex)}</p>${supNote(c)}${figHtml(c)}${noteBtn(c)}</div><div class="actions" id="act"></div>`;
   if (pf) fillSec(st);
   mc(v.ch.map(esc), v.ans, c); bindNote(c);
 }
@@ -298,7 +302,7 @@ function renderKj(c, cnt, where) {
     <p class="q">${esc(c.q)}</p>
     <form id="kjf" autocomplete="off"><input id="kjin" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="答えを書く（書かずに思い浮かべるだけでもOK）" aria-label="答え" class="kjin"></form>
     <div class="verdict" id="kjv"></div>
-    <div class="ans" id="ans"><div class="a">${esc(c.a)}</div>${c.ex ? `<p class="ex"><b>解説</b>　${esc(c.ex)}</p>` : ''}${figHtml(c)}${noteBtn(c)}</div>
+    <div class="ans" id="ans"><div class="a">${esc(c.a)}</div>${c.ex ? `<p class="ex"><b>解説</b>　${esc(c.ex)}</p>` : ''}${supNote(c)}${figHtml(c)}${noteBtn(c)}</div>
     <div class="actions" id="act"><button class="btn reveal" id="kjgo">答え合わせ</button></div>`;
   bindNote(c);
   const go = () => {
