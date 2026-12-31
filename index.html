@@ -592,6 +592,19 @@ html.hs-lock{overflow:hidden}
 .tocr .t{flex:1;min-width:0;background:none;border:0;padding:9px 0;text-align:left;font:inherit;font-size:15px;font-weight:700;line-height:1.5;color:var(--ai-t);cursor:pointer}
 .tocr small{flex:none;max-width:42%;font-size:12px;color:var(--sub);text-align:right;line-height:1.35}
 .tocr.v .t{color:var(--ink)}
+/* v36：遺産ごとの「覚えた数／問題数」。行の下の線が、そのまま進み具合の棒になる */
+.tocr.hq{position:relative;border-bottom:0;padding-bottom:4px}
+.tocr.hq small b{font-size:15px;color:var(--ink)}
+.tocr.hq small .c{display:block;font-size:11.5px}
+.tocr.hq.full small b{color:var(--ok)}
+.tocp{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex;background:var(--line);border-radius:2px;overflow:hidden}
+.tocp i{display:block;height:100%;background:var(--ok)}
+.tocp i.pv{opacity:.38}
+.toch small b{font-weight:700;color:var(--ink)}
+.toch.full small,.toch.full small b{color:var(--ok)}
+.tocsum{margin:10px 14px 0;font-size:13px;line-height:1.6;color:var(--sub)}
+.tocsum b{color:var(--ink);font-size:15px}
+.hs-hq b{color:var(--ink)}
 .tocr.v .ytb{width:44px;height:36px}.tocr.v .ytb svg{width:34px;height:24px}
 .tocsub{margin:10px 14px 0;font-size:12.5px;color:var(--sub);line-height:1.5}
 .tocback{align-self:flex-start;margin:0 0 10px;padding:7px 14px 7px 10px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ai-t);border-radius:999px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
@@ -2451,6 +2464,7 @@ function herHtml(e){ const H=herInit(), c3=e.s3>=0?DECKS.san3[e.s3]:null, nm=c3?
   return `<h2 class="hs-h">${rb(esc(e.t))}${imp?`<small class="s${imp}">${STARS[imp]}</small>`:''}</h2>
     ${chips.length?`<div class="hs-meta">${chips.map(([l,v])=>`<span><i>${l}</i>${rb(esc(v))}</span>`).join('')}</div>`:''}
     ${(ch||pg)?`<p class="hs-ch hs-nolink">${ch?esc(ch):''}${ch&&pg?'　':''}${pg&&pg!=='x'?'📘 2級テキスト p.'+esc(pg):''}</p>`:''}
+    ${hqLine(e)}
     <div class="hs-wh hs-nolink" data-whk="${esc(e.k)}" hidden></div>
     <div class="hs-wh hs-nolink"><a class="hs-whl yt" href="${ytFind(e)}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i><span>YouTubeで公式の動画をさがす<small>「旅するように学ぶ世界遺産」を、この遺産の名前で検索</small></span></a></div>
     ${c3&&c3.cty&&c3.lat!=null?san3MapHtml(c3):(hx?san3MapHtml(hx):'')}
@@ -2801,6 +2815,25 @@ const ytUrl=id=>'https://www.youtube.com/watch?v='+encodeURIComponent(id);
 const ytFind=e=>'https://www.youtube.com/results?search_query='+encodeURIComponent('世界遺産検定 旅するように学ぶ世界遺産 '+core(e.sh||e.hl||e.t));
 const TOC_LS='sekai3-toc-open';
 function tocOpen(){ try{ const a=JSON.parse(ls.get(TOC_LS)||'null'); if(Array.isArray(a)) return a; }catch(e){} return []; }
+// ===== v36：遺産ごとに「何問中 何問 覚えたか」（世界史の学習ノートの「講を選ぶ」と同じ考え方）=====
+// その級のセットの問題を、どの遺産の問題かで分ける（決め方は heritOf と同じ。基礎知識のテーマは別に数える）
+// fuku（12月の復習）は日本 文章4択の写しなので、二重に数えないよう外す
+let HQ_C={};
+function hqIndex(g){ if(HQ_C[g]) return HQ_C[g]; const by={}; herInit();
+  Object.keys(DECKS).forEach(d=>{ if(gradeOf(d)!==g||d==='kb'||d==='fuku') return; DECKS[d].forEach((c,i)=>{ let nm='';
+      if(d==='san3'||c.kind==='ls') nm=c.a; else if(c.h) nm=c.h; else nm=core(String(c.site||'').split('｜').pop()).replace(/\s*\d{4}年.*$/,'');
+      if(!nm) return; const k=herKey(HER_VAR[nm]||nm); if(!k) return; (by[k]||(by[k]=[])).push([d,i]); }); });
+  return (HQ_C[g]=by); }
+// 覚えた（k）・1回正解して確かめ待ち（pv）・全部（n）
+function hqStat(list,cache){ let n=0,k=0,pv=0; (list||[]).forEach(([d,i])=>{ const r=(cache[d]||(cache[d]=srsOf(d)))[i]; n++; if(KN(r)) k++; else if(PV(r)) pv++; }); return {n,k,pv}; }
+const hqBar=st=>st.n?`<i class="tocp" aria-hidden="true"><i style="width:${st.k/st.n*100}%"></i><i class="pv" style="width:${st.pv/st.n*100}%"></i></i>`:'<i class="tocp" aria-hidden="true"></i>';
+const hqNum=st=>st.n?`<b>${st.k}</b>/${st.n}問`:'';
+// 遺産ページに出す1行：セットごとの内訳つき
+function hqLine(e){ const g=curGrade(), list=hqIndex(g)[e.k]||[]; if(!list.length) return ''; const cache={}, st=hqStat(list,cache), by={};
+  const lab=d=>({w1:'一問一答'})[d]||DFORM[d]||CAT_NAME[d]||d;   // 同じ形式（文章4択など）のセットは、まとめて1つに数える
+  list.forEach(x=>{ const l=lab(x[0]); (by[l]||(by[l]=[])).push(x); });
+  const parts=Object.keys(by).map(l=>{ const t=hqStat(by[l],cache); return esc(l)+' '+t.k+'/'+t.n; });
+  return `<p class="hs-ch hs-nolink hs-hq">✏️ この遺産の問題：覚えた <b>${st.k}</b>/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}${parts.length>1?'（'+parts.join('、')+'）':''}</p>`; }
 // 遺産を、日本の遺産 → 2級テキストの章の順にまとめる
 function herGroups(){ const H=herInit(), gs=[], gi={};
   const put=(g,e)=>{ if(!(g in gi)){ gi[g]=gs.length; gs.push([g,[]]); } gs[gi[g]][1].push(e); };
@@ -2812,27 +2845,31 @@ function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT
   $('sub').textContent=g+'級 目次';
   let cd=''; if(ex){ const ms=Date.parse(ex[0])-Date.now(); if(ms>0){ const h=Math.floor(ms/3600000); cd=ex[1]+'・'+(h>=48?`あと${Math.floor(h/24)}日`:`あと${h}時間`); } }
   const S=planSteps(g), pe=planEst(g,S,S.map(st=>stepInfo(st,g))), est=pe?pe.lo:estScore(g).tot;
-  const head=(k,t,n)=>`<button type="button" class="toch" data-tk="${esc(k)}" aria-expanded="${open.includes(k)}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${esc(t)}</span><small>${esc(n)}</small></button>`;
+  const head=(k,t,n,full)=>`<button type="button" class="toch${full?' full':''}" data-tk="${esc(k)}" aria-expanded="${open.includes(k)}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${esc(t)}</span><small>${n}</small></button>`;
+  const HQ=hqIndex(g), cache={}, sumOf=sts=>sts.reduce((a,x)=>({n:a.n+x.n,k:a.k+x.k,pv:a.pv+x.pv}),{n:0,k:0,pv:0}), isFull=st=>st.n>0&&st.k===st.n;
   const vrow=(v,pre)=>`<a class="tocr v" href="${ytUrl(v[0])}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i><span class="t">${esc((pre||'')+v[1])}</span>${v[2]?`<small>${esc(v[2])}</small>`:''}</a>`;
   const yl=ix=>(ix&&ix.length)?`<span class="yl">${ix.map((i,n)=>`<a href="${ytUrl(vs[i][0])}" target="_blank" rel="noopener" aria-label="公式動画 ${esc(vs[i][1])} をYouTubeで開く">${YT_SVG}動画${'①②③'[n]}</a>`).join('')}</span>`:'';
   const cshort=c=>{ const m=/（(\d+か国)）/.exec(c); if(m) return m[1]; const ps=c.split(/[／、]|及び/); return ps.length>1?ps[0]+'ほか':c; };   // 国が多い遺産は「7か国」「スペインほか」と短く
-  const hrow=e=>{ const c=cshort(herCty(e)); return `<div class="tocr"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button>${c?`<small>${esc(c)}</small>`:''}</div>`; };
+  const hst=e=>hqStat(HQ[e.k],cache);
+  const hrow=e=>{ const c=cshort(herCty(e)), st=hst(e); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button><small>${hqNum(st)}${c?`<span class="c">${esc(c)}</span>`:''}</small>${hqBar(st)}</div>`; };
   let h=`<div class="tocbar"><div class="tt"><b>${g}級の目次</b><small>${esc(cd||('公式テキスト『'+YT_BOOK[g]+'』'))}</small></div><a class="ytb" href="${YT_CH}" target="_blank" rel="noopener" aria-label="世界遺産検定の公式YouTubeチャンネルを開く">${YT_SVG}</a></div>
     <button type="button" class="tocplan" id="tocPlan"><span><b>🚩 合格プラン（スケジュール）</b><small>推定 ${est}点・${est>=60?'合格ラインの60点をこえています':'合格ラインの60点まで あと'+(60-est)+'点'}。今やることを見る</small></span></button>
     <div class="toc hs-nolink">`;
   // 公式の学習動画
-  h+=head('yt','公式の学習動画（YouTube）',vs.length+'本')+(open.includes('yt')?vs.map(v=>vrow(v)).join('')+`<a class="tocr v" href="${YT_CH}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i><span class="t">公式チャンネル「旅するように学ぶ世界遺産」</span><small>遺産ごとの短い動画</small></a>`:'');
+  h+=head('yt','公式の学習動画（YouTube）',esc(vs.length+'本'))+(open.includes('yt')?vs.map(v=>vrow(v)).join('')+`<a class="tocr v" href="${YT_CH}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i><span class="t">公式チャンネル「旅するように学ぶ世界遺産」</span><small>遺産ごとの短い動画</small></a>`:'');
   // 3級：テキスト原文の目次（章ごと）
   if(g==='3'){ const fl=genFlat(), chs=[]; fl.forEach(x=>{ const c=String(x.tn).split('-')[0]; let o=chs.find(y=>y[0]===c); if(!o) chs.push(o=[c,[]]); o[1].push(x); });
     h+=`<p class="tocg"><span>${esc(GEN_BOOK)}（原文）</span></p>`+chs.map(([c,xs])=>{ const k='g'+c;
-      return head(k,'第'+c+'章',xs.length+'項目')+(open.includes(k)?xs.map(x=>{ const hk=genOf(x.i); return `<div class="tocr"><button type="button" class="t" ${hk?`data-hk="${esc(hk)}"`:`data-tg="${x.i}"`}>${rb(esc(x.n))}</button><small>${esc(x.tn)} ${esc(x.tt)}</small></div>`; }).join(''):''); }).join(''); }
+      return head(k,'第'+c+'章',esc(xs.length+'項目'))+(open.includes(k)?xs.map(x=>{ const hk=genOf(x.i); return `<div class="tocr"><button type="button" class="t" ${hk?`data-hk="${esc(hk)}"`:`data-tg="${x.i}"`}>${rb(esc(x.n))}</button><small>${esc(x.tn)} ${esc(x.tt)}</small></div>`; }).join(''):''); }).join(''); }
   // 基礎知識（くわしいノートのテーマ）
   if(g==='2'){ const tf=herTf().list;
-    h+=`<p class="tocg"><span>基礎知識</span>${yl(sec.base)}</p>`+head('kb','世界遺産の基礎知識',tf.length+'テーマ')+(open.includes('kb')?tf.map(t=>`<div class="tocr"><button type="button" class="t" data-nk="t" data-nj="${t.j}">${rb(esc(t.h))}</button>${t.pg?`<small>p.${esc(t.pg)}</small>`:''}</div>`).join(''):''); }
+    const tst=t=>hqStat(t.ids.map(i=>['kb',i]),cache), ta=sumOf(tf.map(tst));
+    h+=`<p class="tocg"><span>基礎知識</span>${yl(sec.base)}</p>`+head('kb','世界遺産の基礎知識',hqNum(ta),isFull(ta))+(open.includes('kb')?tf.map(t=>{ const st=tst(t); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-nk="t" data-nj="${t.j}">${rb(esc(t.h))}</button><small>${hqNum(st)}${t.pg?`<span class="c">p.${esc(t.pg)}</span>`:''}</small>${hqBar(st)}</div>`; }).join(''):''); }
   // 日本の遺産・世界の遺産（章ごと）
   const gs=herGroups(), jp=gs.filter(x=>x[0]==='日本の遺産'), wd=gs.filter(x=>x[0]!=='日本の遺産');
-  const sect=([t,es])=>head('h:'+t,t,es.length+'件')+(open.includes('h:'+t)?es.map(hrow).join(''):'');
-  h+=`<p class="tocg"><span>日本の遺産</span>${yl(sec.japan)}</p>`+jp.map(sect).join('');
+  const sect=([t,es])=>{ const a=sumOf(es.map(hst)); return head('h:'+t,t,a.n?hqNum(a):esc(es.length+'件'),isFull(a))+(open.includes('h:'+t)?es.map(hrow).join(''):''); };
+  const all=sumOf(gs.map(x=>sumOf(x[1].map(hst))));
+  h+=(all.n?`<p class="tocsum">遺産の問題：覚えた <b>${all.k}</b> / ${all.n}問${all.pv?'（ほかに確かめ待ち '+all.pv+'問）':''}<br>右の数字は「覚えた問題／その遺産の問題」です。うすい緑は、1回正解して確かめ待ちの問題。</p>`:'')+`<p class="tocg"><span>日本の遺産</span>${yl(sec.japan)}</p>`+jp.map(sect).join('');
   h+=`<p class="tocg"><span>${g==='2'?'世界の遺産（テーマ別）':'世界の遺産（2級テキストの章）'}</span>${yl(sec.world)}</p>`+wd.map(sect).join('');
   h+=`<p class="tocsub">名前を押すと、その遺産のページ（地図・写真・説明・ノート）が開きます。</p></div>`;
   $('stage').innerHTML=h; }
