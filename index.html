@@ -714,7 +714,8 @@ header.top{padding-top:24px}
 .hs2-hq li[data-hqgo] b::after{content:"›";margin-left:8px;font-weight:400;color:var(--sub)}
 /* v54：要点タブ＝遺産のページ（シートを下のタブの上にはめこむ） */
 .hs-pick,.hs-yt{display:none}
-.hs.dock{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px));z-index:50}
+.hs{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px))}   /* v63：上にかぶさる形のときも、下のタブは見えたまま（タブを押すとページを閉じて、その画面へ） */
+.hs.dock{z-index:50}
 .hs.dock #hsX{display:none}
 .hs.dock.dkc .hs-ttl,.hs.dock.dkc .hs2-h,.hs.dock.dkc .hs-body>.hs-h{display:none}
 .hs.dock .hs-fb{display:block}
