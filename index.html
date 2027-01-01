@@ -3396,10 +3396,33 @@ function hs2Quiz(e){ const list=hqIndex(curGrade())[e.k]||[]; if(!list.length) r
   const rows=Object.keys(by).map(l=>{ const t=hqStat(by[l],cache); return `<li${t.n&&t.k===t.n?' class="full"':''} role="button" tabindex="0" data-hqgo="${esc(e.k)}" data-hql="${esc(l)}"><span>${esc(l)}</span><b>${t.k}<i>/${t.n}</i></b><em><u style="width:${t.n?Math.round(t.k/t.n*100):0}%"></u></em></li>`; }).join('');
   return `<section class="hs-s hs-nolink"><h3>この遺産の問題<small>覚えた ${st.k}/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}</small></h3><ul class="hs2-hq">${rows}</ul><button type="button" class="btn reveal hs2-go" data-hqgo="${esc(e.k)}">この遺産の問題を解く</button></section>`; }
 // ===== v55（試し・モンゴルの1件）：pamon の写真を、遺産ページと目次のカードの見出しに。写真はアプリに入れず、pamon から直接読む。出典（pamon の表記どおり）を下に出す。読めなければ出さない =====
-const PAMON_IMG={'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock','オルホン渓谷の風景','川のほとりに集まる馬と、奥に見える遊牧民の住まい（ゲル）。遊牧民の暮らしを今に伝える景観。']};   // [ファイル, 出典, 名前, ひとこと（写真を見て、このアプリで書いたもの）]
+const PAMON_IMG={
+  '法隆寺地域の仏教建造物群':['2025/11/660_001_AdobeStock_1680984524_琢也-栂.jpg', '©琢也 栂/Adobe Stock', '法隆寺', ''],
+  '姫路城':['2025/08/661_001_AdobeStock_cPond-Thananat.jpg', '©Pond Thananat/AdobeStock', '姫路城', '白漆喰で塗りこめた外壁（総塗籠）の白さから、「白鷺城」と呼ばれる。'],
+  '屋久島':['2025/11/662_001_AdobeStock_cakira1201.jpg', '©akira1201/Adobe Stock', '屋久杉', '樹齢1,000年を超えるスギを「屋久杉」という。'],
+  '白神山地':['2025/08/DSC_1515.jpg', '©宮澤光', '白神山地のブナ林', '多様な動植物が息づくブナ林が広がる。'],
+  'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock','オルホン渓谷の風景','川のほとりに集まる馬と、奥に見える遊牧民の住まい（ゲル）。遊牧民の暮らしを今に伝える景観。']};   // [ファイル, 出典, 名前, ひとこと（写真を見て、このアプリで書いたもの）]
 const pamonImg=e=>{ const x=e&&PAMON_IMG[e.k]; return x?{src:PAMON+'wp-content/uploads/'+x[0],cr:x[1]}:null; };
 // v58（試し）：pamon のギャラリーの写真も「地図・写真」に並べる。[ファイル, ひとこと, 出典]。写真は pamon から直接読む
-const PAMON_GAL={'オルホン渓谷の文化的景観':[   // [ファイル, 名前, 出典, ひとこと（pamon の説明にある事実を、このアプリの言葉で短くまとめたもの。文の写しではない）]
+const PAMON_GAL={
+ '法隆寺地域の仏教建造物群':[
+  ['2026/12/660-01_001_AdobeStock_1984332864_chanman48.jpg', '法隆寺西院（西院伽藍）', '©chanman48/Adobe Stock', '中門・五重塔・金堂・大講堂からなる。建物の並びが左右非対称の「法隆寺式伽藍配置」。'],
+  ['2026/12/660-02_001_AdobeStock_1984328440_chanman48.jpg', '金堂', '©chanman48/Adobe Stock', '二層で、初層に裳階（もこし）が付く。屋根は入母屋造。中国の南北朝時代の様式の特徴が見られる。'],
+  ['2026/12/660-03_001_AdobeStock_1984327471_chanman48.jpg', '五重塔', '©chanman48/Adobe Stock', '高さ32.45m。金堂と東西に並ぶ。日本最古の木造五重塔とされる。'],
+  ['2026/12/660-04_001_AdobeStock_1981582861_博巳-川尻.jpg', '法隆寺東院（東院伽藍）', '©博巳 川尻/Adobe Stock', '聖徳太子の宮殿だった斑鳩宮の跡にある。夢殿と伝法堂のほかは、13世紀に建て替えられた。'],
+  ['2026/12/660-05_001_AdobeStock_1984332476_chanman48.jpg', '夢殿', '©chanman48/Adobe Stock', '東院にある八角円堂。本尊は、聖徳太子と同じ背丈とされる救世観音菩薩立像（秘仏）。鎌倉時代に大改修された。'],
+  ['2026/12/660-06_001_AdobeStock_268340795_ndk100.jpg', '法起寺の三重塔', '©ndk100/Adobe Stock', '706年の建立で、高さ約24m。日本に現存する最古の木造三重塔とされ、「斑鳩三塔」のひとつ。']],
+ '姫路城':[
+  ['2025/08/661_002_c大澤暁.jpg', '狭間（さま）', '©大澤暁', '城壁にあけた小窓。矢や鉄砲を撃つためのもの。'],
+  ['2025/08/661_003_AdobeStock_cCarmen-Romero.jpg', '西の丸長局の百間廊下', '©Carmen Romero/AdobeStock', ''],
+  ['2025/08/661_004_AdobeStock_cZK-scaled.jpeg', '平成の大修理のあとの白壁', '©ZK/AdobeStock', '2009年からの平成の大修理で外壁の漆喰が塗り替えられ、白さがよみがえった。']],
+ '屋久島':[
+  ['2025/11/662_002_AdobeStock_cura-ho.jpg', 'ウィルソン株', '©ura ho/Adobe Stock', '緩衝地帯（バッファー・ゾーン）にある。'],
+  ['2025/11/662_003_AdobeStock_382853069cＫＩＯＫＥＮ.jpg', 'ヤクシカ', '©ＫＩＯＫＥＮ/Adobe Stock', '屋久島の固有亜種。ニホンジカの6亜種のうち、体がもっとも小さい。']],
+ '白神山地':[
+  ['2025/08/663_002_青森県観光情報サイト（クレジット不用）2006_暗門の滝.jpg', '暗門の滝', '©青森県観光情報サイト', '3つの大きな滝が連なる名勝。'],
+  ['2025/08/663_004_白神山地ビジターセンター.jpg', 'アオモリマンテマ', '©白神山地ビジターセンター', '青森県と秋田県の固有種。']],
+ 'オルホン渓谷の文化的景観':[   // [ファイル, 名前, 出典, ひとこと（pamon の説明にある事実を、このアプリの言葉で短くまとめたもの。文の写しではない）]
   ['2025/10/1081_002_AdobeStock_cPecold.jpg','ソボルガン塔','©Pecold/Adobe Stock','エルデネ・ゾー寺院の仏塔。エルデネ・ゾーはモンゴル最古の寺院で、モンゴル仏教の中心地のひとつ。'],
   ['2025/10/1081_003_AdobeStock_cPecold.jpg','亀趺（きふ）','©Pecold/Adobe Stock','亀の形をした台座。中国から伝わったとみられ、日本にも似た形のものがある。'],
   ['2025/10/1081_004_オルホン川_AdobeStock_1560767785_cHortiguela-scaled.jpeg','オルホン川','©Hortigüela/Adobe Stock','登録範囲の中央を流れる川。'],
