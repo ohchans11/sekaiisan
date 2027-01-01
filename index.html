@@ -640,7 +640,14 @@ header.top{padding-top:24px;margin-bottom:6px}
 .thero-cap rt{color:#fff}
 .thero-cr{display:block;font-style:normal;font-size:9.5px;opacity:.8;margin-top:3px}
 /* v66：遺産ページの地図は横に2つ並べて、縦を小さく。押すと大きくなる（もう一度押すともどる） */
-.hs2-pane .s3cv{display:flex;gap:0;margin:0 -16px;cursor:pointer}   /* v67：すき間なし・カードの端から端まで。左（周辺・正方形）1：右（世界）2 で高さがそろう */
+/* v77：地図は、どの画面でも横に2つ（周辺＝正方形1：世界2）。押すと大きくなる。説明の文と「画像をさがす」は出さない */
+.s3cv{display:flex;gap:1px;background:var(--line);cursor:pointer;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.s3cv canvas{flex:1 1 0;width:0;min-width:0;height:auto;border:0;border-radius:0}
+.s3cv canvas[data-z="0"]{flex-grow:2}
+.s3cv.big{display:block}
+.s3cv.big canvas{width:100%;display:block}
+.s3cap,.ph-l{display:none}
+.hs2-pane .s3cv{display:flex;gap:1px;margin:0 -16px;cursor:pointer;border:0;border-radius:0}   /* v67：すき間なし・カードの端から端まで。左（周辺・正方形）1：右（世界）2 で高さがそろう */
 .hs2-pane .s3cv canvas{flex:1 1 0;width:0;min-width:0;height:auto;border:0;border-radius:0}
 .hs2-pane .s3cv canvas[data-z="0"]{flex-grow:2}
 .hs2-pane .s3cv.big{display:block}
@@ -1722,7 +1729,7 @@ function kuniIndex(){ if(KUNI) return KUNI; const cs=DECKS.san3||[], g={}, order
   cs.forEach((c,i)=>{ const L=ctyParse(c.cty); L.list.forEach((n,j)=>{ if(!(n in g)){ g[n]={c:n,r:(n in RG_OF)?RG_OF[n]:3,ids:[],sub:{}}; order.push(n); } g[n].ids.push(i); if(L.sub) g[n].sub[i]=L.sub; if(j===0) rgOf[i]=g[n].r; seen[g[n].r].add(i); }); });
   const groups=order.map(n=>g[n]).sort((a,b)=>a.r-b.r||(a.c==='複数の国にまたがる遺産')-(b.c==='複数の国にまたがる遺産')||b.ids.length-a.ids.length||a.c.localeCompare(b.c,'ja'));
   return KUNI={groups,rgOf,cnt:seen.map(x=>x.size)}; }
-function san3MapHtml(c,sq){ if(!c.cty) return ''; return `<div class="s3map"><div class="s3cty">📍 ${esc(c.cty)}</div><div class="s3cv"><canvas width="${sq?560:720}" height="${sq?560:440}" data-z="1"></canvas><canvas width="720" height="360" data-z="0"></canvas></div><div class="s3cap">周辺の地図と世界地図（赤い点が遺産の場所、黄色がその国）</div></div>`; }
+function san3MapHtml(c,sq){ if(!c.cty) return ''; return `<div class="s3map"><div class="s3cty">📍 ${esc(c.cty)}</div><div class="s3cv"><canvas width="560" height="560" data-z="1"></canvas><canvas width="720" height="360" data-z="0"></canvas></div><div class="s3cap">周辺の地図と世界地図（赤い点が遺産の場所、黄色がその国）</div></div>`; }
 function san3MapDraw(root,c){ root.querySelectorAll('.s3map canvas').forEach(cv=>drawMap(cv,c.lat,c.lon,cv.dataset.z==='1'?(Math.abs(c.lat)>55?60:34):360)); }
 // 文章4択：出すたびに「正しいもの／正しくないもの」と選択肢を入れかえる
 // ---- 文章4択（基礎知識・日本の遺産）：同じテーマの文を4つ並べる。[正|誤|誤] の部分を入れ替えて誤りの文を作る ----
@@ -3501,7 +3508,7 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
 // タブの切り替え。地図は、見えるようになってから描き直す（かくれている間は大きさが決まらないので）
 document.addEventListener('click',ev=>{ const T=ev.target&&ev.target.closest?ev.target:null; if(!T) return;
   const tb=T.closest('[data-hs2tab]'), sb=T.closest('[data-hs2sib]'), body=$('hsBody');
-  { const mv=T.closest('.hs2-pane .s3cv'); if(mv){ mv.classList.toggle('big'); return; } }
+  { const mv=T.closest('.s3cv'); if(mv){ mv.classList.toggle('big'); return; } }
   { const hv=T.closest('.hs2-hero img'); if(hv){ hv.closest('.hs2-hero').classList.toggle('big'); return; } }
   if(T.closest('[data-hs2sum]')){ herClose(); SUM_FROMQ=null; setViewUI('note'); openNoteFor(deck); $('sub').textContent=curGrade()+'級 要点ノート'; updHead(); window.scrollTo({top:0}); return; }
   if(sb){ const box=body.querySelector('.hs2-sibs'); if(box){ box.hidden=!box.hidden; sb.setAttribute('aria-expanded',box.hidden?'false':'true'); if(!box.hidden) box.scrollIntoView({block:'nearest'}); } return; }
