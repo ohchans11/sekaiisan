@@ -623,6 +623,13 @@ html.hs-lock{overflow:hidden}
 .hs2-pane .gen .hs-meta{display:none}
 .hs2-tabs::before{content:"";position:absolute;left:-6px;right:-6px;top:-12px;height:12px;background:var(--paper)}
 .hs2-pane>.s3map,.hs2-pane>.ph{margin-top:12px}
+.hs2-pane .ph-s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;padding-bottom:0}
+.hs2-pane .ph-s figure{max-width:none;min-width:0}
+.hs2-pane .ph-s img{width:100%;height:118px;object-fit:cover}
+.hs2-pane .ph-s .ph-load,.hs2-pane .ph-s .ph-more{grid-column:1/-1}
+.hs2-pane .ph-s figcaption{overflow-wrap:anywhere}
+.hs2-pane .ph-s .ph-more{width:auto;height:48px}
+.hs2-pane .ph-s .ph-more small{display:inline;margin-left:6px}
 .hs2-hq{list-style:none;margin:0;padding:0}
 .hs2-hq li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:8px 0 9px;border-top:1px solid var(--line);font-size:14.5px}
 .hs2-hq li:first-child{border-top:0}
@@ -2579,7 +2586,8 @@ function herShow(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ')
   try{ photoLoad(body); }catch(x){}
   herLinkify(body,{own:e.k,strict:true}); body.scrollTop=0;   // 遺産ページの中では、その遺産自身の名前はリンクにしない
   try{ whFill(body); }catch(x){}
-  try{ gen2Fill(body); }catch(x){} }
+  try{ gen2Fill(body); }catch(x){}
+  try{ pamonFill(body); }catch(x){} }
 function herOpen(key){ const H=herInit(); if(key!=='@'&&key[0]!=='@'&&!H.by[key]){ key=herKey(key); if(!key) return; }
   const el=herEl(); if(!el.classList.contains('on')){ HS=[]; HS_Y=window.scrollY; el.classList.add('on'); document.documentElement.classList.add('hs-lock'); }
   if(HS[HS.length-1]!==key) HS.push(key); herShow(key); }
@@ -2843,13 +2851,15 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
     +(P.note?`<section class="hs-s"><h3>くわしいノート<small>${P.kbt?'基礎知識「'+esc(P.kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${P.note}</section>`:'')
     +(genHidesYomi(e)?'':yomiHtml(e));
   const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3):(P.hx?san3MapHtml(P.hx):''))+((phKnown(P.nm)||P.hx)?photoHtml(P.nm):'');
-  const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図',map],['hq','問題',hs2Quiz(e)]].filter(t=>t[2].trim());
+  const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図・写真',map],['hq','問題',hs2Quiz(e)]].filter(t=>t[2].trim());
+  const kw0=[]; (P.f3||[]).forEach(x=>String(x).replace(/【(.+?)】/g,(m,w)=>{ kw0.push(w); return m; }));
   return `<h2 class="hs-h hs2-h">${rb(esc(e.t))}${P.imp?`<small class="s${P.imp}">${STARS[P.imp]}</small>`:''}</h2>
     ${meta?`<p class="hs2-meta hs-nolink">${meta}</p>`:''}
     ${sub?`<p class="hs2-meta hs-nolink">${sub}</p>`:''}
     ${tabs.length>1?`<div class="hs2-tabs hs-nolink" role="tablist">${tabs.map((t,i)=>`<button type="button" class="hs2-tab" role="tab" data-hs2tab="${t[0]}" aria-selected="${i?'false':'true'}">${t[1]}</button>`).join('')}</div>`:''}
-    ${tabs.map((t,i)=>`<div class="hs2-pane" data-hs2pane="${t[0]}"${i?' hidden':''}>${t[2]}</div>`).join('')}
+    ${tabs.map((t,i)=>`<div class="hs2-pane" data-hs2pane="${t[0]}"${t[0]==='map'?` data-kw="${esc(JSON.stringify(kw0))}"`:''}${i?' hidden':''}>${t[2]}</div>`).join('')}
     <div class="hs2-rel hs-nolink"><p>関連</p><div class="hs2-relc">
+      <a class="hs2-pill" data-pamon="${esc(e.k)}" href="${esc(pamonUrl(e)||pamonFind(e))}" target="_blank" rel="noopener">pamon で読む</a>
       <span class="hs-wh" data-whk="${esc(e.k)}" hidden></span>
       <a class="hs2-pill" href="${ytFind(e)}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i>公式動画</a>
       ${P.sib.length>1?`<button type="button" class="hs2-pill" data-hs2sib aria-expanded="false">${P.sibT==='日本の世界遺産'?'日本の遺産':'同じ章の遺産'}（${P.sib.length}）</button>`:''}</div>
@@ -2862,8 +2872,36 @@ document.addEventListener('click',ev=>{ const T=ev.target&&ev.target.closest?ev.
   if(!tb) return; const k=tb.dataset.hs2tab;
   body.querySelectorAll('[data-hs2tab]').forEach(b=>b.setAttribute('aria-selected',b===tb?'true':'false'));
   body.querySelectorAll('[data-hs2pane]').forEach(x=>{ x.hidden=x.dataset.hs2pane!==k; });
-  if(k==='map'){ try{ const e=herInit().by[HS[HS.length-1]], c3=e&&e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(e&&HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); }catch(x){} try{ photoLoad(body); }catch(x){} }
+  if(k==='map'){ try{ const e=herInit().by[HS[HS.length-1]], c3=e&&e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(e&&HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); hs2KwPhotos(body,e); }catch(x){} try{ photoLoad(body); }catch(x){} }
   const bar=body.querySelector('.hs2-tabs'); if(bar&&body.scrollTop>bar.offsetTop) body.scrollTop=bar.offsetTop; });
+// ---- v43：地図・写真タブに、その遺産のキーワード（赤字・太字の語）の写真も並べる。タブを開いたときにだけ探しに行く
+function hs2Kws(e,base){ const out=[], add=w=>{ w=String(w||'').replace(/\{([^{}|]+)\|[^{}|]+\}/g,'$1').replace(/[★「」『』]/g,'').replace(/（[^）]*）/g,'').trim();
+    if(w.length<2||w.length>13||/[をがはでにや]|する|した|こと$/.test(w)||out.includes(w)||w===e.k||!phKwOk(w)) return; out.push(w); };
+  const scan=b=>{ if(b&&b[0]==='P') String(b[1]).replace(/\[\[(.+?)\]\]|\*\*(.+?)\*\*/g,(m,a,c)=>{ add(a||c); return m; }); };
+  (base||[]).forEach(add);
+  try{ const g2=GEN2&&GEN2.s[e.k]; if(g2) g2.b.forEach(scan); }catch(x){}
+  try{ const gi=genBy()[e.k]; if(GEN&&gi!=null) GEN.s[gi].b.forEach(scan); }catch(x){}
+  return out.slice(0,6); }
+function hs2KwPhotos(body,e){ const pane=body.querySelector('[data-hs2pane="map"]'); if(!pane||!e||pane.dataset.kwon) return; pane.dataset.kwon='1';
+  const main=pane.querySelector('div.ph:not(.phk)'); if(!main) return; let base=[]; try{ base=JSON.parse(pane.dataset.kw||'[]'); }catch(x){}
+  const h=hs2Kws(e,base).map(kw=>`<div class="ph phk" data-h="${esc(main.dataset.h)}" data-k="${esc(kw)}"><div class="ph-h">📷 「${rb(esc(kw))}」の写真<small></small></div><div class="ph-s"><span class="ph-load">写真をさがしています…</span></div><div class="ph-src"></div></div>`).join('');
+  if(h) main.insertAdjacentHTML('afterend',h); }
+// ---- v43：pamon（世界遺産検定の公式サイト「世界遺産ナビ」https://pamon.sekaken.jp ）の、その遺産のページへ飛ぶ
+// ページの住所は /wh-list/英語の名前/ 。対応が分かっているもの（PAMON_SEED と、この端末で一度調べたもの）は直接そのページへ。
+// 分からないものは、まず pamon の検索結果（?s=遺産名）へのリンクにしておき、裏で pamon に問い合わせて（wp-json の検索）、見つかったら直接のリンクに替えて端末に覚える。
+const PAMON='https://pamon.sekaken.jp/', PAMON_LS='sekai3-pamon';
+const PAMON_SEED={"オルホン渓谷の文化的景観":"orkhon-valley","アルルのローマ遺跡とロマネスク建築":"arles","ヴェゼール渓谷の装飾洞窟と先史遺跡":"vezere-valley","ヴェルサイユ宮殿と庭園":"versailles","カルパティア山脈と他のヨーロッパ地域のブナ原生林":"carpathians","コルドゥアン灯台":"cordouan","サラン・レ・バン大製塩所からアルケ・スナン王立製塩所までの天日塩生産所":"salins-les-bains","ストラスブール：グラン・ディルからヌースタットのヨーロッパの都市景観":"strasbourg","第一次世界大戦（西部戦線）の慰霊と記憶の場":"first-world-war-western-front","タプタプアテア":"taputapuatea","テ・ヘヌア・エナタ：マルケサス諸島":"te-henua-enata","モン・サン・ミシェルとその湾":"mont-saint-michel","イエローストーン国立公園":"yellowstone","マチュ・ピチュ":"machu-picchu","メンフィスのピラミッド地帯":"memphis","富士山―信仰の対象と芸術の源泉":"fujisan","飛鳥・藤原の宮都":"asuka-and-fujiwara","アントニ・ガウディの作品群":"antoni-gaudi","ル・コルビュジエの建築作品：近代建築運動への顕著な貢献":"le-corbusier"};
+const pamonQ=e=>String(e.t||e.k).split('：')[0].replace(/（[^）]*）/g,'').trim();
+const pamonFind=e=>PAMON+'?s='+encodeURIComponent(pamonQ(e));
+function pamonMem(){ try{ return JSON.parse(ls.get(PAMON_LS)||'{}')||{}; }catch(x){ return {}; } }
+function pamonUrl(e){ const s=PAMON_SEED[e.k]; if(s) return PAMON+'wh-list/'+s+'/'; const c=pamonMem()[e.k]; return (typeof c==='string'&&c.indexOf(PAMON+'wh-list/')===0)?c:''; }
+function pamonFill(body){ const a=body&&body.querySelector('a[data-pamon]'); if(!a) return; const k=a.dataset.pamon, e=herInit().by[k]; if(!e||pamonUrl(e)) return;
+  const nz=x=>hNorm(String(x).replace(/&#\d+;|&[a-z]+;/g,'')).replace(/[\s　・･·：:，,、。\-－–—―「」『』（）()]/g,'');
+  const ask=q=>fetch(PAMON+'wp-json/wp/v2/search?per_page=10&search='+encodeURIComponent(q)).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  (async()=>{ for(const q of [...new Set([String(e.t||e.k),pamonQ(e)])]){
+      const rs=(await ask(q)||[]).filter(x=>x&&x.subtype==='heritage'&&String(x.url||'').indexOf(PAMON+'wh-list/')===0);
+      const hit=rs.find(x=>nz(x.title)===nz(e.t||e.k))||(rs.length===1?rs[0]:null);
+      if(hit){ const m=pamonMem(); m[k]=hit.url; try{ ls.set(PAMON_LS,JSON.stringify(m)); }catch(x){} if(a.isConnected) a.href=hit.url; return; } } })(); }
 // ===== v38：2級テキストの原文（遺産ページに出す）=====
 // 3級テキストの原文（GEN）とは別の入れ物。同じ合言葉・同じ鍵であく（鍵は GEN_ENC.salt から作ったもの。端末に残した鍵 genbun-k1 がそのまま使える）。
 // 鍵がなくても見えるのは、遺産の名前とページ番号（GEN2_IX）だけ。中身（GEN2_ENC）は暗号化してある。
