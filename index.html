@@ -608,6 +608,29 @@ html.hs-lock{overflow:hidden}
 .tocr.v .ytb{width:44px;height:36px}.tocr.v .ytb svg{width:34px;height:24px}
 .tocsub{margin:10px 14px 0;font-size:12.5px;color:var(--sub);line-height:1.5}
 .tocback{align-self:flex-start;margin:0 0 10px;padding:7px 14px 7px 10px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ai-t);border-radius:999px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+/* v47：新しい形のページは、上をスリムに（さがす欄はたたむ・基本データ1行・タブを低く・原文の見出しの行をなくす） */
+.hs-fb{display:none}
+.hs.hs2 .hs-fb{display:block}
+.hs.hs2 .hs-bar{padding:calc(env(safe-area-inset-top,0px) + 4px) 10px 4px;gap:6px}
+.hs.hs2 .hs-b{font-size:12.5px;padding:5px 11px}
+.hs.hs2 .hs-ttl{font-size:12.5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hs.hs2:not(.finding) .hs-find{display:none}
+.hs.hs2 .hs-find{padding:6px 10px}
+.hs.hs2 .hs-body{padding-top:8px}
+.hs.hs2 .hs2-h{font-size:19px;line-height:1.35;margin:0 0 2px}
+.hs.hs2 .hs2-meta{font-size:12px;line-height:1.5}
+.hs.hs2 .hs2-tabs{margin:8px 0 0;padding:2px;border-radius:11px;top:-9px}
+.hs.hs2 .hs2-tabs::before{top:-8px;height:8px}
+.hs.hs2 .hs2-tab{min-height:32px;font-size:13.5px;border-radius:9px}
+.hs2-tab small{font-weight:400;font-size:10.5px;margin-left:3px}
+.hs.hs2 .hs2-pane>.hs-s:first-child,.hs.hs2 .hs2-pane>.s3map:first-child{margin-top:8px}
+.hs.hs2 .hs2-pane .gen,.hs.hs2 .hs2-pane .gen2{padding:8px 14px 12px}
+.hs.hs2 .hs2-pane .gen>h3:not(.gen-h),.hs.hs2 .hs2-pane .gen2>h3:not(.gen-h){font-size:0;gap:0;align-items:center;margin:0 0 2px;min-height:26px}
+.hs.hs2 .hs2-pane .gen>h3:not(.gen-h) small,.hs.hs2 .hs2-pane .gen2>h3:not(.gen-h) small{font-size:11.5px}
+.hs.hs2 .hs2-pane .gen .gen-tg{min-height:26px;font-size:12px;padding:0 10px}
+.hs.hs2 .hs2-pane .gen p{line-height:1.9}
+.hs.hs2 .hs2-pane .gen>h3+.gen-h{margin-top:0}
+.hs2-rel>p small{margin-left:.8em}
 /* v42：新しい版の知らせと、版の表示 */
 .upd-bar{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:2147483000;min-height:48px;border:0;border-radius:999px;background:var(--ai);color:var(--ai-ink);font:inherit;font-size:14.5px;font-weight:700;padding:8px 16px;box-shadow:0 4px 16px rgba(0,0,0,.28);cursor:pointer}
 .appver{margin:18px 0 4px;text-align:center;font-size:11.5px;color:var(--sub)}
@@ -2602,11 +2625,12 @@ function herIndexHtml(){ const H=herInit(), gs=[], gi={};
     <section class="hs-s hs-nolink"><h3>世界遺産<small>${H.list.length}件</small></h3>${gs.map(([g,es])=>`<details class="hs-d"><summary>${esc(g)}<small>${es.length}件</small></summary><div class="hs-chips">${es.map(x=>`<button type="button" class="hs-chip" data-hk="${esc(x.k)}">${rb(esc(x.sh||x.hl||x.t))}</button>`).join('')}</div></details>`).join('')}</section>`; }
 function herEl(){ let el=$('hsheet'); if(el) return el;
   el=document.createElement('div'); el.id='hsheet'; el.className='hs'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','世界遺産のページ');
-  el.innerHTML=`<div class="hs-bar"><button type="button" class="hs-b" id="hsBack">‹ もどる</button><span class="hs-ttl">世界遺産のページ</span><button type="button" class="hs-b" id="hsX">✕ 閉じる</button></div>
+  el.innerHTML=`<div class="hs-bar"><button type="button" class="hs-b" id="hsBack">‹ もどる</button><span class="hs-ttl">世界遺産のページ</span><button type="button" class="hs-b hs-fb" id="hsFind" aria-label="遺産名・国名・ノートの項目をさがす">🔎 さがす</button><button type="button" class="hs-b" id="hsX">✕ 閉じる</button></div>
     <div class="hs-find"><input id="hsQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="🔎 遺産名・国名・ノートの項目をさがす" aria-label="遺産名・国名・ノートの項目をさがす"><div id="hsR" class="hs-r" hidden></div></div>
     <div class="hs-body" id="hsBody"></div>`;
   document.body.appendChild(el);
   $('hsX').onclick=herClose; $('hsBack').onclick=herBack;
+  $('hsFind').onclick=()=>{ const on=el.classList.toggle('finding'); if(on){ try{ $('hsQ').focus(); }catch(x){} } else { $('hsQ').value=''; $('hsR').hidden=true; $('hsR').innerHTML=''; } };   // v47
   $('hsQ').oninput=()=>{ const q=$('hsQ').value.trim(), R=$('hsR'); if(!q){ R.hidden=true; R.innerHTML=''; return; }
     const es=herFind(q), ns=herNoteFind(q), gx=genFindHtml(q,es);   // gx＝テキスト原文からの結果
     R.innerHTML=(es.length||ns.length||gx)?es.map(e=>{ const c=herCty(e); return `<button type="button" class="hs-ri" data-hk="${esc(e.k)}">${c?`<small>${esc(c)}</small>`:''}<b>${rb(esc(e.t))}</b></button>`; }).join('')+ns.map(x=>`<button type="button" class="hs-ri" data-nk="${x[1]}" data-nj="${x[2]}"><small>ノート・${esc(x[3])}</small><b>${rb(esc(x[4]))}</b></button>`).join('')+gx:'<p class="hs-none">見つかりません。名前の一部（例：イエロー、年表）や国名（例：アメリカ）、ノートの中の言葉（例：募金）でためしてください。</p>';
@@ -2614,11 +2638,11 @@ function herEl(){ let el=$('hsheet'); if(el) return el;
   el.addEventListener('click',ev=>{ const b=ev.target.closest('[data-hk],[data-nk]'); if(!b||b.disabled) return; ev.preventDefault(); ev.stopPropagation();
     if(b.dataset.hk) herOpen(b.dataset.hk); else herOpen('@'+b.dataset.nk+':'+b.dataset.nj); });
   return el; }
-function herShow(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ').value=''; $('hsR').hidden=true; $('hsR').innerHTML='';
+function herShow(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ').value=''; $('hsR').hidden=true; $('hsR').innerHTML=''; el.classList.remove('hs2','finding');
   if(key==='@'){ body.innerHTML=herIndexHtml(); $('hsBack').hidden=HS.length<2; el.querySelector('.hs-ttl').textContent='さがす'; body.scrollTop=0; return; }
   if(key.slice(0,3)==='@g:'){ genShow(key.slice(3)); return; }   // v23：テキスト原文
   if(key[0]==='@'){ const [k,j]=key.slice(1).split(':'); body.innerHTML=k==='t'?herTfHtml(+j):herNoteHtml(k,+j); el.querySelector('.hs-ttl').textContent='ノート'; herLinkify(body); $('hsBack').hidden=HS.length<2; body.scrollTop=0; return; }
-  const e=H.by[key]; if(!e) return; body.innerHTML=herHtml(e); el.querySelector('.hs-ttl').textContent='世界遺産のページ'; $('hsBack').hidden=HS.length<2;
+  const e=H.by[key]; if(!e) return; body.innerHTML=herHtml(e); el.querySelector('.hs-ttl').textContent=hs2On(e)?(e.sh||e.hl||e.t):'世界遺産のページ'; el.classList.toggle('hs2',hs2On(e)); $('hsBack').hidden=HS.length<2;
   try{ const c3=e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); }catch(x){}
   try{ photoLoad(body); }catch(x){}
   herLinkify(body,{own:e.k,strict:true}); body.scrollTop=0;   // 遺産ページの中では、その遺産自身の名前はリンクにしない
@@ -2881,21 +2905,20 @@ function hs2Quiz(e){ const list=hqIndex(curGrade())[e.k]||[]; if(!list.length) r
   return `<section class="hs-s hs-nolink"><h3>この遺産の問題<small>覚えた ${st.k}/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}</small></h3><ul class="hs2-hq">${rows}</ul></section>`; }
 function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?hqStat(list,{}):null, dot='<i>・</i>';
   const meta=P.chips.map(([l,v])=>rb(esc(v))).join(dot);
-  const sub=[P.ch?esc(P.ch):'', P.pg&&P.pg!=='x'?'2級テキスト p.'+esc(P.pg):'', st?'覚えた <b>'+st.k+'</b>/'+st.n+'問':''].filter(Boolean).join(dot);
+  const sub=[P.ch?esc(P.ch):'', P.pg&&P.pg!=='x'?'2級テキスト p.'+esc(P.pg):''].filter(Boolean).join('・');   // v47：下の「関連」の見出しに出す
   const gen=genInlineHtml(e)+gen2InlineHtml(e);
   const pts=(P.f3&&P.f3.length?`<section class="hs-s"><h3>3つの説明文<small>赤字がキーワード</small></h3><ul class="hs-l">${P.f3.map(x=>`<li>${fq(x)}</li>`).join('')}</ul></section>`:'')
     +jcHtml(e)
     +(P.note?`<section class="hs-s"><h3>くわしいノート<small>${P.kbt?'基礎知識「'+esc(P.kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${P.note}</section>`:'')
     +(genHidesYomi(e)?'':yomiHtml(e));
   const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3):(P.hx?san3MapHtml(P.hx):''))+((phKnown(P.nm)||P.hx)?photoHtml(P.nm):'');
-  const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図・写真',map],['hq','問題',hs2Quiz(e)]].filter(t=>t[2].trim());
+  const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図・写真',map],['hq','問題'+(st?'<small>'+st.k+'/'+st.n+'</small>':''),hs2Quiz(e)]].filter(t=>t[2].trim());
   const kw0=[]; (P.f3||[]).forEach(x=>String(x).replace(/【(.+?)】/g,(m,w)=>{ kw0.push(w); return m; }));
   return `<h2 class="hs-h hs2-h">${rb(esc(e.t))}${P.imp?`<small class="s${P.imp}">${STARS[P.imp]}</small>`:''}</h2>
     ${meta?`<p class="hs2-meta hs-nolink">${meta}</p>`:''}
-    ${sub?`<p class="hs2-meta hs-nolink">${sub}</p>`:''}
     ${tabs.length>1?`<div class="hs2-tabs hs-nolink" role="tablist">${tabs.map((t,i)=>`<button type="button" class="hs2-tab" role="tab" data-hs2tab="${t[0]}" aria-selected="${i?'false':'true'}">${t[1]}</button>`).join('')}</div>`:''}
     ${tabs.map((t,i)=>`<div class="hs2-pane" data-hs2pane="${t[0]}"${t[0]==='map'?` data-kw="${esc(JSON.stringify(kw0))}"`:''}${i?' hidden':''}>${t[2]}</div>`).join('')}
-    <div class="hs2-rel hs-nolink"><p>関連</p><div class="hs2-relc">
+    <div class="hs2-rel hs-nolink"><p>関連${sub?'<small>'+sub+'</small>':''}</p><div class="hs2-relc">
       <a class="hs2-pill" data-pamon="${esc(e.k)}" href="${esc(pamonUrl(e)||pamonFind(e))}" target="_blank" rel="noopener">pamon で読む</a>
       <span class="hs-wh" data-whk="${esc(e.k)}" hidden></span>
       <a class="hs2-pill" href="${ytFind(e)}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i>公式動画</a>
