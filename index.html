@@ -266,7 +266,7 @@ html{background:#000}
 .s3map{margin:10px 0}.s3cty{font-weight:800;font-size:16px;margin-bottom:6px}.s3cv{display:grid;grid-template-columns:1fr;gap:6px}.s3cv canvas{width:100%;border-radius:8px;border:1px solid var(--line)}.s3cap{font-size:12.5px;color:var(--sub);margin-top:4px}
 
 /* ===== v2: 画面構成・要点ノート・合格プラン ===== */
-:root{--ai-t:#1E3A5F;--hi:#B23A2E;--hibg:#FBEDEA;--okbg:#E8F2E6;--shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.06);--tabh:58px}
+:root{--ai-t:#1E3A5F;--hi:#B23A2E;--hibg:#FBEDEA;--okbg:#E8F2E6;--shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.06);--tabh:58px;--sab:calc(env(safe-area-inset-bottom,0px)*.42)}   /* v67：--sab＝下のタブの下の空き（前は安全域いっぱい） */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ai-t:#9CC0EA;--hi:#E58B7E;--hibg:#3A2623;--okbg:#22331F;--shadow:none}}
 :root[data-theme="dark"]{--ai-t:#9CC0EA;--hi:#E58B7E;--hibg:#3A2623;--okbg:#22331F;--shadow:none}
 body{height:auto;min-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
@@ -305,7 +305,7 @@ details.opt .storyf{margin:0 0 10px}
 .wrap[data-view="plan"] .decks,.wrap[data-view="kako"] .decks,.wrap:not([data-view="drill"]) .dr{display:none}
 .wrap[data-view="plan"] #stage,.wrap[data-view="note"] #stage{background:none;border:0;padding:0;box-shadow:none}
 .wrap[data-view="note"] #stage>.nv{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;box-shadow:var(--shadow)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sab)}
 .tabs button{flex:1;max-width:140px;height:var(--tabh);border:0;background:none;color:var(--sub);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative}
 .tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tabs button[aria-current="page"]{color:var(--ai-t);font-weight:700}
@@ -314,7 +314,7 @@ details.opt .storyf{margin:0 0 10px}
 .nt-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 2px 10px}
 .nt-top h2{font-family:"Zen Old Mincho",serif;font-size:21px;margin:0;line-height:1.3}
 .nt-top h2 small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:11.5px;color:var(--sub);font-weight:400;letter-spacing:.12em}
-.ntback{position:fixed;left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 32px));bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px) + 10px);z-index:55;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.ntback{position:fixed;left:50%;transform:translateX(-50%);width:min(528px,calc(100% - 32px));bottom:calc(var(--tabh) + var(--sab) + 10px);z-index:55;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .wrap[data-view="note"] .nt:has(.ntback){padding-bottom:64px}
 .nt-chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:2px 16px 10px;scrollbar-width:none}
 .nt-chips button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
@@ -552,7 +552,7 @@ html.hs-lock{overflow:hidden}
 .hs-ri b{font-weight:600}
 .hs-ri small{display:block;font-size:11.5px;color:var(--sub)}
 .hs-none{margin:0;padding:12px;font-size:14px;line-height:1.6;color:var(--sub)}
-.hs-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;width:100%;max-width:560px;box-sizing:border-box;margin:0 auto;padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 32px)}
+.hs-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;width:100%;max-width:560px;box-sizing:border-box;margin:0 auto;padding:14px 16px 16px}
 .hs-h{font-size:21px;line-height:1.45;margin:2px 0 8px;overflow-wrap:anywhere}
 .hs-h small{display:inline-block;margin-left:8px;font-size:13px;color:var(--gold);vertical-align:2px;white-space:nowrap}
 .hs-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
@@ -628,25 +628,29 @@ header.top{padding-top:24px}
 .thero-cap rt{color:#fff}
 .thero-cr{display:block;font-style:normal;font-size:9.5px;opacity:.8;margin-top:3px}
 /* v66：遺産ページの地図は横に2つ並べて、縦を小さく。押すと大きくなる（もう一度押すともどる） */
-.hs2-pane .s3cv{grid-template-columns:1fr 1fr;gap:6px;cursor:pointer}
-.hs2-pane .s3cv canvas{height:104px;object-fit:contain;background:#cfe3f3}
-.hs2-pane .s3cv.big{grid-template-columns:1fr}
-.hs2-pane .s3cv.big canvas{height:auto}
+.hs2-pane .s3cv{display:flex;gap:0;margin:0 -16px;cursor:pointer}   /* v67：すき間なし・カードの端から端まで。左（周辺・正方形）1：右（世界）2 で高さがそろう */
+.hs2-pane .s3cv canvas{flex:1 1 0;width:0;min-width:0;height:auto;border:0;border-radius:0}
+.hs2-pane .s3cv canvas[data-z="0"]{flex-grow:2}
+.hs2-pane .s3cv.big{display:block}
+.hs2-pane .s3cv.big canvas{width:100%;display:block}
 .hs2-pane .s3cty{font-size:14px;margin-bottom:4px}
-.hs2-pane .s3cap{font-size:11px}
-.pmg{margin-top:14px}
+.hs2-pane .s3cap{display:none}
+.hs2-pane>.s3map:first-child{margin-top:6px}
+.pmg{margin-top:8px}
 .pmg-h{margin:0 0 6px;font-size:12.5px;font-weight:700;color:var(--ai-t)}
-.pmg-s{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pmg-s{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .pmg-s figure{margin:0;min-width:0}
 .pmg-s img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:12px;background:var(--line)}
-.pmg-s figcaption{margin-top:5px;font-size:13.5px;line-height:1.6;color:var(--ink)}
+.pmg-s figcaption{margin-top:3px;font-size:13.5px;line-height:1.5;color:var(--ink)}
 .pmg-s figcaption b{display:block;font-size:14px}
 .pmg-s figcaption span{display:block}
 .pmg-s figcaption small{display:block;font-size:10px;color:var(--sub)}
-.pmg-src{margin:6px 0 0;font-size:10.5px;color:var(--sub)}
+.pmg-src{margin:10px 0 0;font-size:10px;color:var(--sub)}
 .pmg-src a{color:inherit}
 .hs2-hero{margin:0 0 8px}
-.hs2-hero img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;background:var(--line)}
+.hs2-hero img{display:block;width:100%;height:92px;object-fit:cover;object-position:50% 80%;border-radius:14px;background:var(--line);cursor:pointer}   /* v67：見出しの写真は細い帯に。押すと全体が出る（もう一度押すともどる） */
+.hs2-hero.big img{height:auto;aspect-ratio:3/2}
+.hs2-hero:not(.big) figcaption{display:none}
 .hs2-hero figcaption{margin-top:3px;font-size:10.5px;line-height:1.5;color:var(--sub);text-align:right}
 .hs2-hero figcaption a{color:inherit}
 .thero-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:4px;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
@@ -669,18 +673,22 @@ header.top{padding-top:24px}
 /* v49：写真まわりをすっきり。見つからないときは何も書かない */
 .ph.ph-none .ph-h,.ph.ph-none .ph-s,.ph.ph-none .ph-src{display:none}
 .hs2-pane div.ph:not(.phk) .ph-h{display:none}
-.hs2-pane .phk .ph-h{font-size:12.5px;font-weight:700;color:var(--ai-t);margin:0 0 6px}
-.hs2-pane .phk .ph-h small{font-weight:400;color:var(--sub);margin-left:6px}
-.hs2-pane .ph-s{gap:6px}
-.hs2-pane .ph-s figcaption{display:none}
-.hs2-pane .ph-s img{border:0;border-radius:12px}
-.hs2-pane div.ph:not(.phk) .ph-s figure:first-child{grid-column:1/-1}
-.hs2-pane div.ph:not(.phk) .ph-s figure:first-child img{height:210px}
-.hs2-pane .ph-src{font-size:10.5px;line-height:1.6;color:var(--sub);margin-top:6px}
-.hs2-pane .ph-src b{font-weight:400}
-.hs2-pane .ph-l{margin-top:8px}
-.hs2-pane .ph-l a{display:inline-flex;align-items:center;font-weight:400;min-height:28px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:11.5px;border-radius:999px;padding:2px 10px;text-decoration:none}
-.hs2-pane .ph-load{font-size:12px;color:var(--sub)}
+.hs2-pane .ph{margin:8px 0 0}   /* v67：ウィキペディアの写真も、ほかと同じ大きさで縦に並べる。間の文は出さない（作者・ライセンスは、写真を押すと出る） */
+.hs2-pane .phk .ph-h{font-size:14px;font-weight:700;color:var(--ink);margin:0 0 4px}
+.hs2-pane .phk .ph-h small{display:none}
+.hs2-pane .phk:not(:has(figure)) .ph-h{display:none}
+.hs2-pane .ph-s{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;padding-bottom:0}
+.hs2-pane .ph-s figure{max-width:none;min-width:0}
+.hs2-pane .ph-s img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border:0;border-radius:12px}
+.hs2-pane .ph-s figcaption{display:block;width:auto;min-width:0;margin-top:3px}
+.hs2-pane .ph-s figcaption b{font-size:13px;font-weight:400;line-height:1.5;-webkit-line-clamp:3}
+.hs2-pane .ph-s figcaption small{display:none}
+.hs2-pane .ph-more{width:100%;height:40px}
+.hs2-pane .ph-more small{display:inline;margin-left:6px}
+.hs2-pane .ph-src{font-size:0;line-height:0;margin:0}
+.hs2-pane .ph-src>*{display:none}
+.hs2-pane .ph-src .ph-btn{display:inline-block;font-size:12px;line-height:1.4;margin-top:4px}
+.hs2-pane .ph-l,.hs2-pane .ph-load{display:none}
 /* v48：目次の並べ方（章ごと／地域・国ごと） */
 .tocby{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin:12px 0 10px}
 .tocfoot{margin:10px 14px 0;text-align:right}
@@ -721,7 +729,7 @@ header.top{padding-top:24px}
 .hs2-hq li[data-hqgo] b::after{content:"›";margin-left:8px;font-weight:400;color:var(--sub)}
 /* v54：要点タブ＝遺産のページ（シートを下のタブの上にはめこむ） */
 .hs-pick,.hs-yt{display:none}
-.hs{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px))}   /* v63：上にかぶさる形のときも、下のタブは見えたまま（タブを押すとページを閉じて、その画面へ） */
+.hs{bottom:calc(var(--tabh) + var(--sab))}   /* v63：上にかぶさる形のときも、下のタブは見えたまま（タブを押すとページを閉じて、その画面へ） */
 .hs.dock{z-index:50}
 .hs.dock #hsX{display:none}
 .hs.dock.dkc .hs-ttl,.hs.dock.dkc .hs2-h,.hs.dock.dkc .hs-body>.hs-h{display:none}
@@ -747,7 +755,7 @@ header.top{padding-top:24px}
 .hs.dock.dkc .hs-body{padding-top:2px}
 .hs:not(.dock) [data-hs2sum]{display:none}
 .hs.dock.dkc{background:var(--paper)}
-.hs.dock.dkc .hs-body{width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+.hs.dock.dkc .hs-body{width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:var(--shadow);padding:12px 16px 12px}
 .hs.dock.dkc .hs2-meta{font-size:12px;margin:0 0 2px}
 .hs.dock.dkc:not(.hs2) .hs-body>.hs-ch:first-of-type{display:none}
 .hs.dock.dkc .hs2-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;background:var(--card);border-radius:0;padding:8px 0;margin:0;top:-13px;box-shadow:0 0 0 0 transparent}
@@ -835,13 +843,7 @@ header.top{padding-top:24px}
 .hs2-pane .gen .hs-meta{display:none}
 .hs2-tabs::before{content:"";position:absolute;left:-6px;right:-6px;top:-12px;height:12px;background:var(--paper)}
 .hs2-pane>.s3map,.hs2-pane>.ph{margin-top:12px}
-.hs2-pane .ph-s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible;padding-bottom:0}
-.hs2-pane .ph-s figure{max-width:none;min-width:0}
-.hs2-pane .ph-s img{width:100%;height:118px;object-fit:cover}
-.hs2-pane .ph-s .ph-load,.hs2-pane .ph-s .ph-more{grid-column:1/-1}
 .hs2-pane .ph-s figcaption{overflow-wrap:anywhere}
-.hs2-pane .ph-s .ph-more{width:auto;height:48px}
-.hs2-pane .ph-s .ph-more small{display:inline;margin-left:6px}
 .hs2-hq{list-style:none;margin:0;padding:0}
 .hs2-hq li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline;padding:8px 0 9px;border-top:1px solid var(--line);font-size:14.5px}
 .hs2-hq li:first-child{border-top:0}
@@ -955,6 +957,7 @@ header.top{padding-top:24px}
 /* v19：説明文 → テキストの文 */
 .tfj{display:inline-block;margin-left:.3em;padding:0 .75em;border:1px solid var(--line);border-radius:999px;background:var(--bluebg);color:var(--ai-t);font:inherit;font-size:12px;font-weight:700;line-height:1.9;white-space:nowrap;cursor:pointer;vertical-align:.08em}
 .hs-l li.tfj-src{background:var(--bluebg);border-radius:6px;box-shadow:0 0 0 4px var(--bluebg)}
+.hs-g .tfs li.q-hit{background:var(--goldbg);border-radius:6px;box-shadow:0 0 0 4px var(--goldbg)}
 .hs-g .tfs li.tfj-hit{background:var(--goldbg);border-radius:6px;box-shadow:0 0 0 4px var(--goldbg);scroll-margin-top:14px}
 .hs-g .tfs li.tfj-hit::after{content:"📘 テキストの文";display:inline-block;margin-left:.5em;padding:0 .65em;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ai-t);font-size:11px;font-weight:700;line-height:1.8;white-space:nowrap;vertical-align:.12em}   /* v37：ボタンの行き先だと分かるように */
 .tfj-back{position:sticky;bottom:10px;z-index:5;display:block;margin:16px auto 0;padding:9px 16px;border:0;border-radius:999px;background:var(--ai);color:var(--ai-ink);font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer}
@@ -1591,7 +1594,7 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
     if(its.length){ stat(); }
     else if(R.done){ const net=R.step==='net'||!PH_STAT.ok||R.fail;   // v49：写真が見つからなかったときは何も書かない（「画像をさがす」だけ残る）。読み込めなかったときだけ、短い知らせとやり直しのボタン
       if(!net){ el.classList.add('ph-none'); S.textContent=''; src.textContent=''; }
-      else { S.innerHTML='<span class="ph-load" title="'+esc(PH_STAT.err||'')+'">写真を読み込めませんでした。</span>'; src.innerHTML='<button type="button" class="ph-btn" data-a="retry">もう一度読み込む</button>';
+      else { S.innerHTML='<span class="ph-load" title="'+esc(PH_STAT.err||'')+'">写真を読み込めませんでした。</span>'; src.innerHTML='<button type="button" class="ph-btn" data-a="retry">写真をもう一度読み込む</button>';
         src.querySelector('.ph-btn').onclick=()=>{ delete PHC[R.name]; const p=el.parentNode; el.removeAttribute('data-on'); S.innerHTML='<span class="ph-load">写真を読み込んでいます…</span>'; src.textContent=''; photoLoad(p); }; } } };
   if(!R.done) R.subs.push(draw); draw(); }
 // 大きく表示（左右にスワイプ・下にスワイプで閉じる）
@@ -1672,7 +1675,7 @@ function kuniIndex(){ if(KUNI) return KUNI; const cs=DECKS.san3||[], g={}, order
   cs.forEach((c,i)=>{ const L=ctyParse(c.cty); L.list.forEach((n,j)=>{ if(!(n in g)){ g[n]={c:n,r:(n in RG_OF)?RG_OF[n]:3,ids:[],sub:{}}; order.push(n); } g[n].ids.push(i); if(L.sub) g[n].sub[i]=L.sub; if(j===0) rgOf[i]=g[n].r; seen[g[n].r].add(i); }); });
   const groups=order.map(n=>g[n]).sort((a,b)=>a.r-b.r||(a.c==='複数の国にまたがる遺産')-(b.c==='複数の国にまたがる遺産')||b.ids.length-a.ids.length||a.c.localeCompare(b.c,'ja'));
   return KUNI={groups,rgOf,cnt:seen.map(x=>x.size)}; }
-function san3MapHtml(c){ if(!c.cty) return ''; return `<div class="s3map"><div class="s3cty">📍 ${esc(c.cty)}</div><div class="s3cv"><canvas width="720" height="440" data-z="1"></canvas><canvas width="720" height="360" data-z="0"></canvas></div><div class="s3cap">周辺の地図と世界地図（赤い点が遺産の場所、黄色がその国）</div></div>`; }
+function san3MapHtml(c,sq){ if(!c.cty) return ''; return `<div class="s3map"><div class="s3cty">📍 ${esc(c.cty)}</div><div class="s3cv"><canvas width="${sq?560:720}" height="${sq?560:440}" data-z="1"></canvas><canvas width="720" height="360" data-z="0"></canvas></div><div class="s3cap">周辺の地図と世界地図（赤い点が遺産の場所、黄色がその国）</div></div>`; }
 function san3MapDraw(root,c){ root.querySelectorAll('.s3map canvas').forEach(cv=>drawMap(cv,c.lat,c.lon,cv.dataset.z==='1'?(Math.abs(c.lat)>55?60:34):360)); }
 // 文章4択：出すたびに「正しいもの／正しくないもの」と選択肢を入れかえる
 // ---- 文章4択（基礎知識・日本の遺産）：同じテーマの文を4つ並べる。[正|誤|誤] の部分を入れ替えて誤りの文を作る ----
@@ -2096,8 +2099,17 @@ function sumSolve(ids,k){ STEP=null; RET=(k!=null&&k>=0)?{type:'note',k}:RET; SU
   mode='m3'; WEAK=null; queue=shuffle(ids.slice()); if(TFD.has(deck)){ const o=tfOrd(), cs=C(); queue.sort((a,b)=>o[cs[a].h]-o[cs[b].h]); }
   preReset(true);   // ノートの行から解くときは「まず読む」を出さない（いま読んだところなので）
   sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); window.scrollTo({top:0}); }
+function sumHerKey(c){ try{ if(deck==='kb'){ const t=herTf().by[c.h]; return t?'@t:'+t.j:null; } if(deck==='fuku') return null;
+    let nm=''; if(deck==='san3'||c.kind==='ls') nm=c.a; else if(c.h) nm=c.h; else nm=core(String(c.site||'').split('｜').pop()).replace(/\s*\d{4}年.*$/,'');   // 遺産の名前の取り方は hqIndex と同じ
+    return nm?herKey(HER_VAR[nm]||nm):null; }catch(e){} return null; }
+function herPts(d,i){ const body=$('hsBody'); if(!body) return; const tb=body.querySelector('[data-hs2tab="pts"]'); if(tb&&tb.getAttribute('aria-selected')!=='true') tb.click();
+  body.querySelectorAll('.q-hit').forEach(x=>x.classList.remove('q-hit')); if(!(TFD.has(d)&&i>=0)) return;
+  const li=body.querySelector('.tfs li[data-ti="'+i+'"]'); if(!li) return; li.classList.add('q-hit'); const dt=li.closest('details'); if(dt) dt.open=true;
+  setTimeout(()=>{ try{ if(li.isConnected) li.scrollIntoView({block:'center'}); }catch(e){} },60); }
 function sumLink(c,i,before){ if(deck==='juyo') return null;
   const b=document.createElement('button'); b.className='tonote';
+  { const hk=sumHerKey(c); if(hk){ const e=hk[0]!=='@'?herInit().by[hk]:null, t=e?e.t:(c.sh||c.hl||c.h), d=deck;   // v67：まとめは遺産のページ1つに（前は、別の形のまとめ表に移っていた）。問題の画面はそのまま下に残る
+      b.textContent=`📖 「${t}」の要点を見る`; b.onclick=()=>{ herOpen(hk); herPts(d,i); }; return b; } }
   const go=fn=>()=>{ if(before) before(); SUM_FROMQ=queue.length?(before?'▶ 次の問題へ':'▶ 問題にもどる'):'▶ 結果を見る'; setViewUI('note',true); fn(); };
   if(S3X.has(deck)){ const j=san3Idx(c.h); if(j<0) return null; b.textContent=`📖 ノートで『${c.h}』を見る`; b.onclick=go(()=>openSan3Sum(j)); return b; }
   if(deck==='kijun'){ b.textContent='📖 登録基準1〜10の覚え方を見る'; b.onclick=go(()=>{ $('kijunBtn').onclick(); const g=$('kjGo'); if(g){ g.textContent=SUM_FROMQ; g.onclick=()=>{ SUM_FROMQ=null; setViewUI('drill'); render(); window.scrollTo({top:0}); }; } }); return b; }
@@ -2899,7 +2911,7 @@ function herShow0(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ'
   if(key==='@'){ body.innerHTML=herIndexHtml(); $('hsBack').hidden=HS.length<2; el.querySelector('.hs-ttl').textContent='さがす'; body.scrollTop=0; return; }
   if(key.slice(0,3)==='@g:'){ genShow(key.slice(3)); return; }   // v23：テキスト原文
   if(key[0]==='@'){ const [k,j]=key.slice(1).split(':'); body.innerHTML=k==='t'?herTfHtml(+j):herNoteHtml(k,+j); el.querySelector('.hs-ttl').textContent='ノート'; herLinkify(body); $('hsBack').hidden=HS.length<2; body.scrollTop=0; return; }
-  const e=H.by[key]; if(!e) return; body.innerHTML=herHtml(e); body.querySelectorAll('.hs2-hero img,.pmg img').forEach(im=>{ im.onerror=()=>{ const f=im.closest('figure'), g=im.closest('.pmg'); if(f) f.remove(); if(g&&!g.querySelector('figure')) g.remove(); }; }); el.querySelector('.hs-ttl').textContent=hs2On(e)?(e.sh||e.hl||e.t):'世界遺産のページ'; el.classList.toggle('hs2',hs2On(e)); $('hsBack').hidden=HS.length<2; try{ ls.set(HERO_LS,e.k); }catch(x){}
+  const e=H.by[key]; if(!e) return; delete body.dataset.tab; body.innerHTML=herHtml(e); body.querySelectorAll('.hs2-hero img,.pmg img').forEach(im=>{ im.onerror=()=>{ const f=im.closest('figure'), g=im.closest('.pmg'); if(f) f.remove(); if(g&&!g.querySelector('figure')) g.remove(); }; }); el.querySelector('.hs-ttl').textContent=hs2On(e)?(e.sh||e.hl||e.t):'世界遺産のページ'; el.classList.toggle('hs2',hs2On(e)); $('hsBack').hidden=HS.length<2; try{ ls.set(HERO_LS,e.k); }catch(x){}
   try{ const c3=e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); }catch(x){}
   try{ photoLoad(body); }catch(x){}
   herLinkify(body,{own:e.k,strict:true}); body.scrollTop=0;   // 遺産ページの中では、その遺産自身の名前はリンクにしない
@@ -3232,7 +3244,7 @@ function hs2Quiz(e){ const list=hqIndex(curGrade())[e.k]||[]; if(!list.length) r
   const rows=Object.keys(by).map(l=>{ const t=hqStat(by[l],cache); return `<li${t.n&&t.k===t.n?' class="full"':''} role="button" tabindex="0" data-hqgo="${esc(e.k)}" data-hql="${esc(l)}"><span>${esc(l)}</span><b>${t.k}<i>/${t.n}</i></b><em><u style="width:${t.n?Math.round(t.k/t.n*100):0}%"></u></em></li>`; }).join('');
   return `<section class="hs-s hs-nolink"><h3>この遺産の問題<small>覚えた ${st.k}/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}</small></h3><ul class="hs2-hq">${rows}</ul><button type="button" class="btn reveal hs2-go" data-hqgo="${esc(e.k)}">この遺産の問題を解く</button></section>`; }
 // ===== v55（試し・モンゴルの1件）：pamon の写真を、遺産ページと目次のカードの見出しに。写真はアプリに入れず、pamon から直接読む。出典（pamon の表記どおり）を下に出す。読めなければ出さない =====
-const PAMON_IMG={'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock']};
+const PAMON_IMG={'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock','オルホン渓谷の風景','川のほとりに集まる馬と、奥に見える遊牧民の住まい（ゲル）。遊牧民の暮らしを今に伝える景観。']};   // [ファイル, 出典, 名前, ひとこと（写真を見て、このアプリで書いたもの）]
 const pamonImg=e=>{ const x=e&&PAMON_IMG[e.k]; return x?{src:PAMON+'wp-content/uploads/'+x[0],cr:x[1]}:null; };
 // v58（試し）：pamon のギャラリーの写真も「地図・写真」に並べる。[ファイル, ひとこと, 出典]。写真は pamon から直接読む
 const PAMON_GAL={'オルホン渓谷の文化的景観':[   // [ファイル, 名前, 出典, ひとこと（pamon の説明にある事実を、このアプリの言葉で短くまとめたもの。文の写しではない）]
@@ -3242,9 +3254,9 @@ const PAMON_GAL={'オルホン渓谷の文化的景観':[   // [ファイル, �
   ['2025/10/1081_005_Erdene-Zuu-Monastery_AdobeStock_1034220197_cPecold-scaled.jpeg','エルデネ・ゾー寺院','©Pecold/Adobe Stock','モンゴル帝国の都だったカラコルムに残る寺院。「ゾー」はモンゴル語で「寺院」の意味。'],
   ['2025/10/1081_006_Lavrin-temle-Buddhist-Erdene-Zuu-Monastery_AdobeStock_1034220397_Lavrin-temle-cPecold--scaled.jpeg','ラブラン・ゾー寺院','©Pecold/Adobe Stock','エルデネ・ゾー寺院の中にある。18世紀に、寄進によって建てられた。'],
   ['2025/10/1081_007_オルホン碑文_AdobeStock_59150877_ckagemusha-scaled.jpeg','キョル・ティギン碑','©kagemusha/Adobe Stock','オルホン碑文のひとつ。原本は、ホショー・ツァイダム博物館にある。']]};
-function pamonGal(e){ const g=e&&PAMON_GAL[e.k]; if(!g||!g.length) return ''; const u=pamonUrl(e)||PAMON;
-  return `<div class="pmg hs-nolink"><p class="pmg-h">pamon の写真</p><div class="pmg-s">${g.map(x=>`<figure><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(PAMON+'wp-content/uploads/'+encodeURI(x[0]))}" alt="${esc(x[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><figcaption><b>${esc(x[1])}</b>${x[3]?`<span>${esc(x[3])}</span>`:''}<small>${esc(x[2])}</small></figcaption></figure>`).join('')}</div><p class="pmg-src">写真：<a href="${esc(u)}" target="_blank" rel="noopener">pamon</a>（押すと pamon のページが開きます）。写真の下の説明は、pamon の説明の内容を短くまとめたものです。</p></div>`; }
-function pamonHead(e){ const x=pamonImg(e); if(!x) return ''; return `<figure class="hs2-hero hs-nolink"><img src="${esc(x.src)}" alt="${esc(e.t)}" referrerpolicy="no-referrer" decoding="async"><figcaption>写真：<a href="${esc(pamonUrl(e)||PAMON)}" target="_blank" rel="noopener">pamon</a>（${esc(x.cr)}）</figcaption></figure>`; }
+function pamonGal(e){ const m=e&&PAMON_IMG[e.k], g=((m&&m[2])?[[m[0],m[2],m[1],m[3]||'']]:[]).concat((e&&PAMON_GAL[e.k])||[]); if(!g.length) return ''; const u=pamonUrl(e)||PAMON;   // v67：1枚目は見出しの写真（地図・写真のタブでは、地図の次にここから並べる）
+  return `<div class="pmg hs-nolink"><div class="pmg-s">${g.map(x=>`<figure><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(PAMON+'wp-content/uploads/'+encodeURI(x[0]))}" alt="${esc(x[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><figcaption><b>${esc(x[1])}</b>${x[3]?`<span>${esc(x[3])}</span>`:''}<small>${esc(x[2])}</small></figcaption></figure>`).join('')}</div></div>`; }
+function pamonHead(e){ const x=pamonImg(e); if(!x) return ''; return `<figure class="hs2-hero hs-nolink"><img src="${esc(x.src)}" alt="${esc(e.t)}" referrerpolicy="no-referrer" decoding="async"><figcaption>${esc(x.cr)}</figcaption></figure>`; }
 function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?hqStat(list,{}):null, dot='<i>・</i>';
   const meta=P.chips.map(([l,v])=>rb(esc(v))).join(dot);
   const sub=[P.ch?esc(P.ch):'', P.pg&&P.pg!=='x'?'2級テキスト p.'+esc(P.pg):''].filter(Boolean).join('・');   // v47：下の「関連」の見出しに出す
@@ -3255,7 +3267,7 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
     +(P.note?`<details class="hs2-more"><summary>くわしく<small>テキストの内容を1文ずつ（${nNote}文・問題になる文）</small></summary><section class="hs-s"><h3>重要ポイント<small>${P.kbt?'基礎知識「'+esc(P.kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${P.note}</section></details>`:'')
     +(genHidesYomi(e)?'':yomiHtml(e))
     +jcHtml(e);   // v52：登録基準は最後
-  const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3):(P.hx?san3MapHtml(P.hx):''))+pamonGal(e)+((phKnown(P.nm)||P.hx)?photoHtml(P.nm):'');
+  const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3,1):(P.hx?san3MapHtml(P.hx,1):''))+pamonGal(e)+((phKnown(P.nm)||P.hx)?photoHtml(P.nm):'')+(pamonGal(e)?`<p class="pmg-src hs-nolink">写真：<a href="${esc(pamonUrl(e)||PAMON)}" target="_blank" rel="noopener">pamon</a>、ウィキペディア</p>`:'');   // v67：出どころは、いちばん下に1回だけ
   const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図・写真',map],['hq','問題'+(st?'<small>'+st.k+'/'+st.n+'</small>':''),hs2Quiz(e)]].filter(t=>t[2].trim());
   const kw0=[]; (P.f3||[]).forEach(x=>String(x).replace(/【(.+?)】/g,(m,w)=>{ kw0.push(w); return m; }));
   return `<h2 class="hs-h hs2-h">${rb(esc(e.t))}${P.imp?`<small class="s${P.imp}">${STARS[P.imp]}</small>`:''}</h2>
@@ -3276,11 +3288,12 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
 document.addEventListener('click',ev=>{ const T=ev.target&&ev.target.closest?ev.target:null; if(!T) return;
   const tb=T.closest('[data-hs2tab]'), sb=T.closest('[data-hs2sib]'), body=$('hsBody');
   { const mv=T.closest('.hs2-pane .s3cv'); if(mv){ mv.classList.toggle('big'); return; } }
+  { const hv=T.closest('.hs2-hero img'); if(hv){ hv.closest('.hs2-hero').classList.toggle('big'); return; } }
   if(T.closest('[data-hs2sum]')){ herClose(); SUM_FROMQ=null; setViewUI('note'); openNoteFor(deck); $('sub').textContent=curGrade()+'級 要点ノート'; updHead(); window.scrollTo({top:0}); return; }
   if(sb){ const box=body.querySelector('.hs2-sibs'); if(box){ box.hidden=!box.hidden; sb.setAttribute('aria-expanded',box.hidden?'false':'true'); if(!box.hidden) box.scrollIntoView({block:'nearest'}); } return; }
   if(!tb) return; const k=tb.dataset.hs2tab;
   body.querySelectorAll('[data-hs2tab]').forEach(b=>b.setAttribute('aria-selected',b===tb?'true':'false'));
-  body.querySelectorAll('[data-hs2pane]').forEach(x=>{ x.hidden=x.dataset.hs2pane!==k; });
+  body.querySelectorAll('[data-hs2pane]').forEach(x=>{ x.hidden=x.dataset.hs2pane!==k; }); body.dataset.tab=k;
   if(k==='map'){ try{ const e=herInit().by[HS[HS.length-1]], c3=e&&e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(e&&HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); hs2KwPhotos(body,e); }catch(x){} try{ photoLoad(body); }catch(x){} }
   const bar=body.querySelector('.hs2-tabs'); if(bar&&body.scrollTop>bar.offsetTop) body.scrollTop=bar.offsetTop; });
 // ---- v43：地図・写真タブに、その遺産のキーワード（赤字・太字の語）の写真も並べる。タブを開いたときにだけ探しに行く
