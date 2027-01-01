@@ -616,7 +616,7 @@ html.hs-lock{overflow:hidden}
 .hs2-meta{font-size:13px;color:var(--sub);line-height:1.7;margin:0;overflow-wrap:anywhere}
 .hs2-meta i{font-style:normal;margin:0 .3em;opacity:.55}
 .hs2-meta b{color:var(--ink)}
-.hs2-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;background:var(--line);border-radius:13px;padding:3px;margin:12px 0 0;position:sticky;top:0;z-index:3;box-shadow:0 0 0 6px var(--paper)}
+.hs2-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;background:var(--line);border-radius:13px;padding:3px;margin:12px 0 0;position:sticky;top:-13px;z-index:3;box-shadow:0 0 0 6px var(--paper)}
 .hs2-tab{font:inherit;font-size:14.5px;font-weight:700;min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--sub);cursor:pointer;padding:0 4px}
 .hs2-tab[aria-selected="true"]{background:var(--card);color:var(--ai-t)}
 .hs2-pane[hidden]{display:none}
@@ -641,14 +641,18 @@ html.hs-lock{overflow:hidden}
 .hs2-hq li.full u{background:var(--ok)}
 .hs2-rel{margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
 .hs2-rel>p{margin:0 0 8px;font-size:12px;color:var(--sub)}
-.hs2-relc{display:flex;flex-wrap:wrap;gap:6px}
+.hs2-relc{display:flex;flex-wrap:wrap}
 .hs2-rel .hs-wh{display:contents}
 .hs2-rel .hs-wh[hidden]{display:none}
-.hs2-pill,.hs2-rel .hs-whl{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:400;line-height:1.3;border-radius:999px;padding:4px 13px;text-decoration:none;cursor:pointer}
-.hs2-rel .hs-whl small{display:none}
+.hs2-pill,.hs2-rel .hs-whl{display:inline-flex;align-items:center;gap:6px;min-height:28px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:11.5px;font-weight:400;line-height:1.3;border-radius:999px;padding:2px 9px;text-decoration:none;cursor:pointer}
+.hs2-rel .hs-whl small,.hs2-rel .hs-whl i{display:none}
+.hs2-relc{gap:5px}
+.hs2-sibs{gap:5px}
+.hs2-sibs .hs-chip{min-height:28px;font-size:11.5px;line-height:1.3;padding:3px 9px;border-radius:999px}
+.hs2-sibs .hs-chip rt{display:none}
 .hs2-rel .hs-whl::after{content:none}
-.hs2-pill .ytb{display:inline-flex;width:20px;height:14px}
-.hs2-pill .ytb svg{width:20px;height:14px}
+.hs2-pill .ytb{display:inline-flex;width:17px;height:12px}
+.hs2-pill .ytb svg{width:17px;height:12px}
 .hs2-sibs{margin-top:10px}
 .hs-whl.yt{color:var(--ink)}
 .hs-whl.yt .ytb{width:40px;height:30px}.hs-whl.yt .ytb svg{width:34px;height:24px}
@@ -3070,7 +3074,7 @@ function whLoad(){ if(WH_P&&Date.now()-WH_AT<WH_TTL) return WH_P; WH_AT=Date.now
     return WH_MAP; }); }
 function whFill(body){ const box=body&&body.querySelector('.hs-wh'); if(!box) return; const k=box.dataset.whk;
   const draw=()=>{ if(!box.isConnected) return; const vs=((WH_MAP&&WH_MAP[k])||[]).filter(n=>!WH_EP||n in WH_EP);
-    box.innerHTML=vs.map(n=>`<a class="hs-whl" href="${WH_DIR}#${n}-wh" target="_blank" rel="noopener"><span>世界史 第${+n}講で学ぶ${WH_EP&&WH_EP[n]?`<small>${esc(WH_EP[n])}</small>`:''}</span></a>`).join(''); box.hidden=!vs.length; };
+    box.innerHTML=vs.map(n=>`<a class="hs-whl" href="${WH_DIR}#${n}-wh" target="_blank" rel="noopener"><span>世界史 第${+n}講<i style="font-style:normal">で学ぶ</i>${WH_EP&&WH_EP[n]?`<small>${esc(WH_EP[n])}</small>`:''}</span></a>`).join(''); box.hidden=!vs.length; };
   if(WH_MAP) draw(); whLoad().then(draw); }
 // ホーム画面のアプリでは、リンク先が同じ画面の中で開く。もどったときに同じ遺産ページを出せるよう、出かける前に遺産名をひかえておく
 document.addEventListener('click',ev=>{ const a=ev.target&&ev.target.closest?ev.target.closest('a.hs-whl'):null; if(!a) return; const box=a.closest('.hs-wh'); try{ sessionStorage.setItem(WH_BK,(box&&box.dataset.whk)||''); }catch(e){} });
