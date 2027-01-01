@@ -2877,7 +2877,7 @@ function herEl(){ let el=$('hsheet'); if(el) return el;
     <div class="hs-body" id="hsBody"></div>`;
   document.body.appendChild(el);
   $('hsX').onclick=herClose; $('hsBack').onclick=herBack;
-  $('hsPick').onchange=()=>{ const k=$('hsPick').value; if(k) herOpen(k); };
+  $('hsPick').onchange=()=>{ const k=$('hsPick').value; if(k==='@toc'){ setView('toc'); return; } if(k) herOpen(k); };
   $('hsFind').onclick=()=>{ const on=el.classList.toggle('finding'); if(on){ try{ $('hsQ').focus(); }catch(x){} } else { $('hsQ').value=''; $('hsR').hidden=true; $('hsR').innerHTML=''; } };   // v47
   $('hsQ').oninput=()=>{ const q=$('hsQ').value.trim(), R=$('hsR'); if(!q){ R.hidden=true; R.innerHTML=''; return; }
     const es=herFind(q), ns=herNoteFind(q), gx=genFindHtml(q,es);   // gx＝テキスト原文からの結果
@@ -2960,12 +2960,13 @@ function herDock(k){ const H=herInit(); let key=null;
   const el=herEl(); if(el.classList.contains('on')) herClose();
   SUM_FROMQ=null; setViewUI('note'); $('stage').innerHTML=''; $('sub').textContent=curGrade()+'級 要点';
   HS_DOCK=true; el.classList.add('dock'); herOpen(key); }
-function herPickFill(key){ const g=curGrade(), sel=$('hsPick'), H=herInit(); if(!sel) return; const tf=herTf().list, lab=t=>t==='日本の遺産'?'第2章 日本の遺産':t;
-  if(HS_PICK!==g){ HS_PICK=g; sel.innerHTML=(tf.length?`<optgroup label="第1章 世界遺産の基礎知識">${tf.map(t=>`<option value="@t:${t.j}">${esc(t.h)}</option>`).join('')}</optgroup>`:'')+herGroups().map(([t,es])=>`<optgroup label="${esc(lab(t))}">${es.map(x=>`<option value="${esc(x.k)}">${esc(x.sh||x.hl||x.t)}</option>`).join('')}</optgroup>`).join(''); }
-  sel.value=key;
-  if(key[0]==='@'){ const t=tf[+key.slice(3)]; if(!t) return; $('hsPickN').innerHTML=rb(esc(t.h)); $('hsPickS').textContent='第1章 世界遺産の基礎知識'+(t.pg?'・p.'+t.pg:''); $('hsYt').hidden=true; return; }
-  const e=H.by[key]; if(!e) return; $('hsPickN').innerHTML=rb(esc(e.t));
-  const gr=herGroups().find(x=>x[1].includes(e)), pg=herPgNum(e);
+function herPickFill(key){ const sel=$('hsPick'), H=herInit(); if(!sel) return; const tf=herTf().list, lab=t=>t==='日本の遺産'?'第2章 日本の遺産':t, toc='<option value="@toc">ほかの章をえらぶ（目次へ）</option>';
+  // v62：「変える」に出すのは、同じ章の遺産だけ（全部だと長すぎるため）。ほかの章は目次から
+  if(key[0]==='@'){ const t=tf[+key.slice(3)]; if(!t) return; sel.innerHTML=`<optgroup label="第1章 世界遺産の基礎知識">${tf.map(x=>`<option value="@t:${x.j}">${esc(x.h)}</option>`).join('')}</optgroup>`+toc; sel.value=key;
+    $('hsPickN').innerHTML=rb(esc(t.h)); $('hsPickS').textContent='第1章 世界遺産の基礎知識'+(t.pg?'・p.'+t.pg:''); $('hsYt').hidden=true; return; }
+  const e=H.by[key]; if(!e) return; const gr=herGroups().find(x=>x[1].includes(e)), pg=herPgNum(e);
+  sel.innerHTML=(gr?`<optgroup label="${esc(lab(gr[0]))}">${gr[1].map(x=>`<option value="${esc(x.k)}">${esc(x.sh||x.hl||x.t)}</option>`).join('')}</optgroup>`:`<option value="${esc(e.k)}">${esc(e.t)}</option>`)+toc; sel.value=e.k;
+  $('hsPickN').innerHTML=rb(esc(e.t));
   $('hsPickS').textContent=[gr?lab(gr[0]):'', pg&&pg<9000?'p.'+pg:''].filter(Boolean).join('・');
   $('hsYt').hidden=false; $('hsYt').href=ytFind(e); }
 function herBack(){ HS.pop(); if(HS.length) herShow(HS[HS.length-1]); else herClose(); }
