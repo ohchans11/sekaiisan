@@ -661,6 +661,26 @@ header.top{padding-top:24px}
 .tocby{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin:12px 0 10px}
 .tocfoot{margin:10px 14px 0;text-align:right}
 .tocnote{margin:10px 14px 0;font-size:12px;color:var(--sub)}
+/* v56：演習タブ（遺産の一覧 → 押すと問題） */
+.wrap[data-view="drill"] .grades{display:none}
+.wrap[data-view="drill"][data-dr="home"] .dsel,.wrap[data-view="drill"][data-dr="home"] .dr,.wrap[data-view="drill"][data-dr="hq"] .dsel,.wrap[data-view="drill"][data-dr="hq"] .dr{display:none}
+.wrap[data-view="drill"][data-dr="home"] #stage{background:none;border:0;padding:0;box-shadow:none}
+.drsum{position:relative;display:block;margin:2px 2px 10px;padding-bottom:10px;font-size:13px;color:var(--sub)}
+.drsum b{font-size:20px;color:var(--ok)}
+.drsum .tocp{height:6px;border-radius:3px}
+.drcont{display:flex;align-items:baseline;gap:10px;width:100%;margin:0 0 4px;padding:11px 14px;border:0;border-radius:14px;background:var(--ai);color:var(--ai-ink);font:inherit;text-align:left;cursor:pointer}
+.drcont small{font-size:11.5px;opacity:.85;white-space:nowrap}
+.drcont b{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drcont i{font-style:normal;font-size:12px;opacity:.9;white-space:nowrap}
+.drh .toc{margin-top:8px}
+.drfoot{margin:14px 0 0;text-align:center}
+.drfoot button{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ai-t);font:inherit;font-size:12.5px;padding:7px 14px;cursor:pointer}
+.hqbar{display:none;align-items:center;gap:10px;margin:0 0 8px}
+.wrap[data-view="drill"][data-dr="hq"] .hqbar,.wrap[data-view="drill"][data-dr="set"] .hqbar{display:flex}
+.hqbar button{flex:none;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ai-t);font:inherit;font-size:12.5px;font-weight:700;padding:5px 12px;cursor:pointer}
+.hqbar b{flex:1;min-width:0;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hqbar small{flex:none;font-size:11.5px;color:var(--sub)}
+.hs2-go{width:100%;margin-top:12px}
 /* v54：要点タブ＝遺産のページ（シートを下のタブの上にはめこむ） */
 .hs-pick,.hs-yt{display:none}
 .hs.dock{bottom:calc(var(--tabh) + env(safe-area-inset-bottom,0px));z-index:50}
@@ -2318,7 +2338,8 @@ $('kijunBtn').onclick=()=>{ $('stage').innerHTML=KIJUN_PAGE;
 
 // ===== 画面の切り替え（プラン／演習／過去問／ノート）と合格プラン =====
 let VIEW='plan';
-function setViewUI(v,keep){ VIEW=v; document.querySelector('.wrap').dataset.view=v;
+let DR_NEXT=null;
+function setViewUI(v,keep){ VIEW=v; document.querySelector('.wrap').dataset.view=v; document.querySelector('.wrap').dataset.dr=v==='drill'?(DR_NEXT||'set'):''; DR_NEXT=null;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.view===(v==='plan'?'toc':v)?'page':'false'));   // v33：プランは目次から開く画面なので、下のタブは「目次」を光らせる
   if(!keep){ try{ls.set('sekai3-view',v)}catch(e){} } }
 function setView(v){ const dk=HS_DOCK; { const hsE=$('hsheet'); if(hsE&&hsE.classList.contains('on')) herClose(); }
@@ -2326,7 +2347,7 @@ function setView(v){ const dk=HS_DOCK; { const hsE=$('hsheet'); if(hsE&&hsE.clas
   SUM_FROMQ=null; setViewUI(v);
   if(v==='plan') renderPlan();
   else if(v==='toc') renderToc();
-  else if(v==='drill') setDeck(deck);
+  else if(v==='drill'){ drillHome(); window.scrollTo({top:0}); return; }   // v56：演習タブは、まず遺産の一覧（達成率つき）
   else if(v==='kako'){ if(kkRounds(curGrade()).length) kakoHome(); else { $('sub').textContent='4級 過去問'; $('stage').innerHTML='<div class="kk"><h2>📄 4級 過去問</h2><div class="kk-tip">4級の過去問は、まだこのアプリに入っていません。「演習」の4級の問題は、2025年の4級の過去問に出た語から作っています。</div></div>'; } }
   else if(v==='note') openNoteFor(deck);
   else if(v==='text') genView();   // v26：テキスト原文を読むタブ
@@ -2479,6 +2500,7 @@ function optSum(){ const t=[fmt==='mc'?'4択':'一問一答', ordSeq()?'全問�
       const b=document.createElement('button'); b.className='btn ok'; const r=RET; b.textContent=r.type==='plan'?'🧭 プランにもどる':'📖 要点ノートにもどる';
       b.onclick=()=>{ RET=null; if(r.type==='plan') setView('plan'); else { setViewUI('note'); openNoteFor(deck); const e=document.getElementById('nc'+r.k); if(e) setTimeout(()=>e.scrollIntoView({block:'start'}),30); } };
       a.prepend(b); } }
+    try{ hqEnd(); }catch(e){}
     updHead(); optSum(); }; }
 // 12月の復習：日本 文章4択のうち、落とした所とそのまわりの文（番号は公開後に変わらない）
 [55,43,44,347,348,21,19,32,20,34,35,25,290,291,293,294,705,301,308,65,66,64,83,73,63,162,161,169,168,160,506,511,516,510,509,507,508,515,517,139,140,151,212,481,482,499].forEach(i=>{ if(DECKS.jb[i]) DECKS.jb[i].fk=1; });
@@ -2782,6 +2804,52 @@ function herShow0(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ'
 function herOpen(key){ const H=herInit(); if(key!=='@'&&key[0]!=='@'&&!H.by[key]){ key=herKey(key); if(!key) return; }
   const el=herEl(); if(!el.classList.contains('on')){ HS=[]; HS_Y=window.scrollY; el.classList.add('on'); document.documentElement.classList.add('hs-lock'); }
   const top=HS[HS.length-1]; if(HS_DOCK&&top&&herCardable(top)&&herCardable(key)) HS[HS.length-1]=key; else if(top!==key) HS.push(key); herShow(key); }
+// ===== v56：演習タブ。まず遺産の一覧と達成率 → 押すと、その遺産の問題が始まる（問題の形式ごとに続けて出す） =====
+const DR_OPEN='sekai3-dr-open', HQRUN_LS='sekai3-hqrun', HQ_ORD=['w1','k2b','k2j','rev','kuni','san3','must','st','jb','wb','kb'];
+let HQ_RUN=null;
+const drOpen=()=>{ try{ const a=JSON.parse(ls.get(DR_OPEN)||'null'); if(Array.isArray(a)) return a; }catch(e){} return []; };
+const hqLab=d=>({w1:'一問一答'})[d]||DFORM[d]||CAT_NAME[d]||d;
+function drGroups(g){ const HQ=hqIndex(g), H=herInit(), out=[], used={}; const row=e=>({k:e.k,t:e.t,list:HQ[e.k]});
+  if(g==='2'){ const tf=herTf().list.map(t=>({k:'@t:'+t.j,t:t.h,list:t.ids.map(i=>['kb',i])})); if(tf.length) out.push(['第1章 世界遺産の基礎知識',tf]); }
+  if(g==='3'){ const chs=[]; genFlat().forEach(x=>{ const hk=genOf(x.i), e=hk&&H.by[hk]; if(!e||used[e.k]||!HQ[e.k]||!HQ[e.k].length) return; used[e.k]=1; const c=String(x.tn).split('-')[0]; let o=chs.find(y=>y[0]===c); if(!o) chs.push(o=[c,[]]); o[1].push(row(e)); });
+    chs.forEach(([c,rs])=>out.push(['第'+c+'章'+(GEN_CH[c]?' '+GEN_CH[c]:''),rs]));
+    const rest=H.list.filter(e=>!used[e.k]&&HQ[e.k]&&HQ[e.k].length).map(row); if(rest.length) out.push(['そのほか（3級テキストの第1・8・9章など）',rest]); return out; }
+  herGroups().forEach(([t,es])=>{ const rs=es.filter(e=>HQ[e.k]&&HQ[e.k].length).map(row); if(rs.length) out.push([t==='日本の遺産'?'第2章 日本の遺産':t,rs]); });
+  return out; }
+function drillHome(){ const hsE=$('hsheet'); if(hsE&&hsE.classList.contains('on')) herClose();
+  RET=null; SUM_FROMQ=null; STEP=null; DR_NEXT='home'; setViewUI('drill'); const g=curGrade(); $('sub').textContent=g+'級 演習';
+  const cache={}, open=drOpen(), G=drGroups(g), sum=sts=>sts.reduce((a,x)=>({n:a.n+x.n,k:a.k+x.k,pv:a.pv+x.pv}),{n:0,k:0,pv:0}), full=st=>st.n>0&&st.k===st.n;
+  const GS=G.map(([t,rs])=>[t,rs.map(r=>[r,hqStat(r.list,cache)])]), all=sum(GS.map(x=>sum(x[1].map(y=>y[1]))));
+  let cont=''; try{ const ss=loadSess(); if(ss&&Array.isArray(ss.queue)&&ss.queue.length){ const R=hqRunGet(), on=R&&R.parts[R.pos]&&R.parts[R.pos][0]===deck; if(on) cont=`<button type="button" class="drcont" id="drCont"><small>つづきから</small><b>${esc(R.name)}</b><i>残り${ss.queue.length}問</i></button>`; } }catch(e){}
+  $('stage').innerHTML=`<div class="drh hs-nolink"><p class="drsum"><span>覚えた <b>${all.k}</b> / ${all.n}問</span>${hqBar(all)}</p>${cont}
+    <div class="toc">${GS.map(([t,rs])=>{ const a=sum(rs.map(x=>x[1]));
+      return `<button type="button" class="toch${full(a)?' full':''}" data-dk="${esc(t)}" aria-expanded="${open.includes(t)}"><span><svg class="tri" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>${esc(t)}</span><small>${hqNum(a)}</small></button>`+(open.includes(t)?rs.map(([r,st])=>`<div class="tocr hq${full(st)?' full':''}"><button type="button" class="t" data-hq="${esc(r.k)}">${rb(esc(r.t))}</button><small>${hqNum(st)}</small>${hqBar(st)}</div>`).join(''):''); }).join('')}</div>
+    <p class="drfoot"><button type="button" id="drSet">セットをえらんで解く（キーワード4択・模試など）</button></p></div>`;
+  updHead(); }
+const hqRunGet=()=>{ if(HQ_RUN) return HQ_RUN; try{ const r=JSON.parse(ls.get(HQRUN_LS)||'null'); if(r&&Array.isArray(r.parts)&&r.g===curGrade()) return (HQ_RUN=r); }catch(e){} return null; };
+const hqRunSet=r=>{ HQ_RUN=r; try{ ls.set(HQRUN_LS,JSON.stringify(r)); }catch(e){} };
+function hqStart(key){ const g=curGrade(), H=herInit(); let list=[], name='';
+  if(key.slice(0,3)==='@t:'){ const t=herTf().list[+key.slice(3)]; if(!t) return; list=t.ids.map(i=>['kb',i]); name=t.h; } else { const e=H.by[key]||H.by[herKey(key)]; if(!e) return; key=e.k; list=hqIndex(g)[key]||[]; name=e.sh||e.hl||e.t; }
+  if(!list.length) return; const cache={}, un=list.filter(([d,i])=>!KN((cache[d]||(cache[d]=srsOf(d)))[i])), use=un.length?un:list, by={};
+  use.forEach(([d,i])=>{ (by[d]||(by[d]=[])).push(i); });
+  const ds=Object.keys(by).sort((a,b)=>{ const x=HQ_ORD.indexOf(a), y=HQ_ORD.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
+  hqRunSet({g,k:key,name,parts:ds.map(d=>[d,by[d]]),pos:0}); hqPart(); }
+function hqPart(){ const R=HQ_RUN; if(!R||!R.parts[R.pos]) return drillHome(); const [d,ids]=R.parts[R.pos], hsE=$('hsheet'); if(hsE&&hsE.classList.contains('on')) herClose();
+  RET=null; SUM_FROMQ=null; DR_NEXT='hq'; setViewUI('drill'); setDeck(d); DR_NEXT='hq'; sumSolve(ids.filter(i=>i<DECKS[d].length),-1); hqBarUpd(); }
+function hqBarUpd(){ let el=$('hqBar'); if(!el){ el=document.createElement('div'); el.id='hqBar'; el.className='hqbar'; el.innerHTML='<button type="button" id="hqBack">‹ 一覧</button><b id="hqName"></b><small id="hqPos"></small>'; $('stage').parentNode.insertBefore(el,$('stage')); $('hqBack').onclick=()=>drillHome(); }
+  const on=document.querySelector('.wrap').dataset.dr==='hq', R=HQ_RUN; $('hqName').textContent=on&&R?R.name:'セットで解く'; $('hqPos').textContent=on&&R?(R.parts.length>1?(R.pos+1)+'/'+R.parts.length+'　':'')+hqLab(R.parts[R.pos][0]):''; }
+function hqEnd(){ if(VIEW!=='drill') return; hqBarUpd(); const R=HQ_RUN; if(queue.length||document.querySelector('.wrap').dataset.dr!=='hq'||!R) return;
+  const a=$('stage').querySelector('.end .actions'); if(!a||a.querySelector('.hqnext')) return; const h=$('stage').querySelector('.end h2'); if(h) h.textContent='おつかれさま';
+  const b=document.createElement('button'); b.className='btn ok hqnext'; const nx=R.parts[R.pos+1];
+  if(nx){ b.textContent='つづき：'+hqLab(nx[0])+'（'+nx[1].length+'問）'; b.onclick=()=>{ R.pos++; hqRunSet(R); hqPart(); }; }
+  else { b.textContent='遺産の一覧にもどる'; b.onclick=()=>{ hqRunSet(null); drillHome(); }; }
+  a.prepend(b); }
+$('stage').addEventListener('click',ev=>{ if(VIEW!=='drill'||document.querySelector('.wrap').dataset.dr!=='home') return; const t=ev.target.closest?ev.target.closest('[data-dk],[data-hq],#drCont,#drSet'):null; if(!t) return;
+  if(t.dataset.dk!=null){ const k=t.dataset.dk, o=drOpen(), y=window.scrollY, nx=o.includes(k)?o.filter(x=>x!==k):o.concat(k); try{ ls.set(DR_OPEN,JSON.stringify(nx)); }catch(e){} drillHome(); window.scrollTo(0,y); return; }
+  if(t.dataset.hq){ hqStart(t.dataset.hq); window.scrollTo({top:0}); return; }
+  if(t.id==='drCont'){ const R=hqRunGet(), on=R&&R.parts[R.pos]&&R.parts[R.pos][0]===deck; DR_NEXT=on?'hq':'set'; setViewUI('drill'); setDeck(deck); hqBarUpd(); window.scrollTo({top:0}); return; }
+  DR_NEXT='set'; setViewUI('drill'); setDeck(deck); hqBarUpd(); window.scrollTo({top:0}); });
+document.addEventListener('click',ev=>{ const b=ev.target&&ev.target.closest?ev.target.closest('[data-hqgo]'):null; if(!b) return; ev.preventDefault(); hqStart(b.dataset.hqgo); window.scrollTo({top:0}); });
 // ===== v54：要点タブ＝遺産のページ。シートを、下のタブの上に「はめこむ」（閉じるボタンなし。上のカードで遺産を変える） =====
 let HS_DOCK=false, TOC_Y=0, HS_PICK='';
 const DOCK_LS='sekai3-dock', herCardable=k=>!!k&&(k[0]!=='@'||k.slice(0,3)==='@t:');   // 上のカードを出すページ：遺産と、基礎知識のテーマ
@@ -3052,7 +3120,7 @@ function hs2Quiz(e){ const list=hqIndex(curGrade())[e.k]||[]; if(!list.length) r
   const lab=d=>({w1:'一問一答'})[d]||DFORM[d]||CAT_NAME[d]||d;
   list.forEach(x=>{ const l=lab(x[0]); (by[l]||(by[l]=[])).push(x); });
   const rows=Object.keys(by).map(l=>{ const t=hqStat(by[l],cache); return `<li${t.n&&t.k===t.n?' class="full"':''}><span>${esc(l)}</span><b>${t.k}<i>/${t.n}</i></b><em><u style="width:${t.n?Math.round(t.k/t.n*100):0}%"></u></em></li>`; }).join('');
-  return `<section class="hs-s hs-nolink"><h3>この遺産の問題<small>覚えた ${st.k}/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}</small></h3><ul class="hs2-hq">${rows}</ul></section>`; }
+  return `<section class="hs-s hs-nolink"><h3>この遺産の問題<small>覚えた ${st.k}/${st.n}問${st.pv?'・確かめ待ち '+st.pv+'問':''}</small></h3><ul class="hs2-hq">${rows}</ul><button type="button" class="btn reveal hs2-go" data-hqgo="${esc(e.k)}">この遺産の問題を解く</button></section>`; }
 // ===== v55（試し・モンゴルの1件）：pamon の写真を、遺産ページと目次のカードの見出しに。写真はアプリに入れず、pamon から直接読む。出典（pamon の表記どおり）を下に出す。読めなければ出さない =====
 const PAMON_IMG={'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock']};
 const pamonImg=e=>{ const x=e&&PAMON_IMG[e.k]; return x?{src:PAMON+'wp-content/uploads/'+x[0],cr:x[1]}:null; };
