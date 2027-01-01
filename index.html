@@ -608,6 +608,12 @@ html.hs-lock{overflow:hidden}
 .tocr.v .ytb{width:44px;height:36px}.tocr.v .ytb svg{width:34px;height:24px}
 .tocsub{margin:10px 14px 0;font-size:12.5px;color:var(--sub);line-height:1.5}
 .tocback{align-self:flex-start;margin:0 0 10px;padding:7px 14px 7px 10px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ai-t);border-radius:999px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;box-shadow:var(--shadow)}
+/* v48：目次の並べ方（章ごと／地域・国ごと） */
+.tocby{display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--line);border-radius:12px;padding:3px;margin:12px 0 10px}
+.tocby button{font:inherit;font-size:14px;font-weight:700;min-height:36px;border:0;border-radius:9px;background:transparent;color:var(--sub);cursor:pointer}
+.tocby button[aria-pressed="true"]{background:var(--card);color:var(--ai-t)}
+.tocc{display:flex;align-items:baseline;gap:8px;margin:14px 0 2px;padding:0 13px;font-size:13px;font-weight:700;color:var(--ai-t)}
+.tocc small{font-size:11.5px;font-weight:400;color:var(--sub)}
 /* v47：新しい形のページは、上をスリムに（さがす欄はたたむ・基本データ1行・タブを低く・原文の見出しの行をなくす） */
 .hs-fb{display:none}
 .hs.hs2 .hs-fb{display:block}
@@ -3063,6 +3069,33 @@ function herGroups(){ const H=herInit(), gs=[], gi={};
   H.list.forEach(e=>{ if(!e.jb&&!e.th&&e.s3>=0) put((String(DECKS.san3[e.s3].site||'').split('｜')[1]||'そのほか'),e); });
   const chNo=g=>g==='日本の遺産'?0:(/^第(\d+)章/.test(g)?+RegExp.$1:999); gs.forEach((x,i)=>x.push(i)); gs.sort((a,b)=>chNo(a[0])-chNo(b[0])||a[2]-b[2]);
   return gs; }
+// ===== v48：目次を「地域・国ごと」にも並べられるようにする =====
+// 国の名前（短い形）→ 地域。遺産の「国」の書き方（「フランス共和国」「A／B（3か国）」「A及びB」「A、B など18か国」）から国を取り出す。
+// 2か国以上にまたがる遺産は、それぞれの国に出す。ここにない国が出てきたら「そのほか」に入る（rgOf の下の RG_LIST に足す）。
+const RG_LIST=[['日本',['日本']],
+ ['東アジア・東南アジア',['中国','韓国','モンゴル','インドネシア','シンガポール','タイ','ラオス','ミャンマー','カンボジア','ベトナム','フィリピン']],
+ ['南アジア・中央アジア',['インド','ネパール','スリランカ','キルギス','カザフスタン','ウズベキスタン','トルクメニスタン','タジキスタン','アフガニスタン']],
+ ['西アジア',['イラン','トルコ','イスラエル','パレスチナ','エルサレム','シリア','イラク','イエメン','サウジアラビア','バーレーン','ヨルダン','アルメニア','ジョージア']],
+ ['ヨーロッパ',['イタリア','ヴァティカン','フランス','スペイン','ポルトガル','英国','ドイツ','オランダ','ベルギー','スイス','オーストリア','ポーランド','チェコ','スロバキア','ハンガリー','ルーマニア','ブルガリア','ギリシャ','クロアチア','スロベニア','ボスニア・ヘルツェゴビナ','アルバニア','マルタ','ウクライナ','ロシア','ベラルーシ','モルドバ','エストニア','ラトビア','リトアニア','スウェーデン','ノルウェー','フィンランド','デンマーク','アイスランド']],
+ ['アフリカ',['エジプト','チュニジア','リビア','モロッコ','モーリタニア','エチオピア','エリトリア','セネガル','ガンビア','マリ','ニジェール','ブルキナファソ','ベナン','ウガンダ','ケニア','タンザニア','ルワンダ','コンゴ民主共和国','コンゴ共和国','ガボン','ジンバブエ','ボツワナ','ナミビア','南アフリカ','レソト','セーシェル']],
+ ['北アメリカ・中央アメリカ',['アメリカ','カナダ','メキシコ','キューバ','ドミニカ共和国','グアテマラ','ホンジュラス','ベリーズ','コスタリカ']],
+ ['南アメリカ',['ペルー','エクアドル','ブラジル','アルゼンチン','チリ','ボリビア','ウルグアイ','ベネズエラ']],
+ ['オセアニア',['オーストラリア','ニュージーランド','ミクロネシア','マーシャル諸島','バヌアツ','フィジー']]];
+const RG_FIX={'中華人民共和国':'中国','中国':'中国','大韓民国':'韓国','韓国':'韓国','英国':'英国','コンゴ民主共和国':'コンゴ民主共和国','コンゴ共和国':'コンゴ共和国','ドミニカ共和国':'ドミニカ共和国','日本':'日本','ヴァティカン市国':'ヴァティカン'};
+let RG_BY=null;
+const rgBy=()=>{ if(!RG_BY){ RG_BY={}; RG_LIST.forEach(([r,cs])=>cs.forEach(c=>{ RG_BY[c]=r; })); } return RG_BY; };
+function rgCtys(e){ const B=rgBy(), out=[];
+  const short=t=>{ t=t.trim(); if(RG_FIX[t]) return RG_FIX[t]; if(B[t]) return t;
+    const u=t.replace(/(連邦民主共和国|民主社会主義共和国|人民民主共和国|社会主義共和国|・アラブ共和国|・イスラム共和国|・ボリバル共和国|・ハシェミット王国|連邦共和国|連合共和国|東方共和国|多民族国|諸島共和国|共和国|合衆国|王国|連邦|国)$/,''); return u==='マーシャル'?'マーシャル諸島':u; };
+  String(herCty(e)||'').replace(/（[^（）]*）/g,'').split(/[／、]|及び/).forEach(t=>{ t=t.replace(/など.*$/,'').trim(); if(!t) return; let c=short(t);
+    if(!B[c]&&t.includes('・')){ const ps=t.split('・').map(short); if(ps.every(x=>B[x])){ ps.forEach(x=>{ if(!out.includes(x)) out.push(x); }); return; } }
+    if(!out.includes(c)) out.push(c); });
+  return out; }
+// 地域 → [[国,[遺産…]]…]。国は、遺産の多い順
+function rgGroups(list){ const B=rgBy(), R={}; list.forEach(e=>{ rgCtys(e).forEach(c=>{ const r=B[c]||'そのほか'; ((R[r]||(R[r]={}))[c]||(R[r][c]=[])).push(e); }); });
+  return RG_LIST.map(x=>x[0]).concat(R['そのほか']?['そのほか']:[]).filter(r=>R[r]).map(r=>[r,Object.keys(R[r]).map(c=>[c,R[r][c]]).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'ja'))]); }
+const TOC_BY='sekai3-toc-by';
+const tocBy=()=>{ let v='ch'; try{ v=ls.get(TOC_BY)||'ch'; }catch(e){} return v==='rg'?'rg':'ch'; };
 function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT_SEC[g]||{}, ex=EXAM_T[g];
   $('sub').textContent=g+'級 目次';
   let cd=''; if(ex){ const ms=Date.parse(ex[0])-Date.now(); if(ms>0){ const h=Math.floor(ms/3600000); cd=ex[1]+'・'+(h>=48?`あと${Math.floor(h/24)}日`:`あと${h}時間`); } }
@@ -3091,8 +3124,15 @@ function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT
   const gs=herGroups(), jp=gs.filter(x=>x[0]==='日本の遺産'), wd=gs.filter(x=>x[0]!=='日本の遺産');
   const sect=([t,es])=>{ const a=sumOf(es.map(hst)); return head('h:'+t,t,a.n?hqNum(a):esc(es.length+'件'),isFull(a))+(open.includes('h:'+t)?es.map(hrow).join(''):''); };
   const all=sumOf(gs.map(x=>sumOf(x[1].map(hst))));
-  h+=(all.n?`<p class="tocsum">遺産の問題：覚えた <b>${all.k}</b> / ${all.n}問${all.pv?'（ほかに確かめ待ち '+all.pv+'問）':''}<br>右の数字は「覚えた問題／その遺産の問題」です。うすい緑は、1回正解して確かめ待ちの問題。</p>`:'')+`<p class="tocg"><span>日本の遺産</span>${yl(sec.japan)}</p>`+jp.map(sect).join('');
-  h+=`<p class="tocg"><span>${g==='2'?'世界の遺産（テーマ別）':'世界の遺産（2級テキストの章）'}</span>${yl(sec.world)}</p>`+wd.map(sect).join('');
+  const by=tocBy();
+  h+=(all.n?`<p class="tocsum">遺産の問題：覚えた <b>${all.k}</b> / ${all.n}問${all.pv?'（ほかに確かめ待ち '+all.pv+'問）':''}<br>右の数字は「覚えた問題／その遺産の問題」です。うすい緑は、1回正解して確かめ待ちの問題。</p>`:'')
+    +`<div class="tocby" role="group" aria-label="遺産の並べ方"><button type="button" data-by="ch" aria-pressed="${by==='ch'}">章ごと</button><button type="button" data-by="rg" aria-pressed="${by==='rg'}">地域・国ごと</button></div>`;
+  if(by==='rg'){ const seen={}, uniq=es=>es.filter(e=>!seen[e.k]&&(seen[e.k]=1)), hrow2=e=>{ const st=hst(e); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button><small>${hqNum(st)}</small>${hqBar(st)}</div>`; };
+    h+=rgGroups(herInit().list).map(([r,cs])=>{ const k='r:'+r, set={}; cs.forEach(c=>c[1].forEach(e=>{ set[e.k]=e; })); const es=Object.keys(set).map(x=>set[x]), a=sumOf(es.map(hst));
+      return head(k,r,a.n?hqNum(a):esc(es.length+'件'),isFull(a))+(open.includes(k)?cs.map(([c,xs])=>(cs.length>1?`<p class="tocc"><span>${esc(c)}</span><small>${xs.length}件</small></p>`:'')+xs.map(hrow2).join('')).join(''):''); }).join(''); }
+  else {
+  h+=`<p class="tocg"><span>日本の遺産</span>${yl(sec.japan)}</p>`+jp.map(sect).join('');
+  h+=`<p class="tocg"><span>${g==='2'?'世界の遺産（テーマ別）':'世界の遺産（2級テキストの章）'}</span>${yl(sec.world)}</p>`+wd.map(sect).join(''); }
   h+=`<p class="tocsub">名前を押すと、その遺産のページ（地図・写真・説明・ノート）が開きます。</p></div>`;
   $('stage').innerHTML=h; }
 $('stage').addEventListener('click',ev=>{ if(VIEW==='plan'){ if(ev.target.closest&&ev.target.closest('#planBack')) setView('toc'); return; }
@@ -3102,6 +3142,7 @@ $('stage').addEventListener('click',ev=>{ if(VIEW==='plan'){ if(ev.target.closes
   if(t.dataset.hk){ herOpen(t.dataset.hk); return; }
   if(t.dataset.nk){ herOpen('@'+t.dataset.nk+':'+t.dataset.nj); return; }
   ev.stopPropagation(); herOpen('@g:'+t.dataset.tg); });
+$('stage').addEventListener('click',ev=>{ const b=ev.target&&ev.target.closest?ev.target.closest('[data-by]'):null; if(!b) return; const y=window.scrollY; try{ ls.set(TOC_BY,b.dataset.by); }catch(e){} renderToc(); window.scrollTo(0,y); });   // v48：章ごと／地域・国ごと
 (function(){ let v='toc'; try{ v=ls.get('sekai3-view')||'toc' }catch(e){} if(!['toc','drill','kako','note','text'].includes(v)) v='toc'; if(!$('gpick').hidden) v='toc'; setView(v); })();   // v33：最初の画面は「目次」。前回プランで閉じたときも目次から
 
 // ===== v32：世界史の学習ノート（同じリポジトリの sekaishi/）との連携 =====
