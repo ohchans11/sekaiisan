@@ -2472,6 +2472,7 @@ function herHtml(e){ const H=herInit(), c3=e.s3>=0?DECKS.san3[e.s3]:null, nm=c3?
     ${(phKnown(nm)||hx)?photoHtml(nm):''}
     ${genHidesYomi(e)?'':yomiHtml(e)}
     ${genInlineHtml(e)}
+    ${gen2InlineHtml(e)}
     ${f3&&f3.length?`<section class="hs-s"><h3>3つの説明文<small>赤字がキーワード${note&&tfjAny(e)?'。📘 を押すと、下の「くわしいノート」で関係する文に色がつき、そこへ動く':''}</small></h3><ul class="hs-l tfj-l">${f3.map((x,j)=>`<li>${fq(x)}${note?tfjBtn(e,j):''}</li>`).join('')}</ul></section>`:''}
     ${jcHtml(e)}
     ${note?`<section class="hs-s"><h3>くわしいノート<small>${kbt?'基礎知識「'+esc(kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${note}</section>`:''}
@@ -2541,7 +2542,8 @@ function herShow(key){ const el=herEl(), H=herInit(), body=$('hsBody'); $('hsQ')
   try{ const c3=e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); }catch(x){}
   try{ photoLoad(body); }catch(x){}
   herLinkify(body,{own:e.k,strict:true}); body.scrollTop=0;   // 遺産ページの中では、その遺産自身の名前はリンクにしない
-  try{ whFill(body); }catch(x){} }
+  try{ whFill(body); }catch(x){}
+  try{ gen2Fill(body); }catch(x){} }
 function herOpen(key){ const H=herInit(); if(key!=='@'&&key[0]!=='@'&&!H.by[key]){ key=herKey(key); if(!key) return; }
   const el=herEl(); if(!el.classList.contains('on')){ HS=[]; HS_Y=window.scrollY; el.classList.add('on'); document.documentElement.classList.add('hs-lock'); }
   if(HS[HS.length-1]!==key) HS.push(key); herShow(key); }
@@ -2785,6 +2787,47 @@ function genInlineHtml(e){ const i=genBy()[e.k]; if(i==null) return ''; const f=
   return `<section class="hs-s gen hs-nolink"><h3>テキスト原文<small>${esc(GEN_BOOK)} p.${esc(s.pg)}</small>${genTg()}</h3>${P.body}
     ${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}
     ${mates?`<div class="gen-mate"><b class="gen-lab">同じテーマ「${esc(s.tn)} ${esc(s.tt)}」の遺産</b><div class="hs-chips">${mates}</div></div>`:''}</section>`; }
+// ===== v38：2級テキストの原文（遺産ページに出す）=====
+// 3級テキストの原文（GEN）とは別の入れ物。同じ合言葉・同じ鍵であく（鍵は GEN_ENC.salt から作ったもの。端末に残した鍵 genbun-k1 がそのまま使える）。
+// 鍵がなくても見えるのは、遺産の名前とページ番号（GEN2_IX）だけ。中身（GEN2_ENC）は暗号化してある。
+// 中身の書き方は GEN と同じ：H 見出し／P 本文／C 写真の説明／F 図・地図／N 脚注／X 読み取り注。{漢字|ふりがな}、[[赤字]]、**太字**、★
+// 3級テキストの原文がある遺産では、そちら（genInlineHtml）を出し、こちらは出さない。
+// 足すとき：遺産ページのキー（herKey の結果）ごとに {pg,n,en,loc,cat,yr,cr,b} を作り、同じ鍵で暗号化して GEN2_IX と GEN2_ENC を入れ替える。
+const GEN2_BOOK='2級テキスト';
+const GEN2_IX={"オルホン渓谷の文化的景観":"128","バリの文化的景観：トリ・ヒタ・カラナを表す水利システム「スバック」":"128"};
+const GEN2_ENC={"iv":"50+1+/+NeurAiAVk","ct":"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"};
+let GEN2=null, GEN2_P=null;
+function gen2Load(){ if(GEN2) return Promise.resolve(true); if(GEN2_P) return GEN2_P;
+  GEN2_P=(async()=>{ try{ const raw=genGet(GEN_LS); if(!raw||!window.crypto||!crypto.subtle) return false;
+      const key=await crypto.subtle.importKey('raw',genB64(raw),{name:'AES-GCM'},false,['decrypt']);
+      const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:genB64(GEN2_ENC.iv)},key,genB64(GEN2_ENC.ct)); GEN2=JSON.parse(new TextDecoder().decode(buf)); return true;
+    }catch(e){ return false; } })();
+  GEN2_P.then(()=>{ GEN2_P=null; }); return GEN2_P; }
+function gen2Body(d){ const notes=[];
+  const body=(d.b||[]).map(b=>{ const t=b[0];
+    if(t==='H') return `<h3 class="gen-h">${genInl(b[1])}</h3>`;
+    if(t==='P') return `<p>${genInl(b[1])}</p>`;
+    if(t==='C') return `<p class="gen-cap"><i>写真</i>${genInl(b[1])}</p>`;
+    if(t==='F') return `<p class="gen-cap"><i>図・地図</i><b>${genInl(b[1])}</b><br>${genInl(b[2])}</p>`;
+    if(t==='N'){ notes.push(b); return ''; }
+    if(t==='X') return `<p class="gen-x"><b>${esc(b[1])} 読み取り注</b>　${esc(b[2])}</p>`;
+    return ''; }).join('');
+  return {body,notes:notes.map(b=>`<p><b>${genInl(b[1])}</b>：${genInl(b[2])}</p>`).join('')}; }
+function gen2InlineHtml(e){ const pg=GEN2_IX[e.k]; if(pg==null||genBy()[e.k]!=null) return '';
+  const hd=`<h3>テキスト原文<small>${esc(GEN2_BOOK)} p.${esc(pg)}</small>${GEN2?genTg():''}</h3>`;
+  if(!GEN2) return `<section class="hs-s hs-nolink gen2" data-g2="${esc(e.k)}">${hd}<button type="button" class="gen-open" data-g2open="1"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(GEN2_BOOK)}</small></button></section>`;
+  const d=GEN2.s[e.k]; if(!d) return ''; const P=gen2Body(d);
+  return `<section class="hs-s gen hs-nolink gen2" data-g2="${esc(e.k)}">${hd}
+    <div class="hs-meta">${[['所在',d.loc],['分類',d.cat],['登録',d.yr],['登録基準',d.cr]].map(([l,v])=>v?`<span><i>${esc(l)}</i>${esc(v)}</span>`:'').join('')}</div>
+    ${P.body}${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}</section>`; }
+// 遺産ページを出したあと：端末に鍵が残っていれば、あけて原文に入れ替える
+function gen2Fill(body){ const sec=body&&body.querySelector('.gen2'); if(!sec||GEN2) return;
+  gen2Load().then(ok=>{ if(!ok||!sec.isConnected) return; const e=herInit().by[sec.dataset.g2]; if(e) sec.outerHTML=gen2InlineHtml(e); }); }
+// 「鍵をあけて原文を読む」：合言葉を入れる所をその場に出し、あいたらそのページを出し直す
+document.addEventListener('click',ev=>{ const t=ev.target&&ev.target.closest?ev.target.closest('[data-g2open]'):null; if(!t) return; ev.preventDefault();
+  const sec=t.closest('.gen2'), k=sec&&sec.dataset.g2; if(!sec) return;
+  const done=()=>{ gen2Load().then(()=>{ if(HS[HS.length-1]===k&&herEl().classList.contains('on')) herShow(k); }); };
+  gen2Load().then(ok=>{ if(ok) done(); else if(sec.isConnected) genAsk(sec,done); }); });
 // ---- 🔎 さがす：一覧に出す入口と、原文からの結果（遺産名か、本文の中の言葉）
 function genIxHtml(){ return `<details class="hs-d" open><summary>テキスト原文<small>${esc(GEN_BOOK)}・${genFlat().length}項目</small></summary><div class="hs-chips"><button type="button" class="hs-chip" data-gen="tab">📖 「テキスト」タブで、テキストの順に読む</button></div></details>`; }
 function genHay(){ if(GEN_HAY||!GEN) return GEN_HAY; const flat=x=>Array.isArray(x)?x.map(flat).join(' '):String(x);
