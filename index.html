@@ -603,6 +603,7 @@ html.hs-lock{overflow:hidden}
 .tocr.hq small b{font-size:15px;color:var(--ink)}
 .tocr.hq small .c{display:block;font-size:11.5px}
 .tocr.hq.full small b{color:var(--ok)}
+.tocsubh{margin:10px 14px 0;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.04em}
 .tocq{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px 2px;font:inherit;font-size:11.5px;line-height:1.5;color:var(--ai-t);white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 .tocr.hq small .tocq b{font-size:13.5px}
 .tocr.hq.full .tocq{border-color:var(--ok)}
@@ -3055,7 +3056,9 @@ function dxCards(g){ if(DX_C[g]) return DX_C[g]; const H=herInit(), HQ=hqIndex(g
 const DX_OTHER={'2':['k2b','k2j','w1','san3','rev','st','jp2','kb','jb','wb','must','kuni'],'3':['kiso','core','kaigai'],'4':['k4b','k4','k4w']};
 // v70：世界史の学習ノート（20話プロジェクト）の講ごと。講に出てくる遺産（sekaishi/data/wh.json）の問題を集める。ためしに、遺産のある最初の8講
 const DX_WH=8;
-function dxWh(g,all){ if(!WH_MAP) return []; const HQ=hqIndex(g), by={}; Object.keys(WH_MAP).forEach(k=>WH_MAP[k].forEach(n=>{ (by[n]||(by[n]=[])).push(k); }));
+// 起動の途中（下のほうの WH_MAP などがまだ用意されていないとき）に呼ばれても止まらないように
+const whMapSafe=()=>{ try{ return WH_MAP; }catch(e){ return undefined; } }, whEpSafe=()=>{ try{ return WH_EP; }catch(e){ return null; } };
+function dxWh(g,all){ const WH_MAP=whMapSafe(), WH_EP=whEpSafe(); if(!WH_MAP) return []; const HQ=hqIndex(g), by={}; Object.keys(WH_MAP).forEach(k=>WH_MAP[k].forEach(n=>{ (by[n]||(by[n]=[])).push(k); }));
   return Object.keys(by).sort().map(n=>{ const ks=by[n].filter(k=>HQ[k]&&HQ[k].length), l=[]; ks.forEach(k=>HQ[k].forEach(x=>l.push([x[0],x[1]])));
     return {id:'w:'+n,sec:'世界史（20話プロジェクト）',label:'第'+(+n)+'講'+(WH_EP&&WH_EP[n]?' '+WH_EP[n]:''),list:l,ks,num:n}; }).filter(c=>c.list.length>=5&&(!WH_EP||WH_EP[c.num]!=null)).slice(0,all?999:DX_WH); }
 // その講の要点の太字と一問一答の答え（＝講で習う語）。これが出てくる問題を先に出す
@@ -3092,7 +3095,8 @@ function drillHome(){ const hsE=$('hsheet'); if(hsE&&hsE.classList.contains('on'
   const cache={}, S=d=>cache[d]||(cache[d]=srsOf(d)), n=dxN(), cats=dxCats(g), stat=l=>{ let k=0; l.forEach(x=>{ if(KN(S(x[0])[x[1]])) k++; }); return {n:l.length,k,pv:0}; };
   const all=cats.find(c=>c.id==='all'), ast=all?stat(all.list):{n:0,k:0,pv:0}; let ng=0; if(all) all.list.forEach(x=>{ const r=S(x[0])[x[1]]; if(r&&!KN(r)&&!PV(r)) ng++; });
   let cont=''; try{ const ss=loadSess(); if(ss&&Array.isArray(ss.queue)&&ss.queue.length){ const R=hqRunGet(), on=R&&R.parts[R.pos]&&R.parts[R.pos][0]===deck; if(on) cont=`<button type="button" class="drcont" id="drCont"><small>つづきから</small><b>${esc(R.name)}</b><i>残り${ss.queue.length}問</i></button>`; } }catch(e){}
-  if(!WH_MAP){ try{ whLoad().then(()=>{ if(WH_MAP&&VIEW==='drill'&&document.querySelector('.wrap').dataset.dr==='home'&&!document.querySelector('#stage [data-cat^="w:"]')){ const y=window.scrollY; drillHome(); window.scrollTo(0,y); } }); }catch(e){} }
+  const WH_EP=whEpSafe(); if(whMapSafe()===undefined){ setTimeout(()=>{ try{ if(VIEW==='drill'&&document.querySelector('.wrap').dataset.dr==='home') drillHome(); }catch(e){} },0); }
+  else if(!WH_MAP){ try{ whLoad().then(()=>{ if(WH_MAP&&VIEW==='drill'&&document.querySelector('.wrap').dataset.dr==='home'&&!document.querySelector('#stage [data-cat^="w:"]')){ const y=window.scrollY; drillHome(); window.scrollTo(0,y); } }); }catch(e){} }
   const tile=c=>{ const st=stat(c.list); return `<button type="button" class="dx-t${st.k===st.n?' full':''}" data-cat="${esc(c.id)}">${c.num?`<i class="dx-k">第${+c.num}講</i><b>${esc((WH_EP&&WH_EP[c.num])||'')}</b>`:`<b>${esc(c.label)}</b>`}<small>${c.ks?c.ks.length+'遺産・':''}${st.k}/${st.n}</small><i class="dx-b" aria-hidden="true"><i style="width:${st.n?st.k/st.n*100:0}%"></i></i></button>`; };
   const secs=[]; cats.forEach(c=>{ if(c.sec==='top') return; let o=secs.find(x=>x[0]===c.sec); if(!o) secs.push(o=[c.sec,[]]); o[1].push(c); });
   $('stage').innerHTML=`<div class="drh dx hs-nolink">
@@ -3107,7 +3111,9 @@ const hqRunGet=()=>{ if(HQ_RUN) return HQ_RUN; try{ const r=JSON.parse(ls.get(HQ
 const hqRunSet=r=>{ HQ_RUN=r; try{ ls.set(HQRUN_LS,JSON.stringify(r)); }catch(e){} };
 function hqStart(key,only){ const g=curGrade(), H=herInit(); let list=[], name='';
   if(key.slice(0,3)==='@t:'){ const t=herTf().list[+key.slice(3)]; if(!t) return; list=t.ids.map(i=>['kb',i]); name=t.h; }
-  else if(key.slice(0,3)==='@m:'){ const m=herWm().list[+key.slice(3)]; if(!m) return; list=m.ids.map(i=>[m.d,i]); name=m.h; } else { const e=H.by[key]||H.by[herKey(key)]; if(!e) return; key=e.k; list=hqIndex(g)[key]||[]; name=e.sh||e.hl||e.t; }
+  else if(key.slice(0,3)==='@m:'){ const m=herWm().list[+key.slice(3)]; if(!m) return; list=m.ids.map(i=>[m.d,i]); name=m.h; }
+  else if(key.slice(0,3)==='#d:'){ const a=key.split(':'), d=a[1], byHer=a[2]==='1', lab=a.slice(3).join(':'); (DECKS[d]||[]).forEach((c,i)=>{ const x=String(c.site||'').split('｜'); if((byHer?(x[1]||x[0]):x[0])===lab) list.push([d,i]); }); name=lab.replace(/（[^（）]*）$/,''); }   // v79：問題セットの中のまとまり
+  else { const e=H.by[key]||H.by[herKey(key)]; if(!e) return; key=e.k; list=hqIndex(g)[key]||[]; name=e.sh||e.hl||e.t; }
   if(only) list=list.filter(([d])=>hqLab(d)===only);   // 遺産ページで形式の行を押したとき：その形式だけ
   if(!list.length) return; const cache={}, un=list.filter(([d,i])=>!KN((cache[d]||(cache[d]=srsOf(d)))[i])), use=un.length?un:list, by={};
   use.forEach(([d,i])=>{ (by[d]||(by[d]=[])).push(i); });
@@ -3740,8 +3746,16 @@ function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT
   const hrow=e=>{ const c=cshort(herCty(e)), st=hst(e); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button><small>${tocQ(e.k,st)}${c?`<span class="c">${esc(c)}</span>`:''}</small>${hqBar(st)}</div>`; };
   // v50：上は写真カードだけ。「◯級の目次」の枠と合格プランの枠は置かない（合格プランは、右上の「推定◯点」から開く）。公式動画は一覧のいちばん下
   let h=heroHtml()+`<div class="toc hs-nolink">`;
+  // v79：問題セットの中のまとまり（site の「｜」の前。海外は遺産ごと）を、目次の行にする。テキストが入っていない 4級 と、3級の第1章に使う
+  const dgRows=(d,byHer)=>{ const gs=[]; (DECKS[d]||[]).forEach((c,i)=>{ const a=String(c.site||'').split('｜'), k=byHer?(a[1]||a[0]):a[0]; let o=gs.find(x=>x[0]===k); if(!o) gs.push(o=[k,[],byHer?a[0]:'']); o[1].push(i); }); return gs; };
+  const dgList=(tk,title,d,byHer)=>{ const rs=dgRows(d,byHer).map(([lab,ids,grp])=>[lab,ids,grp,hqStat(ids.map(i=>[d,i]),cache)]), a=sumOf(rs.map(x=>x[3])); let last='';
+    return head(tk,title,hqNum(a),isFull(a))+(open.includes(tk)?rs.map(([lab,ids,grp,st])=>{ const nm=lab.replace(/（[^（）]*）$/,''), hk=herKey(nm), key='#d:'+d+':'+(byHer?'1':'0')+':'+lab, cty=(lab.match(/（([^（）]*)）$/)||[])[1]||'';
+        const sub=(byHer&&grp&&grp!==last)?`<p class="tocsubh">${esc(last=grp)}</p>`:'';
+        return sub+`<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" ${hk?`data-hk="${esc(hk)}"`:`data-hqgo="${esc(key)}"`}>${rb(esc(nm))}</button><small>${tocQ(key,st)}${cty?`<span class="c">${esc(cty)}</span>`:''}</small>${hqBar(st)}</div>`; }).join(''):''); };
+  const g4List=()=>dgList('d:k4b','基礎知識','k4b')+dgList('d:k4','日本の遺産','k4')+dgList('d:k4w','世界の遺産','k4w',true)+`<p class="tocnote">4級はテキストがまだ入っていないので、問題のまとまりごとに並べています。名前を押すと遺産のページ（ページがないものは問題）、「問題」を押すと問題が始まります。</p>`;
   // 3級：テキスト原文の目次（章ごと）
   const g3List=()=>{ let h=''; const fl=genFlat(), chs=[]; fl.forEach(x=>{ const c=String(x.tn).split('-')[0]; let o=chs.find(y=>y[0]===c); if(!o) chs.push(o=[c,[]]); o[1].push(x); });
+    if(!chs.some(y=>y[0]==='1')) h+=dgList('d:kiso','第1章 世界遺産の基礎知識','kiso');   // v79：第1章の原文が入るまでは、基礎知識の問題のまとまりを出す
     h+=chs.map(([c,xs])=>{ const k='g'+c;
       const sts=xs.map(x=>{ const hk=genOf(x.i); return hk&&HQ[hk]?hqStat(HQ[hk],cache):null; }), a=sumOf(sts.filter(Boolean));
       return head(k,'第'+c+'章'+(GEN_CH[c]?' '+GEN_CH[c]:''),a.n?hqNum(a):esc(xs.length+'件'),isFull(a))+(open.includes(k)?xs.map((x,n)=>{ const hk=genOf(x.i), st=sts[n]; return `<div class="tocr${st?' hq':''}${st&&isFull(st)?' full':''}"><button type="button" class="t" ${hk?`data-hk="${esc(hk)}"`:`data-tg="${x.i}"`}>${rb(esc(x.n))}</button><small>${st?(hk?tocQ(hk,st):hqNum(st)):''}<span class="c">p.${esc(x.pg)}</span></small>${st?hqBar(st):''}</div>`; }).join(''):''); }).join('');
@@ -3756,7 +3770,7 @@ function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT
   const all=sumOf(gs.map(x=>sumOf(x[1].map(hst))));
   const by=tocBy(g);
   h+=`<div class="tocby" role="group" aria-label="遺産の並べ方"><button type="button" data-by="ch" aria-pressed="${by==='ch'}">章ごと</button><button type="button" data-by="rg" aria-pressed="${by==='rg'}">地域・国ごと</button></div>`;
-  if(by==='ch'&&g==='3') h+=g3List(); else
+  if(by==='ch'&&g==='3') h+=g3List(); else if(by==='ch'&&g==='4') h+=g4List(); else
   if(by==='rg'){ const seen={}, uniq=es=>es.filter(e=>!seen[e.k]&&(seen[e.k]=1)), hrow2=e=>{ const st=hst(e); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button><small>${tocQ(e.k,st)}</small>${hqBar(st)}</div>`; };
     h+=rgGroups(herInit().list).map(([r,cs])=>{ const k='r:'+r, set={}; cs.forEach(c=>c[1].forEach(e=>{ set[e.k]=e; })); const es=Object.keys(set).map(x=>set[x]), a=sumOf(es.map(hst));
       return head(k,r,a.n?hqNum(a):esc(es.length+'件'),isFull(a))+(open.includes(k)?cs.map(([c,xs])=>{ if(cs.length<2) return xs.map(hrow2).join('');   // v51：国ごとも、押して開くタグ（地域の見出しより少し細い）
