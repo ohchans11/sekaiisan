@@ -1050,7 +1050,7 @@ html.gen-sheet .gen b.blkw.show rt,html.gen-sheet .gen2 b.blkw.show rt{visibilit
 .gen-n p{font-size:13.5px;line-height:1.85;margin:0 0 .5em}
 .gen-n2,.gen-mate{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
 .gen .gen-x{font-size:13px;line-height:1.8;color:var(--sub);border:1px dashed var(--sub);border-radius:8px;padding:6px 10px}
-.gen-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin:14px 0 0}
+.gen-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
 .gen-nav .hs-chip{min-height:42px;text-align:center}
 .gen-more{margin:10px 0 0}
 .gen-ch{padding:0}
@@ -3338,13 +3338,13 @@ function genParts(i){ const d=GEN.s[i], notes=[];
 // ---- 読む画面（「テキスト」タブと、🔎 から開いたとき）
 function genSiteHtml(i){ const f=genFlat(), s=f[i], d=GEN&&GEN.s[i]; if(!s||!d) return genIndexHtml(); const k=genOf(i), P=genParts(i);
   const nav=(j,lab)=>j>=0&&j<f.length?`<button type="button" class="hs-chip" data-gg="${j}">${lab}</button>`:'<span></span>';
-  return `<div class="gv-top"><button type="button" class="hs-chip" data-gg="i">‹ 一覧</button><span>${esc(s.tn)} ${esc(s.tt)}</span>${genTg()}</div>
+  return `<div class="gv-top"><span>${esc(s.tn)} ${esc(s.tt)}</span>${genTg()}</div>
     <h2 class="hs-h">${genInl(d.n)}</h2>
     ${d.en?`<p class="gen-name" lang="en">${esc(d.en)}</p>`:''}
     <div class="hs-meta">${[['所在',d.loc],['分類',d.cat],['登録',d.yr],['登録基準',d.cr],[GEN_BOOK,'p.'+s.pg]].map(([l,v])=>v?`<span><i>${esc(l)}</i>${esc(v)}</span>`:'').join('')}</div>
     <section class="hs-s gen">${P.body}</section>
     ${P.notes?`<section class="hs-s gen gen-n"><h3>脚注<small>★の語</small></h3>${P.notes}</section>`:''}
-    <div class="gen-nav">${nav(i-1,'‹ 前の遺産')}<button type="button" class="hs-chip" data-gg="i">一覧</button>${nav(i+1,'次の遺産 ›')}</div>
+    <div class="gen-nav">${nav(i-1,'‹ 前の遺産')}${nav(i+1,'次の遺産 ›')}</div>
     ${k?`<p class="gen-more"><button type="button" class="hs-chip" data-gh="${esc(k)}">この遺産のページ（地図・説明文・ノート）へ</button></p>`:''}`; }
 function genIndexHtml(){ const f=genFlat(), pos=genGet(GEN_POS), pi=pos?f.findIndex(s=>s.n===pos):-1, chs=[];
   GEN_IX.forEach((t,ti)=>{ const c=String(t[0]).split('-')[0]; let g=chs.find(x=>x[0]===c); if(!g) chs.push(g=[c,[]]); g[1].push(ti); });
@@ -3616,7 +3616,8 @@ document.addEventListener('click',ev=>{ const t=ev.target&&ev.target.closest?ev.
   const done=()=>{ gen2Load().then(()=>{ if(HS[HS.length-1]===k&&herEl().classList.contains('on')) herShow(k); }); };
   gen2Load().then(ok=>{ if(ok) done(); else if(sec.isConnected) genAsk(sec,done); }); });
 // ---- 🔎 さがす：一覧に出す入口と、原文からの結果（遺産名か、本文の中の言葉）
-function genIxHtml(){ return `<details class="hs-d" open><summary>テキスト原文<small>${esc(GEN_BOOK)}・${genFlat().length}項目</small></summary><div class="hs-chips"><button type="button" class="hs-chip" data-gen="tab">📖 テキストの順の一覧を開く</button></div></details>`; }
+function genIxHtml(){ return ''; }   // v73：一覧への入口をなくした（さがすの結果には、原文の項目が今までどおり出る）
+function genIxHtml0(){ return `<details class="hs-d" open><summary>テキスト原文<small>${esc(GEN_BOOK)}・${genFlat().length}項目</small></summary><div class="hs-chips"><button type="button" class="hs-chip" data-gen="tab">📖 テキストの順の一覧を開く</button></div></details>`; }
 function genHay(){ if(GEN_HAY||!GEN) return GEN_HAY; const flat=x=>Array.isArray(x)?x.map(flat).join(' '):String(x);
   GEN_HAY=GEN.s.map(d=>hSr(hKata((d.n+' '+d.b.map(b=>flat(b.slice(1))).join(' ')).replace(/\{([^{}|]+)\|[^{}|]+\}/g,'$1').replace(/\[\[|\]\]|\*\*|★/g,'')))); return GEN_HAY; }
 function genFindHtml(q,es){ const n=hSr(hKata(q)); if(n.length<2) return ''; const f=genFlat(), by=genBy(), has=new Set((es||[]).map(e=>by[e.k]).filter(x=>x!=null)), hay=genHay(), out=[];
