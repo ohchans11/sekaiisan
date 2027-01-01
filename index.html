@@ -1772,8 +1772,15 @@ function tfNum(ans,taken){ const ms=ans.match(/\d[\d,]*/g)||[]; if(ms.length!==1
   else if(/^第\d+回$/.test(ans)||n<=12) cand=[n-3,n-2,n-1,n+1,n+2,n+3,n*2].filter(v=>v>=1);
   else cand=[n*2,n*3,n*5,Math.round(n/2),Math.round(n/5),n*10].filter(v=>v>=1);
   for(const v of shuffle(cand)){ const w=fmt(v); if(v!==n&&!taken.includes(w)) return w; } return null; }
+// v78：ほかのセット（基礎・日本・海外の文章4択）の語もあわせた語の集まり。2択・3択を減らすために使う
+let TF_ALLW=null;
+function tfAllWords(){ if(TF_ALLW) return TF_ALLW; const seen={}, out=[]; ['kb','jb','wb'].forEach(d=>(DECKS[d]||[]).forEach(x=>{ if(!x||!x.s) return; String(x.s).replace(TFRE,(m,g)=>{ const a=g.split('|'); if(a.length>1) a.forEach(w=>{ if(!/\d/.test(w)&&!seen[w]){ seen[w]=1; out.push(w); } }); return m; }); })); return (TF_ALLW=out); }
+// 答えが遺産の名前のとき：同じ国 → 同じ地域 の遺産の名前
+function tfHerCands(ans){ try{ const H=herInit(), k=herKey(ans); if(!k) return null; const e=H.by[k], cs=rgCtys(e), B=rgBy(), rg=cs.map(c=>B[c]).filter(Boolean), nm=x=>x.wb||x.jb||x.t;
+    const same=[], near=[]; H.list.forEach(x=>{ if(x===e) return; const xc=rgCtys(x); if(xc.some(c=>cs.includes(c))) same.push(nm(x)); else if(xc.some(c=>rg.includes(B[c]))) near.push(nm(x)); });
+    return [same,near]; }catch(x){ return null; } }
 function tfPad(c,j,cs){ const A=c._al[j].slice(); if(A.length>=4) return A; const ans=A[0];
-  if(A.some(w=>w.length>12||/(した|する|である|れる|ない|って|的に|ように)/.test(w))) return A;   // 言い回しの入れ替えは、そのまま
+  if(A.some(w=>(w.length>12&&!herKey(w))||/(した|する|である|れる|ない|って|的に|ように)/.test(w))) return A;   // 言い回しの入れ替えは、そのまま（遺産の名前は長くても対象）
   const P=tfPool(cs), own=cs.filter(x=>x.h===c.h).map(x=>String(x.s||'').replace(/[\[\]]/g,'')).join('｜')+'｜'+(c.h||'')+'｜'+(c.hl||''), has=w=>A.includes(w)||own.includes(w)||A.some(v=>v.includes(w)||w.includes(v));
   const out=A.slice(), add=list=>{ for(const w of shuffle(list.slice())){ if(out.length>=4) break; if(!has(w)&&!out.includes(w)) out.push(w); } };
   if(/\d/.test(ans)){ for(let k=0;k<6&&out.length<4;k++){ const w=tfNum(ans,out); if(w&&!own.includes(w)) out.push(w); else if(!w) break; } return out; }
@@ -1784,14 +1791,17 @@ function tfPad(c,j,cs){ const A=c._al[j].slice(); if(A.length>=4) return A; cons
   const e2=ans.slice(-2), e1=ans.slice(-1), sameKind=w=>ans.length>=3&&w.length>=3&&(w.slice(-2)===e2||(TF_SUF.includes(e1)&&w.slice(-1)===e1));
   if(out.length<4){ const fam=new Set(); A.forEach(w=>(P.fam[w]||[]).forEach(v=>fam.add(v))); add([...fam].filter(w=>ok(w)&&(sameKind(w)||sc==='k'||(ans.length<3&&w.length<3&&w.slice(-1)===e1)))); }   // 同じ語を選択肢に持つ文の語
   if(out.length<4) add(P.words.filter(w=>ok(w)&&sameKind(w)));                                   // 終わりの字が同じ語（…王国、…大聖堂、…語 など）
+  if(out.length<4){ const hc=tfHerCands(ans); if(hc){ const fit=w=>w.length<=Math.max(16,ans.length+6); add(hc[0].filter(fit)); if(out.length<4) add(hc[1].filter(fit)); } }   // v78：遺産の名前 → 同じ国・同じ地域の遺産
+  if(out.length<4) add(tfAllWords().filter(w=>ok(w)&&sameKind(w)));                             // v78：ほかのセットの、終わりの字が同じ語
   return out; }
 function tfPrep(c,cs){
   cs=cs||C(); tfInfo(c); c._w3=false;
   if(TF_W3&&c._al.some(a=>a.length>1)){   // 語を1つ選ぶ形：同じ文の中で、語だけがちがう
-    const js=[]; c._al.forEach((a,j)=>{ if(a.length>1) js.push(j); }); const j=js[Math.floor(Math.random()*js.length)], br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'); let n=-1;
+    const js=[], pads={}; c._al.forEach((a,j)=>{ if(a.length>1){ const o=tfPad(c,j,cs); if(o.length>=3){ js.push(j); pads[j]=o; } } });   // v78：2択にしかならない文（言い回しの入れ替えなど）は、この形では出さず、下の「正しい文を4つから選ぶ」形で出す
+    if(js.length){ const j=js[Math.floor(Math.random()*js.length)], br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'); let n=-1;
     const A=c._al[j], hint=A[0].length>=2&&nm.includes(A[0])&&!A.slice(1).every(x=>nm.includes(x));   // 見出しの名前が答えのヒントになる文は、名前を出さない
     c.q=(hint?'次の文の':nm+'について、')+'（　　）に当てはまるものはどれか。\n「'+c.s.replace(TFRE,(m,g)=>{ n++; return n===j?'（　　）':g.split('|')[0]; })+'」';
-    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(tfPad(c,j,cs))); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; }
+    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(pads[j])); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; } }
   const all=cs.filter(x=>x.h===c.h&&x!==c).map(tfInfo), lim=Math.max(2,c.imp||2);
   const pick=pool=>{ const out=[]; for(const x of shuffle(pool.slice())){ if(out.length>=3) break; if(!tfConf(c,x)&&out.every(y=>!tfConf(x,y))) out.push(x); } return out; };
   let sib=pick(all.filter(x=>(x.imp||2)<=lim));        // ★★★の文には、細かすぎる文を並べない
@@ -2814,12 +2824,15 @@ const HER_BARE={'イエローストーン':'イエローストーン国立公園
 let HER=null, HS=[], HER_JP=null, HS_Y=0;
 const hNorm=x=>String(x||'').normalize('NFKC').replace(/\s+/g,'').replace(/[―—–‐－−ｰ-]/g,'-');
 const herRx=x=>x.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+// v78：2級テキストの p.160〜161（第12章 仏教）にある4件。このページの写真がまだ無く、文章4択のデータも無いが、章とページだけは合わせておく（テキストの索引で確かめた）
+const HER_FIX={'石窟庵と仏国寺':['第12章 仏教',160],'バガン':['第12章 仏教',160],'雲岡石窟':['第12章 仏教',161],'ラサのポタラ宮歴史地区':['第12章 仏教',161]};
 function herInit(){ if(HER) return HER;
   const by={}, list=[], al={}, weak={};
   const ent=k=>by[k]||(list.push(by[k]={k,t:k,s3:-1,wb:null,jb:null,th:'',sh:'',hl:''}),by[k]);
   (DECKS.san3||[]).forEach((c,i)=>{ const e=ent(c.a); if(e.s3<0) e.s3=i; });
   (DECKS.wb||[]).forEach(c=>{ if(!c.wq) return; const e=ent(HER_VAR[c.h]||c.h); if(e.wb) return; e.wb=c.h; e.t=c.h; e.th=c.th||''; e.sh=c.sh||''; });
   (DECKS.jb||[]).forEach(c=>{ if(c.h==='日本の世界遺産') return; const e=ent(HER_VAR[c.h]||c.h); if(e.jb) return; e.jb=c.h; e.hl=(c.hl&&c.hl!==c.h)?c.hl:''; });
+  Object.keys(HER_FIX).forEach(k=>{ const e=by[k]; if(e&&!e.th&&!e.jb) e.th=HER_FIX[k][0]; });
   // 呼び名 → 遺産。正式な名前が先。短い呼び名が2つの遺産にまたがるときは使わない
   const strong=(a,k)=>{ const n=hNorm(a); if(n.length>=2){ al[n]=k; delete weak[n]; } };
   const soft=(a,k)=>{ const n=hNorm(a); if(n.length<2) return; if(!(n in al)){ al[n]=k; weak[n]=1; } else if(weak[n]&&al[n]!==k) al[n]=null; };
@@ -3552,6 +3565,7 @@ function pamonFill(body){ const a=body&&body.querySelector('a[data-pamon]'); if(
 // ---- v50：テキストの順（2級テキストのページ順）。遺産ページの「前の遺産／次の遺産」と、目次のいちばん上の写真カードで使う
 let HER_ORD=null;
 function herPgNum(e){ const cw=e.wb?DECKS.wb.find(x=>x.h===e.wb):null, cj=e.jb?DECKS.jb.find(x=>x.h===e.jb):null, kbt=(!e.wb&&!e.jb&&HER_KB[e.k])?(herTf().by[HER_KB[e.k]]||null):null, c3=e.s3>=0?DECKS.san3[e.s3]:null;
+  if(!cw&&!cj&&HER_FIX[e.k]) return HER_FIX[e.k][1];
   const m=/\d+/.exec(String((cw&&cw.pg2)||(cj&&cj.pg2)||(kbt&&kbt.pg)||(c3&&c3.pg2)||'')); return m?+m[0]:9999; }
 function herOrder(){ if(!HER_ORD) HER_ORD=herInit().list.map((e,i)=>[herPgNum(e),i,e]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]); return HER_ORD; }
 function hs2Nav(e){ const O=herOrder(), i=O.indexOf(e); if(i<0) return ''; const pv=O[i-1], nx=O[i+1], nm=x=>rb(esc(x.sh||x.hl||x.t));
