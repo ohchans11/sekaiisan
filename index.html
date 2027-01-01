@@ -256,6 +256,12 @@ html{background:#000}
 .redw{color:#C0392B;font-weight:800}
 .links .s3{display:block}.links .s3 .redw{display:inline}
 
+.kotoba{list-style:none;margin:8px 0 4px;padding:0;font-size:13.5px;line-height:1.65}
+.kotoba li{padding:6px 0;border-top:1px dashed var(--line)}
+.kotoba li:first-child{border-top:0}
+.kotoba b{color:var(--ai-t)}
+.kotoba small{margin-left:6px;font-size:10.5px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:0 6px;white-space:nowrap}
+.kotoba a{margin-left:4px;font-size:11.5px;color:var(--ai-t);white-space:nowrap}
 .pgref{margin:8px 0 4px;padding:6px 10px;border-radius:8px;background:var(--bluebg);font-size:14px;font-weight:700;color:var(--ai)}
 .s3map{margin:10px 0}.s3cty{font-weight:800;font-size:16px;margin-bottom:6px}.s3cv{display:grid;grid-template-columns:1fr;gap:6px}.s3cv canvas{width:100%;border-radius:8px;border:1px solid var(--line)}.s3cap{font-size:12.5px;color:var(--sub);margin-top:4px}
 
@@ -1562,7 +1568,7 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
   const fig=i=>{ const x=R.items[i], f=document.createElement('figure'), im=document.createElement('img'), c=document.createElement('figcaption');
     im.alt=x.cap||x.nm; im.decoding='async'; im.width=x.tw; im.height=x.th; im.onerror=()=>{ if(im.dataset.src) return; x.bad=1; f.remove(); stat(); };
     if(!io) im.src=x.src; else { im.src=PH_BLANK; im.dataset.src=x.src; io.observe(im); }
-    im.onclick=()=>phView(R.items,i);
+    im.onclick=()=>phView(R.items,i,R);
     c.innerHTML=(x.cap?'<b>'+esc(x.cap)+'</b>':'')+'<small>'+esc((x.by||'作者は出典に記載')+(x.lic?'／'+x.lic:''))+'</small>';
     f.appendChild(im); f.appendChild(c); return f; };
   const stat=()=>{ if(kw||!el.isConnected) return; const its=R.items.filter(x=>!x.bad); if(!its.length) return; const c={}; its.forEach(x=>{ const t=PH_TAG[x.tag]||'コモンズ'; c[t]=(c[t]||0)+1; });
@@ -1581,7 +1587,7 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
         src.querySelector('.ph-btn').onclick=()=>{ delete PHC[R.name]; const p=el.parentNode; el.removeAttribute('data-on'); S.innerHTML='<span class="ph-load">写真を読み込んでいます…</span>'; src.textContent=''; photoLoad(p); }; } } };
   if(!R.done) R.subs.push(draw); draw(); }
 // 大きく表示（左右にスワイプ・下にスワイプで閉じる）
-function phView(list,i){ let v=$('phv');
+function phView(list,i,R){ let v=$('phv');
   if(!v){ v=document.createElement('div'); v.id='phv'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','写真を大きく表示');
     v.innerHTML='<div class="phv-im"><img alt=""></div><div class="phv-c"></div><em class="phv-k"></em><button type="button" class="phv-x" aria-label="閉じる">✕</button><button type="button" class="phv-p" aria-label="前の写真">‹</button><button type="button" class="phv-n" aria-label="次の写真">›</button>';
     document.body.appendChild(v);
@@ -1592,11 +1598,15 @@ function phView(list,i){ let v=$('phv');
     v.addEventListener('touchend',e=>{ const t=e.changedTouches[0], dx=t.clientX-sx, dy=t.clientY-sy;
       if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5) go(dx<0?1:-1); else if(dy>90&&dy>Math.abs(dx)*1.5&&!e.target.closest('.phv-c')) close(); },{passive:true});
     document.addEventListener('keydown',e=>{ if(!v.classList.contains('on')) return; if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') go(-1); else if(e.key==='ArrowRight') go(1); }); }
-  v._l=list; v._i=i; phViewShow(v); v.classList.add('on'); document.documentElement.classList.add('phv-lock'); }
+  v._l=list; v._i=i; v._r=R||null; phViewShow(v); v.classList.add('on'); document.documentElement.classList.add('phv-lock'); }
+// v60：写真から、日本語版ウィキペディアへ。遺産の写真＝その遺産の記事（見つかっていればその記事、なければ日本語版の中を名前でさがす）、キーワードの写真＝その語
+function phJaLink(R){ if(!R) return ''; const q=R.kw||R.name||''; if(!q) return '';
+  const ja=!R.kw&&/^https:\/\/ja\.wikipedia\.org\//.test(R.url||''), u=ja?R.url:'https://ja.wikipedia.org/w/index.php?search='+encodeURIComponent(q);
+  return '<a href="'+esc(u)+'" target="_blank" rel="noopener">日本語のウィキペディアで「'+esc(ja&&R.title?R.title:q)+'」を読む</a>'; }
 function phViewShow(v){ const x=v._l[v._i], im=v.querySelector('img'), c=v.querySelector('.phv-c');
   im.src=x.src; im.alt=x.cap||x.nm;
   if(x.big&&x.big!==x.src){ const b=new Image(); b.onload=()=>{ if(v._l&&v._l[v._i]===x) im.src=x.big; }; b.src=x.big; }
-  c.innerHTML='<b>'+esc(x.desc||x.cap||x.nm)+'</b><span>作者：'+esc(x.by||'出典のページに記載')+(x.lic?'　／　ライセンス：'+esc(x.lic):'')+'</span>'+(x.page?'<a href="'+esc(x.page)+'" target="_blank" rel="noopener">出典のページ（ウィキメディア・コモンズ）を開く</a>':'');
+  c.innerHTML='<b>'+esc(x.desc||x.cap||x.nm)+'</b><span>作者：'+esc(x.by||'出典のページに記載')+(x.lic?'　／　ライセンス：'+esc(x.lic):'')+'</span>'+phJaLink(v._r)+(x.page?'<a class="phv-s" href="'+esc(x.page+(x.page.indexOf('?')<0?'?uselang=ja':''))+'" target="_blank" rel="noopener">写真の出典（ウィキメディア・コモンズ）</a>':'');
   c.scrollTop=0; const ok=v._l.filter(y=>!y.bad); v.querySelector('.phv-k').textContent=(ok.indexOf(x)+1)+' / '+ok.length;
   const one=ok.length<2; v.querySelector('.phv-p').hidden=one; v.querySelector('.phv-n').hidden=one; }
 // 写真が出ない遺産をまとめて調べる（結果をコピーして知らせてもらうためのもの）
@@ -1678,13 +1688,45 @@ function tfFill(d){ const w=$('tfWrap'), e=$('tfSel'); w.hidden=!TFD.has(d); if(
       html+=ths.map(t=>{ const hs=o.filter(h=>tho[h]===t), tot=hs.reduce((a,h)=>a+n[h],0); return `<optgroup label="${esc(t)}"><option value="@${esc(t)}">${esc(t)} を全部（${tot}文）</option>${hs.map(opt).join('')}</optgroup>`; }).join(''); }
     else html+=o.map(opt).join('');
     e.innerHTML=html; e.dataset.d=d; e.value=''; } }
+// v60：語を1つ選ぶ形を4択にする。足りない分は、同じデッキのほかの文の「入れ替え語」から、同じ種類の語を足す
+//  ① 同じ語を選択肢に持つ文の語（同じ仲間）　② 数字は、単位と形が同じもの　③ 同じ文字の種類で、終わりの字と長さが近いもの（同じ章を優先）
+//  その遺産の文に出てくる語は足さない（正しい答えが2つにならないように）。長い言い回し（文の形）は足さない
+const TF_POOL={};
+const TF_SETS=[['匈奴','鮮卑','柔然','突厥','契丹','女真','月氏','スキタイ'],['秦','漢','隋','唐','宋','元','明','清','北魏'],['キリスト教','イスラム教','仏教','ヒンドゥー教','ユダヤ教','ゾロアスター教'],['ロマネスク様式','ゴシック様式','ルネサンス様式','バロック様式','ロココ様式','ビザンツ様式','新古典主義様式']];
+const TF_SUF='朝語教寺山川湖島城帝宮塔門橋族派岩湾廟殿堂院館';   // 終わりの1字が同じなら同じ種類とみなす字
+function tfPool(cs){ const d=deck; if(TF_POOL[d]&&TF_POOL[d].n===cs.length) return TF_POOL[d]; const P={n:cs.length,fam:{},words:[]}, seen={};
+  cs.forEach(x=>{ if(!x||!x.s) return; String(x.s).replace(TFRE,(m,g)=>{ const a=g.split('|'); if(a.length<2) return m; a.forEach(w=>{ (P.fam[w]||(P.fam[w]=new Set())); a.forEach(v=>{ if(v!==w) P.fam[w].add(v); });
+      if(!/\d/.test(w)&&!seen[w]){ seen[w]=1; P.words.push(w); } }); return m; }); });
+  return (TF_POOL[d]=P); }
+const tfScr=w=>{ const k=(w.match(/[ァ-ヶー]/g)||[]).length; return k>w.length*0.5?'k':'j'; };
+// 数字の語：同じ形の、ちがう数を作る（年は前後にずらす、世紀は1〜3ずらす、そのほかは倍・半分など）
+function tfNum(ans,taken){ const ms=ans.match(/\d[\d,]*/g)||[]; if(ms.length!==1||/[〜～\-－―]/.test(ans)||/億|兆/.test(ans)) return null; const raw=ms[0], n=+raw.replace(/,/g,''); if(!isFinite(n)) return null;
+  const fmt=v=>ans.replace(raw,raw.includes(',')?v.toLocaleString('en-US'):String(v)); let cand=[];
+  if(/世紀/.test(ans)) cand=[n-3,n-2,n-1,n+1,n+2,n+3].filter(v=>v>=1&&v<=21);
+  else if(/年/.test(ans)&&n>=1000&&n<=2100&&!raw.includes(',')&&!/年間|万年|年前/.test(ans)) cand=[-120,-70,-40,-20,-10,10,20,40,70,120].map(d=>n+d).filter(v=>v<=2026);
+  else if(/^第\d+回$/.test(ans)||n<=12) cand=[n-3,n-2,n-1,n+1,n+2,n+3,n*2].filter(v=>v>=1);
+  else cand=[n*2,n*3,n*5,Math.round(n/2),Math.round(n/5),n*10].filter(v=>v>=1);
+  for(const v of shuffle(cand)){ const w=fmt(v); if(v!==n&&!taken.includes(w)) return w; } return null; }
+function tfPad(c,j,cs){ const A=c._al[j].slice(); if(A.length>=4) return A; const ans=A[0];
+  if(A.some(w=>w.length>12||/(した|する|である|れる|ない|って|的に|ように)/.test(w))) return A;   // 言い回しの入れ替えは、そのまま
+  const P=tfPool(cs), own=cs.filter(x=>x.h===c.h).map(x=>String(x.s||'').replace(/[\[\]]/g,'')).join('｜')+'｜'+(c.h||'')+'｜'+(c.hl||''), has=w=>A.includes(w)||own.includes(w)||A.some(v=>v.includes(w)||w.includes(v));
+  const out=A.slice(), add=list=>{ for(const w of shuffle(list.slice())){ if(out.length>=4) break; if(!has(w)&&!out.includes(w)) out.push(w); } };
+  if(/\d/.test(ans)){ for(let k=0;k<6&&out.length<4;k++){ const w=tfNum(ans,out); if(w&&!own.includes(w)) out.push(w); else if(!w) break; } return out; }
+  let B=null; try{ B=rgBy(); }catch(e){}
+  if(B&&B[ans]) add(Object.keys(B).filter(x=>B[x]===B[ans]));                                   // 国名：同じ地域の国
+  TF_SETS.forEach(S=>{ if(out.length<4&&S.includes(ans)) add(S); });                           // 民族・王朝・宗教・様式
+  const sc=tfScr(ans), ok=w=>tfScr(w)===sc&&Math.abs(w.length-ans.length)<=3&&w.length<=12&&!/(した|する|である|れる|ない|って|的に|ように)/.test(w);
+  const e2=ans.slice(-2), e1=ans.slice(-1), sameKind=w=>ans.length>=3&&w.length>=3&&(w.slice(-2)===e2||(TF_SUF.includes(e1)&&w.slice(-1)===e1));
+  if(out.length<4){ const fam=new Set(); A.forEach(w=>(P.fam[w]||[]).forEach(v=>fam.add(v))); add([...fam].filter(w=>ok(w)&&(sameKind(w)||sc==='k'||(ans.length<3&&w.length<3&&w.slice(-1)===e1)))); }   // 同じ語を選択肢に持つ文の語
+  if(out.length<4) add(P.words.filter(w=>ok(w)&&sameKind(w)));                                   // 終わりの字が同じ語（…王国、…大聖堂、…語 など）
+  return out; }
 function tfPrep(c,cs){
   cs=cs||C(); tfInfo(c); c._w3=false;
   if(TF_W3&&c._al.some(a=>a.length>1)){   // 語を1つ選ぶ形：同じ文の中で、語だけがちがう
     const js=[]; c._al.forEach((a,j)=>{ if(a.length>1) js.push(j); }); const j=js[Math.floor(Math.random()*js.length)], br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'); let n=-1;
     const A=c._al[j], hint=A[0].length>=2&&nm.includes(A[0])&&!A.slice(1).every(x=>nm.includes(x));   // 見出しの名前が答えのヒントになる文は、名前を出さない
     c.q=(hint?'次の文の':nm+'について、')+'（　　）に当てはまるものはどれか。\n「'+c.s.replace(TFRE,(m,g)=>{ n++; return n===j?'（　　）':g.split('|')[0]; })+'」';
-    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(c._al[j].slice())); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; }
+    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(tfPad(c,j,cs))); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; }
   const all=cs.filter(x=>x.h===c.h&&x!==c).map(tfInfo), lim=Math.max(2,c.imp||2);
   const pick=pool=>{ const out=[]; for(const x of shuffle(pool.slice())){ if(out.length>=3) break; if(!tfConf(c,x)&&out.every(y=>!tfConf(x,y))) out.push(x); } return out; };
   let sib=pick(all.filter(x=>(x.imp||2)<=lim));        // ★★★の文には、細かすぎる文を並べない
@@ -1694,26 +1736,42 @@ function tfPrep(c,cs){
   const br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'), tr=c._t; let opts,corr;
   if(Math.random()<0.5){
     const f=tfFalse(c,sib.map(x=>x._t)); opts=shuffle(sib.map(x=>x._t).concat([f.t])); corr=f.t;
-    c.q=nm+'の説明として、正しくないものはどれか。'; c.am='正しくは\n'+f.fix; c.n='「'+f.wrong+'」が誤り。ほかの3つは正しい文。'; c.rv='誤りの文の正しい内容：'+f.fix; }
+    c.q=nm+'の説明として、正しくないものはどれか。'; c.am='正しくは\n'+f.fix; c.n=ONUM[opts.indexOf(f.t)]+' の「'+f.wrong+'」が誤り。ほかの3つは正しい文。'; c.rv='誤りの文の正しい内容：'+f.fix; }
   else {
     const fs=[]; sib.forEach((x,m)=>fs.push(tfFalse(x,[tr].concat(sib.filter((y,n)=>n!==m).map(y=>y._t)))));
     opts=shuffle([tr].concat(fs.map(f=>f.t))); corr=tr;
-    c.q=nm+'の説明として、正しいものはどれか。'; c.am=tr; c.n='ほかの3つの正しい内容\n'+fs.map(f=>'・'+f.fix+'（✕ '+f.wrong+'）').join('\n'); c.rv='正しい文：'+tr; }
+    c.q=nm+'の説明として、正しいものはどれか。'; c.am=tr; { const why={}; why[tr]='○ 正しい。'; fs.forEach(f=>{ why[f.t]='✕「'+f.wrong+'」が誤り。正しくは：'+f.fix; }); c.n=opts.map((o,k)=>ONUM[k]+' '+(why[o]||'')).join('\n'); } c.rv='正しい文：'+tr; }
   c._o=opts; c._c=corr; c._fresh=true; }
+const ONUM=['①','②','③','④','⑤','⑥'];
+// v60：解説に「ことば」。①2級テキストの脚注（原文の鍵があいているとき）②補足（テキストに無い、短い説明。ここに書いたものだけ）③日本語版ウィキペディアでさがすリンク
+const KOTOBA_G={'突厥':'6世紀半ばにモンゴル高原でおこった、トルコ系の遊牧国家。中央アジアまで勢力を広げ、独自の文字（突厥文字）をもった。8世紀半ばにウイグルに滅ぼされた。',
+  'ウイグル王国':'8世紀半ばに突厥にかわってモンゴル高原を支配した、トルコ系の遊牧国家。9世紀半ばにキルギスに敗れて崩壊した。',
+  'カラコルム':'モンゴル帝国の都。13世紀前半、第2代オゴタイ（オゴデイ）のときに都として整えられた。',
+  '匈奴':'紀元前3世紀ごろからモンゴル高原で力をもった遊牧国家。秦や漢と争った。',
+  '契丹':'10世紀に遼を建てた、モンゴル系とされる遊牧民。',
+  '古代テュルク語':'突厥やウイグルが使った、トルコ系の古い言語。'};
+function kotobaHtml(c){ try{ if(!c) return ''; const ts=[]; const push=w=>{ w=String(w||'').replace(/【|】/g,'').trim(); if(w.length>=2&&w.length<=14&&!/\d/.test(w)&&!/(した|する|である|れる|ない|って|的に|ように)/.test(w)&&!ts.includes(w)) ts.push(w); };
+    if(c.kind==='tf'){ if(c._w3) push(c._c); (c._al||[]).forEach(a=>{ if(a.length>1) push(a[0]); }); }
+    else if(c.kind==='rev'||deck==='w1') push(c.a);
+    if(!ts.length) return ''; const key=c.h?herKey(c.h):'', d=(typeof GEN2!=='undefined'&&GEN2&&GEN2.s&&key)?GEN2.s[key]:null, notes=d?(d.b||[]).filter(b=>b[0]==='N'):[];
+    const rows=ts.slice(0,3).map(w=>{ const n=notes.find(b=>b[1]&&(b[1]===w||w.includes(b[1])||b[1].includes(w))), g=KOTOBA_G[w];
+      return `<li><b>${rb(esc(w))}</b>${n?`：${genInl(n[2]||'')}<small>テキストの脚注</small>`:g?`：${esc(g)}<small>補足（テキスト外）</small>`:''} <a href="https://ja.wikipedia.org/w/index.php?search=${encodeURIComponent(w)}" target="_blank" rel="noopener">ウィキペディア</a></li>`; }).join('');
+    return `<ul class="kotoba hs-nolink">${rows}</ul>`; }catch(e){ return ''; } }
 function stPrep(c){
   const pick=a=>a[Math.floor(Math.random()*a.length)], sw=c.sw||[];
   const r=Math.random(); let opts,corr;
   const swNg=sw.length&&c.all.length>=3&&c.cs, mode=c.all.length<3?'ok':(r<0.2&&swNg?'ngsw':r<0.4?'ngfor':'ok');
   if(mode==='ngsw'){ const f=pick(sw); const tr=c.all.filter((x,j)=>j!==f[0]).concat([c.cs]); opts=shuffle(tr.concat([f[1]])); corr=f[1];
-    c.q='『'+c.h+'』の説明として、正しくないものはどれか。'; c.a='✕ この文が誤り：'+f[1]; c.n='「'+f[3]+'」ではなく、正しくは「'+f[2]+'」。\nほかの3つは正しい。'; }
+    c.q='『'+c.h+'』の説明として、正しくないものはどれか。'; c.a='✕ この文が誤り：'+f[1]; c.n=ONUM[opts.indexOf(f[1])]+' が誤り：「'+f[3]+'」ではなく、正しくは「'+f[2]+'」。\nほかの3つは正しい。'; }
   else if(mode==='ngfor'){ const f=pick(c.ng.slice(0,5)); opts=shuffle(shuffle(c.all.slice()).slice(0,3).concat([f[0]])); corr=f[0];
-    c.q='『'+c.h+'』の説明として、正しくないものはどれか。'; c.a='✕ この文が誤り：'+f[0]; c.n='この文は『'+f[1]+'』の説明。\nほかの3つは『'+c.h+'』の説明として正しい。'; }
+    c.q='『'+c.h+'』の説明として、正しくないものはどれか。'; c.a='✕ この文が誤り：'+f[0]; c.n=ONUM[opts.indexOf(f[0])]+' が誤り：この文は『'+f[1]+'』の説明。\nほかの3つは『'+c.h+'』の説明として正しい。'; }
   else { const ix=Math.floor(Math.random()*c.all.length), okS=c.ok.includes(c.all[ix])?c.all[ix]:pick(c.ok), oi=c.all.indexOf(okS);
     const used=new Set(), sws=[]; shuffle(sw.filter(f=>f[0]!==oi)).forEach(f=>{ if(sws.length<2&&!used.has(f[0])){ used.add(f[0]); sws.push(f); } });
     const fs=shuffle(c.ng.slice(0,5)).slice(0,3-sws.length);
     opts=shuffle([okS].concat(sws.map(f=>f[1]),fs.map(f=>f[0]))); corr=okS;
     c.q='『'+c.h+'』の説明として、正しいものはどれか。'; c.a=okS;
-    c.n=sws.map(f=>'✕「'+f[1]+'」→「'+f[3]+'」ではなく、正しくは「'+f[2]+'」。').concat(fs.map(f=>'✕「'+f[0]+'」は『'+f[1]+'』の説明。')).join('\n'); }
+    { const why={}; why[okS]='○ 正しい。'; sws.forEach(f=>{ why[f[1]]='✕「'+f[3]+'」ではなく、正しくは「'+f[2]+'」。'; }); fs.forEach(f=>{ why[f[0]]='✕『'+f[1]+'』の説明。'; });
+      c.n=opts.map((o,k)=>ONUM[k]+' '+(why[o]||'')).join('\n'); } }   // v60：解説は選択肢の順に、番号つきで
   c._o=opts; c._c=corr; c._fresh=true; }
 function choices(i){
   const cs=C(), c=cs[i], ans=c.a;
@@ -1770,7 +1828,7 @@ function render(){
   const stage=!s?'はじめて':PV(s)?'確かめ（前の回の分）':`${s.b>0?'復習'+s.b+'回目':'もう一度'}`;
   st.innerHTML=`<div class="meta"><span class="site">${rb(esc(siteLabel(c)))}</span>${badge(c)}<span class="count">${WEAK?`<span class="wk-tag">弱点強化 ${WEAK.step}/${WEAK.total}</span>`:''}${stage}　${mode==='m3'?'あと':'残り'} ${queue.length} 問</span></div>
     <p class="q">${fq(c.q)}</p>
-    <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a${c.kind==='st'||c.kind==='tf'?' along':''}">${c.kind==='tf'?fq(c.am||c.a):rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${c.kind==='tf'?fq(c.n):rb(esc(c.n))}</p>${c.kind==='tf'&&!c.pg2?'<div class="pgref">📘 時事（2026年7月の世界遺産委員会までの内容。テキストには未掲載）</div>':pgLine(c.pg2)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
+    <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a${c.kind==='st'||c.kind==='tf'?' along':''}">${c.kind==='tf'?fq(c.am||c.a):rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${c.kind==='tf'?fq(c.n):rb(esc(c.n))}</p>${c.kind==='tf'&&!c.pg2?'<div class="pgref">📘 時事（2026年7月の世界遺産委員会までの内容。テキストには未掲載）</div>':pgLine(c.pg2)}${kotobaHtml(c)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
     <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
   if(fmt==='mc'||deck==='san3'||c.kind){
     const ch=choices(i), opts=ch.opts, corr=opts.indexOf(ch.corr);
