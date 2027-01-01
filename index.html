@@ -1243,7 +1243,7 @@ function reviewList(){
     const qs=g.qs.map(([q,ok])=>{ n++; return `<li class="${ok?'okk':'ngg'}"><div class="rq">${n}. ${ok?'○':'✕'} ${fq(q.q)}</div><div class="ra">${q.kind==='tf'&&q.rv?fq(q.rv):'答え：'+rb(esc(q.a))}</div></li>`; }).join('');
     const kw=g.kw.length?`<div class="rk">📕 ${J?'覚える語':'テキストの赤字（原文の表記）'}：${g.kw.map(x=>'「'+rb(esc(x))+'」').join(' ')}</div>`:'';
     const note=(J&&noteNo(c))?`<button class="tonote" data-note="${noteNo(c)}">📖 ノート No.${noteNo(c)}で確認する</button>`:'';
-    if(c.kind==='tf') return `<div class="rg"><ul class="rgq">${qs}</ul><div class="rt">${fq(g.body)}${c.pg2?'<br>📘 2級テキスト p.'+esc(c.pg2):''}</div></div>`;
+    if(c.kind==='tf') return `<div class="rg"><ul class="rgq">${qs}</ul>${g.body?`<div class="rt">${fq(g.body)}</div>`:''}</div>`;   // v61：ふりかえりの最後の「2級テキスト p.◯」は出さない
     return `<div class="rg"><ul class="rgq">${qs}</ul>${kw}<div class="rt">📘 ${J?'この遺産のまとめ':'テキストの記述（要約）'}${pg}<br>${g.body.includes('／')?'・'+rb(esc(g.body)).split('／').join('<br>・'):rb(esc(g.body))}</div>${note}</div>`; }).join('');
   return `<div class="rev"><h3>今回の${sessList.length}問のふりかえり</h3>${html}${J||TFD.has(deck)?'':'<p class="revnote">「📕 テキストの赤字」は2級テキストの表記どおり、「📘 テキストの記述」は該当箇所の要点を言い換えたものです。全文はページ番号で確認してください。</p>'}</div>`;
 }
