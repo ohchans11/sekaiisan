@@ -1143,7 +1143,10 @@ const penc=encodeURIComponent, phSleep=ms=>new Promise(r=>setTimeout(r,ms));
 const phUp=u=>/^https:\/\/upload\.wikimedia\.org\//.test(u||''), phPg=u=>/^https:\/\/(commons\.wikimedia\.org|[a-z\-]+\.wikipedia\.org)\//.test(u||'');
 // plain：キャッシュの指定（maxage）をつけない形。APIがエラーを返したときに1回だけこの形でやり直す
 // v44：断られた（HTTP 429・5xx）ときや通信に失敗したときは、間をあけて3回までやり直す。それでもだめなら null（PH_STAT.ng に数える）
-async function wget(w,p,plain,n){ n=n||0; const ac=new AbortController(), t=setTimeout(()=>ac.abort(),9000); let again=false, wait=0;
+// v46：問い合わせは1つずつ、少し間をあけて出す（まとめて出すと「多すぎる」と断られるため）
+let PH_GATE=Promise.resolve(); const PH_GAP=260;
+const phTurn=()=>{ const p=PH_GATE.then(()=>{}); PH_GATE=p.then(()=>phSleep(PH_GAP)); return p; };
+async function wget(w,p,plain,n){ n=n||0; await phTurn(); const ac=new AbortController(), t=setTimeout(()=>ac.abort(),9000); let again=false, wait=0;
   try{ const r=await fetch(PH_HOST[w]+'/w/api.php?format=json&origin=*&'+(plain?'':'maxage=86400&smaxage=86400&')+(w==='d'?'':'formatversion=2&')+p,{signal:ac.signal});
     if(!r.ok){ PH_STAT.err='HTTP '+r.status; if((r.status===429||r.status>=500)&&n<3){ const ra=+r.headers.get('retry-after')||0; wait=Math.min(20000,Math.max(ra*1000,[1500,4000,9000][n])); } else { PH_STAT.ng++; return null; } }
     else { const j=await r.json(); PH_STAT.ok++;
@@ -1227,7 +1230,28 @@ async function phResolve(R,geo){ const name=R.name, fix=PH_FIX[name];
     hits.forEach((t,k)=>{ const p=J[t]; if(!p||phDis(p)) return; const sc=phScore(name,p,geo,k); if(sc>bs){ bs=sc; best=p; } });
     if(best&&bs>=4){ best._w='ja'; R.step='search'; return best; } }
   R.step='none'; return null; }
-function phGet(name){ let R=PHC[name]; if(!R){ R=PHC[name]=phNew(name); R.ng0=PH_STAT.ng; R.fin=phRun(R).catch(()=>{}).then(()=>{ R.res(null); R.enres(R.en||''); R.fail=PH_STAT.ng>R.ng0; R.done=true; phFlush(R); R.subs=[]; }); } return R; }   // v44：R.fail＝途中の問い合わせに失敗した（断られた・通信できなかった）
+// v46：調べた写真の一覧は端末に覚えておき（IndexedDB の sekai3-photos）、次からは問い合わせなしで出す。見つかった一覧は90日、0枚だった結果は7日で調べ直す
+const PH_KEEP=90*864e5, PH_KEEP0=7*864e5; let PHDB=null;
+function phDb(){ return PHDB||(PHDB=new Promise(res=>{ try{ const q=indexedDB.open('sekai3-photos',1); q.onupgradeneeded=()=>{ q.result.createObjectStore('ph'); }; q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); q.onblocked=()=>res(null); }catch(e){ res(null); } })); }
+async function phDbGet(k){ const db=await phDb(); if(!db) return null; return new Promise(res=>{ try{ const r=db.transaction('ph').objectStore('ph').get(k); r.onsuccess=()=>res(r.result||null); r.onerror=()=>res(null); }catch(e){ res(null); } }); }
+async function phDbPut(k,v){ const db=await phDb(); if(!db) return; try{ db.transaction('ph','readwrite').objectStore('ph').put(v,k); }catch(e){} }
+async function phDbKeys(){ const db=await phDb(); if(!db) return []; return new Promise(res=>{ try{ const r=db.transaction('ph').objectStore('ph').getAllKeys(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); }catch(e){ res([]); } }); }
+const phFresh=c=>!!(c&&Array.isArray(c.items)&&Date.now()-c.t<(c.items.length?PH_KEEP:PH_KEEP0));
+function phRestore(R,c){ R.items=c.items.slice(); c.items.forEach(x=>{ R.by[x.nm]=x; }); ['title','url','step','w','q','ja','en','label'].forEach(f=>{ if(c[f]!=null) R[f]=c[f]; }); R.cached=true; }
+function phKeep(R,key){ if(R.cached||R.fail) return; phDbPut(key,{t:Date.now(),items:R.items.slice(0,30),title:R.title,url:R.url,step:R.step,w:R.w,q:R.q,ja:R.ja,en:R.en,label:R.label}); }
+function phGet(name){ let R=PHC[name]; if(!R){ R=PHC[name]=phNew(name); R.ng0=PH_STAT.ng;
+    R.fin=(async()=>{ const c=await phDbGet('h|'+name); if(phFresh(c)){ phRestore(R,c); return; } await phRun(R); })().catch(()=>{}).then(()=>{ R.res(null); R.enres(R.en||''); R.fail=!R.cached&&PH_STAT.ng>R.ng0; R.done=true; phFlush(R); R.subs=[]; phKeep(R,'h|'+name); }); } return R; }   // R.fail＝途中の問い合わせに失敗した（断られた・通信できなかった）。そのときは覚えない
+// 写真の下調べ：アプリを開いている間に、まだ調べていない遺産を1件ずつゆっくり調べて、端末に覚える（ボタンはない。何度かに分けて進む）
+const PH_CR={on:false,n:0,N:0};
+async function phCrawl(){ if(PH_CR.on) return; PH_CR.on=true; const have=new Set(await phDbKeys()), all=phAllNames(), todo=all.filter(n=>!have.has('h|'+n)); PH_CR.N=all.length; PH_CR.n=all.length-todo.length; phCrawlShow(); let bad=0;
+  for(const nm of todo){ while(document.hidden||navigator.onLine===false) await phSleep(4000);
+    const had=!!PHC[nm], ng0=PH_STAT.ng, R=phGet(nm); await R.fin; if(!had&&!R.shown) delete PHC[nm];
+    if(PH_STAT.ng>ng0){ bad++; await phSleep(bad>=3?300000:40000); } else { bad=0; PH_CR.n++; phCrawlShow(); }   // 断られたら休む（3回つづいたら5分）
+    await phSleep(1500); }
+  PH_CR.fin=true; phCrawlShow(); }
+function phCrawlShow(){ const el=document.getElementById('phcr'); if(el) el.textContent=phCrawlText(); }
+const phCrawlText=()=>PH_CR.N?(PH_CR.n>=PH_CR.N?'　写真の下調べ：すみ':'　写真の下調べ：'+PH_CR.n+'/'+PH_CR.N+'件'):'';
+setTimeout(()=>{ try{ phCrawl(); }catch(e){} },9000);
 async function phRun(R){ const geo=phGeo(R.name), P=await phResolve(R,geo); if(!P){ R.res(null); return; }
   const w=P._w; R.w=w; R.title=P.title; R.url=phPg(P.fullurl)?P.fullurl:''; R[w]=P.title; R.q=String((P.pageprops||{}).wikibase_item||'');
   const lead=String(P.pageimage||'').replace(/_/g,' '), ll=(P.langlinks||[]).find(l=>l.lang==='en'); if(w==='ja'&&ll) R.en=ll.title||ll['*']||'';
@@ -1295,7 +1319,8 @@ async function phRel(w,p,alts,H,geo){ const c=p.coordinates&&p.coordinates[0]; i
   const j=await wq(w,'action=query&prop=links&plnamespace=0&pllimit=max&pltitles='+ts.map(penc).join('%7C')+'&titles='+[hT,p.title].map(penc).join('%7C'),0); if(!j) return false;
   const lk=t=>{ const pg=j.pages.find(x=>x.title===t); return ((pg&&pg.links)||[]).map(l=>l.title); };
   return lk(hT).some(t=>t!==hT&&t!==H.name)||lk(p.title).some(t=>t===hT||t===H.name); }
-function phKwGet(name,kw){ const k=name+'|'+kw; let R=PHK[k]; if(!R){ R=PHK[k]=phNew(name); R.kw=kw; R.max=30; R.fin=phKwRun(R).catch(()=>{}).then(()=>{ R.done=true; phFlush(R); R.subs=[]; }); } return R; }
+function phKwGet(name,kw){ const k=name+'|'+kw; let R=PHK[k]; if(!R){ R=PHK[k]=phNew(name); R.kw=kw; R.max=30; R.ng0=PH_STAT.ng;
+    R.fin=(async()=>{ const c=await phDbGet('k|'+k); if(phFresh(c)){ phRestore(R,c); return; } await phKwRun(R); })().catch(()=>{}).then(()=>{ R.fail=!R.cached&&PH_STAT.ng>R.ng0; R.done=true; phFlush(R); R.subs=[]; phKeep(R,'k|'+k); }); } return R; }
 async function phKwRun(R){ const H=phGet(R.name), kw=R.kw, geo=phGeo(R.name); await H.ready;
   const key=s=>String(s).replace(/\s*[（(][^（()）]*[)）]\s*$/,'').replace(/[・･\s　=＝]/g,'');
   const tryIn=async(w,ts)=>{ const hT=H[w]||'', I=await phInfo(w,ts); if(!I) return null;
@@ -1316,7 +1341,7 @@ function photoHtml(name,kw){ const g=q=>'https://www.google.com/search?tbm=isch&
   const k=phKwOk(kw)?`<div class="ph phk" data-h="${esc(name)}" data-k="${esc(kw)}"><div class="ph-h">📷 「${rb(esc(kw))}」の写真<small></small></div><div class="ph-s"><span class="ph-load">写真をさがしています…</span></div><div class="ph-src"></div></div>`:'';
   return k+`<div class="ph" data-h="${esc(name)}"><div class="ph-h">📷 『${rb(esc(name))}』の写真</div><div class="ph-s"><span class="ph-load">写真を読み込んでいます…</span></div><div class="ph-src"></div><div class="ph-l">${kw?`<a href="${g(kw+' '+name)}" target="_blank" rel="noopener">🔎「${esc(kw)}」の画像をさがす</a>`:''}<a href="${g(name+' 世界遺産')}" target="_blank" rel="noopener">🔎 この遺産の画像をさがす</a></div></div>`; }
 function photoLoad(root){ if(!root) return; root.querySelectorAll('div.ph:not([data-on])').forEach(el=>{ el.dataset.on='1'; phBind(el, el.dataset.k?phKwGet(el.dataset.h,el.dataset.k):phGet(el.dataset.h)); }); }
-function phBind(el,R){ const S=el.querySelector('.ph-s'), src=el.querySelector('.ph-src'), kw=!!el.dataset.k; let n=0, lim=kw?8:12, more=null;
+function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.querySelector('.ph-src'), kw=!!el.dataset.k; let n=0, lim=kw?8:12, more=null;
   // 写真は、画面に近づいたものと、その右どなり2枚だけを読み込む（通信量をおさえる）
   const load=im=>{ if(im&&im.dataset.src){ im.src=im.dataset.src; delete im.dataset.src; } };
   const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); load(e.target);
@@ -3107,7 +3132,7 @@ window.addEventListener('hashchange',whHash);
   setTimeout(check,600); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check(); }); addEventListener('pageshow',check);
   // 目次のいちばん下に版を出す
   const ver=()=>{ const t=docT(); if(!t) return ''; const d=new Date(t), z=n=>('0'+n).slice(-2); return (d.getMonth()+1)+'月'+d.getDate()+'日 '+d.getHours()+':'+z(d.getMinutes()); };
-  const put=()=>{ const st=document.getElementById('stage'), w=document.querySelector('.wrap'); if(!st||!w||w.dataset.view!=='toc'||st.querySelector('.appver')) return; const v=ver(); if(!v) return; const p=document.createElement('p'); p.className='appver'; p.textContent='この画面の版：'+v; st.appendChild(p); };
+  const put=()=>{ const st=document.getElementById('stage'), w=document.querySelector('.wrap'); if(!st||!w||w.dataset.view!=='toc'||st.querySelector('.appver')) return; const v=ver(); if(!v) return; const p=document.createElement('p'); p.className='appver'; p.textContent='この画面の版：'+v; const c=document.createElement('span'); c.id='phcr'; try{ c.textContent=phCrawlText(); }catch(e){} p.appendChild(c); st.appendChild(p); };
   const st=document.getElementById('stage'); if(st){ new MutationObserver(put).observe(st,{childList:true}); put(); }
 })();
 </script>
