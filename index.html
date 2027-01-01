@@ -2096,6 +2096,7 @@ function openSan3Sum(focus){
 }
 function openKijun(){ $('kijunBtn').onclick(); const g=$('kjGo'); if(g) g.onclick=()=>{ setViewUI('drill'); if(deck!=='kijun') setDeck('kijun'); else render(); window.scrollTo({top:0}); }; }
 function openNoteFor(d){
+  if(curGrade()==='2'&&d!=='juyo'&&d!=='kijun'){ herDock((d==='kb'||SUM_OF[d]==='base')?'@t:0':undefined); return; }   // v69：2級のまとめは1種類だけ（前は、同じ中身の表が別にあった）
   if(S3X.has(d)){ openSan3Sum(); return; }   // キーワード4択・文章4択のノートは「3文で当てる」と同じ表（デッキは切り替えず、行の問題はいまのデッキから出す）
   if(d==='juyo'){ noteIndex(); const q=$('nvQ'); if(q){ q.textContent='▶ 重要遺産の問題を解く'; q.onclick=()=>setView('drill'); } return; }
   if(d==='kijun'){ openKijun(); return; }
@@ -2106,8 +2107,23 @@ function sumSolve(ids,k){ STEP=null; RET=(k!=null&&k>=0)?{type:'note',k}:RET; SU
   mode='m3'; WEAK=null; queue=shuffle(ids.slice()); if(TFD.has(deck)){ const o=tfOrd(), cs=C(); queue.sort((a,b)=>o[cs[a].h]-o[cs[b].h]); }
   preReset(true);   // ノートの行から解くときは「まず読む」を出さない（いま読んだところなので）
   sessOk=0; sessNg=0; sessList=[]; saveSess(); updateScore(); render(); window.scrollTo({top:0}); }
+// v69：遺産に結びつかない問題（基礎知識の一問一答など）は、答えの語が出てくる要点の文をさがして、その文のあるページへ
+let SUM_FX=null;
+function sumFind(c){ try{ if(curGrade()!=='2') return null; const nz=t=>String(t||'').replace(/\{([^|}]+)\|[^}]+\}/g,'$1').replace(/[\s　,，、「」『』【】]/g,'');
+    if(!SUM_FX){ SUM_FX=[]; ['kb','jb','wb'].forEach(d=>(DECKS[d]||[]).forEach((x,i)=>{ if(x.a) SUM_FX.push([d,i,nz(x.a),x.h]); })); }
+    const a=String(c.a||''), full=nz(a.replace(/[（(][^）)]*[）)]/g,'')), toks=a.replace(/[（(）)]/g,'、').split(/[、／,，→＝=]/).map(nz).filter((t,k,ar)=>t.length>=4&&t!==full&&ar.indexOf(t)===k);
+    const num=/^[0-9０-９.,，約第]+[^ぁ-んァ-ヶ]{0,3}$/.test(full)||full.length<3, okA=full.length>=2;
+    // ① 問題文に『遺産の名前』があれば、その遺産のページ（答えの語が出る文があれば、その文に色）
+    const nm=(String(c.q||'').match(/『([^』]+)』/)||[])[1], hk=nm?herKey(HER_VAR[nm]||nm):null;
+    if(hk){ const e=herInit().by[hk], h=e.jb||e.wb, d=e.jb?'jb':'wb'; let hit=-1; if(h&&okA) SUM_FX.some(x=>{ if(x[0]===d&&x[3]===h&&x[2].includes(full)){ hit=x[1]; return true; } return false; }); return {d,i:hit,key:hk,name:e.t}; }
+    // ② それ以外：答えの語が出てくる文で、問題文とも言葉が重なるもの（数字だけの答えは、重なりが多いときだけ）
+    if(!okA&&!toks.length) return null; const q=nz(c.q), bg=[]; for(let k=0;k+1<q.length;k++){ const w=q.substr(k,2); if(/^[ァ-ヶー一-龠0-9]{2}$/.test(w)&&!bg.includes(w)) bg.push(w); }
+    let best=null, bs=0; SUM_FX.forEach(x=>{ let sc=0, tl=0; if(okA&&x[2].includes(full)) sc+=4; toks.forEach(t=>{ if(x[2].includes(t)){ sc+=1; tl=Math.max(tl,t.length); } }); if(!sc||(sc<2&&tl<6)) return; let ov=0; bg.forEach(w=>{ if(x[2].includes(w)) ov++; }); if(ov<(num&&sc>=4&&!toks.length?4:2)) return; sc+=ov*.05; if(sc>bs){ bs=sc; best=x; } });
+    if(!best) return null; const d=best[0], i=best[1], x=DECKS[d][i]; let key=null;
+    if(d==='kb'){ const t=herTf().by[x.h]; key=t?'@t:'+t.j:null; } else if((d==='wb'&&!x.wq)||(d==='jb'&&!herKey(x.h))){ const m=herWm().by[x.h]; key=m?'@m:'+m.j:null; } else key=herKey(x.h);
+    return key?{d,i,key,name:x.h}:null; }catch(e){ return null; } }
 function sumHerKey(c){ try{ if(deck==='kb'){ const t=herTf().by[c.h]; return t?'@t:'+t.j:null; } if(deck==='fuku') return null;
-    if(deck==='wb'&&!c.wq){ const m=herWm().by[c.h]; return m?'@m:'+m.j:null; }
+    if((deck==='wb'&&!c.wq)||(deck==='jb'&&!herKey(c.h))){ const m=herWm().by[c.h]; return m?'@m:'+m.j:null; }
     let nm=''; if(deck==='san3'||c.kind==='ls') nm=c.a; else if(c.h) nm=c.h; else nm=core(String(c.site||'').split('｜').pop()).replace(/\s*\d{4}年.*$/,'');   // 遺産の名前の取り方は hqIndex と同じ
     return nm?herKey(HER_VAR[nm]||nm):null; }catch(e){} return null; }
 function herPts(d,i){ const body=$('hsBody'); if(!body) return; const tb=body.querySelector('[data-hs2tab="pts"]'); if(tb&&tb.getAttribute('aria-selected')!=='true') tb.click();
@@ -2118,6 +2134,8 @@ function sumLink(c,i,before){ if(deck==='juyo') return null;
   const b=document.createElement('button'); b.className='tonote';
   { const hk=sumHerKey(c); if(hk){ const e=hk[0]!=='@'?herInit().by[hk]:null, t=e?e.t:c.h, d=deck;   // v67：まとめは遺産のページ1つに（前は、別の形のまとめ表に移っていた）。問題の画面はそのまま下に残る
       b.textContent=`📖 「${t}」の要点を見る`; b.onclick=()=>{ herOpen(hk); herPts(d,i); }; return b; } }
+  if(curGrade()==='2'&&deck!=='kijun'){ const f=sumFind(c); if(!f) return null;   // v69：2級では、古い表（要点ノート）には行かない。行き先がなければボタンを出さない
+    b.textContent=`📖 「${f.name}」の要点を見る`; b.onclick=()=>{ herOpen(f.key); herPts(f.d,f.i); }; return b; }
   const go=fn=>()=>{ if(before) before(); SUM_FROMQ=queue.length?(before?'▶ 次の問題へ':'▶ 問題にもどる'):'▶ 結果を見る'; setViewUI('note',true); fn(); };
   if(S3X.has(deck)){ const j=san3Idx(c.h); if(j<0) return null; b.textContent=`📖 ノートで『${c.h}』を見る`; b.onclick=go(()=>openSan3Sum(j)); return b; }
   if(deck==='kijun'){ b.textContent='📖 登録基準1〜10の覚え方を見る'; b.onclick=go(()=>{ $('kijunBtn').onclick(); const g=$('kjGo'); if(g){ g.textContent=SUM_FROMQ; g.onclick=()=>{ SUM_FROMQ=null; setViewUI('drill'); render(); window.scrollTo({top:0}); }; } }); return b; }
@@ -2867,12 +2885,15 @@ let HTF=null;
 function herTf(){ if(HTF) return HTF; const by={}, list=[]; (DECKS.kb||[]).forEach((c,i)=>{ if(!c.h) return; if(!(c.h in by)){ by[c.h]={h:c.h,j:list.length,ids:[],pg:c.pg2||'',hay:null,ht:''}; list.push(by[c.h]); } by[c.h].ids.push(i); }); return (HTF={list,by}); }
 // v68：海外の各章にある「章のまとめ」など（遺産ではないまとめ）。前は別の形の表（要点ノート）でしか見られなかった
 let HWM=null;
-function herWm(){ if(HWM) return HWM; const by={}, list=[]; (DECKS.wb||[]).forEach((c,i)=>{ if(!c.h||c.wq) return; if(!(c.h in by)){ by[c.h]={h:c.h,th:c.th||'',j:list.length,ids:[],pg:c.pg2||''}; list.push(by[c.h]); } by[c.h].ids.push(i); }); return (HWM={list,by}); }
+function herWm(){ if(HWM) return HWM; const by={}, list=[], put=(d,c,i,th)=>{ if(!(c.h in by)){ by[c.h]={d,h:c.h,th,j:list.length,ids:[],pg:c.pg2||''}; list.push(by[c.h]); } by[c.h].ids.push(i); };
+  (DECKS.wb||[]).forEach((c,i)=>{ if(c.h&&!c.wq) put('wb',c,i,c.th||''); });
+  (DECKS.jb||[]).forEach((c,i)=>{ if(c.h&&!herKey(c.h)) put('jb',c,i,'日本の遺産'); });   // v69：日本の章の「日本の世界遺産」（全体のまとめ）
+  return (HWM={list,by}); }
 const herWmOf=th=>curGrade()==='2'?herWm().list.filter(m=>m.th===th):[];
-const herWmLab=m=>(String(m.h).match(/（([^（）]*まとめ)）$/)||[])[1]||m.h;
-function herWmHtml(j){ const m=herWm().list[j]; if(!m) return ''; const st=hqStat(m.ids.map(i=>['wb',i]),{});
-  return `<h2 class="hs-h hs-nolink">${rb(esc(m.h))}</h2><p class="hs-ch hs-nolink">${esc(m.th)}${m.pg?'　📘 2級テキスト p.'+esc(m.pg):''}</p>
-    <section class="hs-s"><h3>テキストの記述<small>赤字がキーワード。<b class="tfstar">★</b>は最重要</small></h3>${herNote('wb',m.h)}</section>
+const herWmLab=m=>(String(m.h).match(/（([^（）]*まとめ)）$/)||[])[1]||(m.d==='jb'?'章のまとめ（'+m.h+'）':m.h);
+function herWmHtml(j){ const m=herWm().list[j]; if(!m) return ''; const st=hqStat(m.ids.map(i=>[m.d,i]),{});
+  return `<h2 class="hs-h hs-nolink">${rb(esc(m.h))}</h2><p class="hs-ch hs-nolink">${esc(m.th==='日本の遺産'?'第2章 日本の遺産':m.th)}${m.pg?'　📘 2級テキスト p.'+esc(m.pg):''}</p>
+    <section class="hs-s"><h3>テキストの記述<small>赤字がキーワード。<b class="tfstar">★</b>は最重要</small></h3>${herNote(m.d,m.h)}</section>
     <button type="button" class="hs2-go hs-nolink" data-hqgo="@m:${j}">この${/まとめ/.test(m.h)?'まとめ':'ページ'}の問題を解く<small>${st.k}/${st.n}</small></button>`; }
 function herTfHtml(j){ const t=herTf().list[j]; if(!t) return ''; const H=herInit(), rel=Object.keys(HER_KB).filter(k=>HER_KB[k]===t.h&&H.by[k]);
   return `<h2 class="hs-h hs-nolink">${rb(esc(t.h))}</h2><p class="hs-ch hs-nolink">重要ポイント：基礎知識（${t.ids.length}文）　${t.pg?'📘 2級テキスト p.'+esc(t.pg):'📘 時事（テキストには未掲載）'}</p>
@@ -2885,11 +2906,13 @@ function herFind(q){ const H=herInit(), n=hSr(hKata(q)), n0=hSr(q), out=[], has=
   for(const a in HER_BARE){ if(hSr(a).includes(n)){ const e=H.by[HER_BARE[a]]; if(e&&!has.has(e)){ out.push([1,e]); has.add(e); } } }
   if(n.length>=2) H.list.forEach(e=>{ if(has.has(e)) return; const c=hSr(herCty(e)); if(c&&(c.includes(n)||c.includes(n0))){ out.push([2,e]); has.add(e); } });   // 国名でもさがせる
   out.sort((a,b)=>a[0]-b[0]||(a[0]<2?a[1].t.length-b[1].t.length:0)); return out.slice(0,40).map(x=>x[1]); }
-const herNotes=()=>curGrade()==='2'?[['must','必修リスト'],['base','基礎知識'],['japan','日本の遺産'],['world2','海外の遺産（3〜6章）'],['jiji','時事']]:[['base','基礎知識'],['japan','日本の遺産'],['world3','海外の遺産'],['jiji','時事']];
+const herNotes=()=>curGrade()==='2'?[]:[['base','基礎知識'],['japan','日本の遺産'],['world3','海外の遺産'],['jiji','時事']];
 function herNoteFind(q){ const n=hSr(q), n2=hSr(hKata(q)), out=[]; if(n.length<2) return out;
   const g2=curGrade()==='2'; herNotes().forEach(([k,lab])=>{ (SUMS[k]||[]).forEach((cd,j)=>{ if(!sumRows(cd).length) return; const hay=hSr((cd.t+'\n'+(cd.lead||'')+'\n'+cd.rows.filter(r=>!r[2]||g2).map(r=>r[0]+r[1]).join('\n')).replace(/\*\*/g,'')), ht=hSr(cd.t); if(hay.includes(n)||hay.includes(n2)) out.push([(ht.includes(n)||ht.includes(n2))?0:1,k,j,lab,cd.t]); }); });
   if(g2) herTf().list.forEach(t=>{ if(t.hay==null){ t.ht=hSr(t.h); t.hay=t.ht+'\n'+t.ids.map(i=>hSr(DECKS.kb[i].a||'')).join('\n'); }
     if(t.hay.includes(n)||t.hay.includes(n2)) out.push([(t.ht.includes(n)||t.ht.includes(n2))?0:1,'t',t.j,'基礎知識（重要ポイント）',t.h]); });
+  if(g2) herWm().list.forEach(m=>{ if(m.hay==null){ m.ht=hSr(m.h); m.hay=m.ht+'\n'+m.ids.map(i=>hSr(DECKS[m.d][i].a||'')).join('\n'); }
+    if(m.hay.includes(n)||m.hay.includes(n2)) out.push([(m.ht.includes(n)||m.ht.includes(n2))?0:1,'m',m.j,m.th==='日本の遺産'?'第2章 日本の遺産':m.th,m.h]); });
   out.sort((a,b)=>a[0]-b[0]); return out.slice(0,12); }
 function herNoteHtml(k,j){ const cd=(SUMS[k]||[])[j]; if(!cd) return ''; const g2=curGrade()==='2', rows=cd.rows.filter(r=>!r[2]||g2), lab=(herNotes().find(x=>x[0]===k)||[])[1]||'';
   const lead=g2txt(cd.lead), foot=g2txt(cd.foot);
@@ -2903,9 +2926,10 @@ function herIndexHtml(){ const H=herInit(), gs=[], gi={};
   H.list.forEach(e=>{ if(!e.jb&&!e.th&&e.s3>=0) put((String(DECKS.san3[e.s3].site||'').split('｜')[1]||'そのほか'),e); });
   const chNo=g=>g==='日本の遺産'?0:(/^第(\d+)章/.test(g)?+RegExp.$1:999); gs.forEach((x,i)=>x.push(i)); gs.sort((a,b)=>chNo(a[0])-chNo(b[0])||a[2]-b[2]);
   const notes=herNotes().map(([k,lab])=>{ const vs=(SUMS[k]||[]).map((cd,j)=>[cd,j]).filter(x=>sumRows(x[0]).length); return vs.length?`<details class="hs-d"><summary>${esc(lab)}<small>${vs.length}項目</small></summary><div class="hs-chips">${vs.map(([cd,j])=>`<button type="button" class="hs-chip" data-nk="${k}" data-nj="${j}">${rb(esc(cd.t))}</button>`).join('')}</div></details>`:''; }).join('');
+  const wml=curGrade()==='2'?herWm().list:[], wmx=wml.length?`<details class="hs-d"><summary>章のまとめ<small>${wml.length}項目</small></summary><div class="hs-chips">${wml.map(m=>`<button type="button" class="hs-chip" data-nk="m" data-nj="${m.j}">${rb(esc(m.h))}</button>`).join('')}</div></details>`:'';
   const tfl=curGrade()==='2'?herTf().list:[], tf=tfl.length?`<details class="hs-d"><summary>基礎知識（重要ポイント）<small>${tfl.length}テーマ</small></summary><div class="hs-chips">${tfl.map(t=>`<button type="button" class="hs-chip" data-nk="t" data-nj="${t.j}">${rb(esc(t.h))}</button>`).join('')}</div></details>`:'';
   return `<p class="hs-ch hs-nolink">名前の一部や国名、ノートの中の言葉（例：募金）を入れると、遺産とノートの項目が出ます。下の一覧から選ぶこともできます。</p>
-    <section class="hs-s hs-nolink"><h3>ノートの項目</h3>${notes}${tf}${genIxHtml()}</section>
+    <section class="hs-s hs-nolink"><h3>ノートの項目</h3>${notes}${tf}${wmx}${genIxHtml()}</section>
     <section class="hs-s hs-nolink"><h3>世界遺産<small>${H.list.length}件</small></h3>${gs.map(([g,es])=>`<details class="hs-d"><summary>${esc(g)}<small>${es.length}件</small></summary><div class="hs-chips">${es.map(x=>`<button type="button" class="hs-chip" data-hk="${esc(x.k)}">${rb(esc(x.sh||x.hl||x.t))}</button>`).join('')}</div></details>`).join('')}</section>`; }
 function herEl(){ let el=$('hsheet'); if(el) return el;
   el=document.createElement('div'); el.id='hsheet'; el.className='hs'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','世界遺産のページ');
@@ -2948,7 +2972,7 @@ function drGroups(g){ const HQ=hqIndex(g), H=herInit(), out=[], used={}; const r
   if(g==='3'){ const chs=[]; genFlat().forEach(x=>{ const hk=genOf(x.i), e=hk&&H.by[hk]; if(!e||used[e.k]||!HQ[e.k]||!HQ[e.k].length) return; used[e.k]=1; const c=String(x.tn).split('-')[0]; let o=chs.find(y=>y[0]===c); if(!o) chs.push(o=[c,[]]); o[1].push(row(e)); });
     chs.forEach(([c,rs])=>out.push(['第'+c+'章'+(GEN_CH[c]?' '+GEN_CH[c]:''),rs]));
     const rest=H.list.filter(e=>!used[e.k]&&HQ[e.k]&&HQ[e.k].length).map(row); if(rest.length) out.push(['そのほか（3級テキストの第1・8・9章など）',rest]); return out; }
-  herGroups().forEach(([t,es])=>{ const rs=herWmOf(t).map(m=>({k:'@m:'+m.j,t:herWmLab(m),list:m.ids.map(i=>['wb',i])})).concat(es.filter(e=>HQ[e.k]&&HQ[e.k].length).map(row)); if(rs.length) out.push([t==='日本の遺産'?'第2章 日本の遺産':t,rs]); });
+  herGroups().forEach(([t,es])=>{ const rs=herWmOf(t).map(m=>({k:'@m:'+m.j,t:herWmLab(m),list:m.ids.map(i=>[m.d,i])})).concat(es.filter(e=>HQ[e.k]&&HQ[e.k].length).map(row)); if(rs.length) out.push([t==='日本の遺産'?'第2章 日本の遺産':t,rs]); });
   return out; }
 function drillHome(){ const hsE=$('hsheet'); if(hsE&&hsE.classList.contains('on')) herClose();
   RET=null; SUM_FROMQ=null; STEP=null; DR_NEXT='home'; setViewUI('drill'); const g=curGrade(); $('sub').textContent=g+'級 演習';
@@ -2964,7 +2988,7 @@ const hqRunGet=()=>{ if(HQ_RUN) return HQ_RUN; try{ const r=JSON.parse(ls.get(HQ
 const hqRunSet=r=>{ HQ_RUN=r; try{ ls.set(HQRUN_LS,JSON.stringify(r)); }catch(e){} };
 function hqStart(key,only){ const g=curGrade(), H=herInit(); let list=[], name='';
   if(key.slice(0,3)==='@t:'){ const t=herTf().list[+key.slice(3)]; if(!t) return; list=t.ids.map(i=>['kb',i]); name=t.h; }
-  else if(key.slice(0,3)==='@m:'){ const m=herWm().list[+key.slice(3)]; if(!m) return; list=m.ids.map(i=>['wb',i]); name=m.h; } else { const e=H.by[key]||H.by[herKey(key)]; if(!e) return; key=e.k; list=hqIndex(g)[key]||[]; name=e.sh||e.hl||e.t; }
+  else if(key.slice(0,3)==='@m:'){ const m=herWm().list[+key.slice(3)]; if(!m) return; list=m.ids.map(i=>[m.d,i]); name=m.h; } else { const e=H.by[key]||H.by[herKey(key)]; if(!e) return; key=e.k; list=hqIndex(g)[key]||[]; name=e.sh||e.hl||e.t; }
   if(only) list=list.filter(([d])=>hqLab(d)===only);   // 遺産ページで形式の行を押したとき：その形式だけ
   if(!list.length) return; const cache={}, un=list.filter(([d,i])=>!KN((cache[d]||(cache[d]=srsOf(d)))[i])), use=un.length?un:list, by={};
   use.forEach(([d,i])=>{ (by[d]||(by[d]=[])).push(i); });
@@ -3002,8 +3026,8 @@ function herPickFill(key){ const sel=$('hsPick'), H=herInit(); if(!sel) return; 
   // v62：「変える」に出すのは、同じ章の遺産だけ（全部だと長すぎるため）。ほかの章は目次から
   const wmO=th=>herWmOf(th).map(m=>`<option value="@m:${m.j}">${esc(herWmLab(m))}</option>`).join('');
   if(key.slice(0,3)==='@m:'){ const m=herWm().list[+key.slice(3)]; if(!m) return; const gr=herGroups().find(x=>x[0]===m.th);
-    sel.innerHTML=`<optgroup label="${esc(m.th)}">${wmO(m.th)}${gr?gr[1].map(x=>`<option value="${esc(x.k)}">${esc(x.sh||x.hl||x.t)}</option>`).join(''):''}</optgroup>`+toc; sel.value=key;
-    $('hsPickN').innerHTML=rb(esc(m.h)); $('hsPickS').textContent=m.th+(m.pg?'・p.'+m.pg:''); $('hsYt').hidden=true; return; }
+    sel.innerHTML=`<optgroup label="${esc(lab(m.th))}">${wmO(m.th)}${gr?gr[1].map(x=>`<option value="${esc(x.k)}">${esc(x.sh||x.hl||x.t)}</option>`).join(''):''}</optgroup>`+toc; sel.value=key;
+    $('hsPickN').innerHTML=rb(esc(m.h)); $('hsPickS').textContent=lab(m.th)+(m.pg?'・p.'+m.pg:''); $('hsYt').hidden=true; return; }
   if(key[0]==='@'){ const t=tf[+key.slice(3)]; if(!t) return; sel.innerHTML=`<optgroup label="第1章 世界遺産の基礎知識">${tf.map(x=>`<option value="@t:${x.j}">${esc(x.h)}</option>`).join('')}</optgroup>`+toc; sel.value=key;
     $('hsPickN').innerHTML=rb(esc(t.h)); $('hsPickS').textContent='第1章 世界遺産の基礎知識'+(t.pg?'・p.'+t.pg:''); $('hsYt').hidden=true; return; }
   const e=H.by[key]; if(!e) return; const gr=herGroups().find(x=>x[1].includes(e)), pg=herPgNum(e);
@@ -3303,7 +3327,7 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
       <a class="hs2-pill" data-wiki="${esc(P.nm)}" href="${esc(wikiUrl(P.nm))}" target="_blank" rel="noopener">ウィキペディア</a>
       <span class="hs-wh" data-whk="${esc(e.k)}" hidden></span>
       <a class="hs2-pill" href="${ytFind(e)}" target="_blank" rel="noopener"><i class="ytb" aria-hidden="true">${YT_SVG}</i>公式動画</a>
-      ${herWmOf(e.th||'').slice(0,1).map(m=>`<button type="button" class="hs2-pill" data-nk="m" data-nj="${m.j}">章のまとめ</button>`).join('')}
+      ${herWmOf(e.jb?'日本の遺産':(e.th||'')).slice(0,1).map(m=>`<button type="button" class="hs2-pill" data-nk="m" data-nj="${m.j}">章のまとめ</button>`).join('')}
       ${P.sib.length>1?`<button type="button" class="hs2-pill" data-hs2sib aria-expanded="false">${P.sibT==='日本の世界遺産'?'日本の遺産':'同じ章の遺産'}（${P.sib.length}）</button>`:''}</div>
       ${P.sib.length>1?`<div class="hs-chips hs2-sibs" hidden>${P.sib.map(x=>`<button type="button" class="hs-chip${x.k===e.k?' on':''}" data-hk="${esc(x.k)}"${x.k===e.k?' disabled':''}>${rb(esc(x.sh||x.hl||x.t))}</button>`).join('')}</div>`:''}
     </div>`; }
@@ -3521,7 +3545,7 @@ function renderToc(){ const g=curGrade(), open=tocOpen(), vs=YT_V[g]||[], sec=YT
   const yl=ix=>(ix&&ix.length)?`<span class="yl">${ix.map((i,n)=>`<a href="${ytUrl(vs[i][0])}" target="_blank" rel="noopener" aria-label="公式動画 ${esc(vs[i][1])} をYouTubeで開く">${YT_SVG}動画${'①②③'[n]}</a>`).join('')}</span>`:'';
   const cshort=c=>{ const m=/（(\d+か国)）/.exec(c); if(m) return m[1]; const ps=c.split(/[／、]|及び/); return ps.length>1?ps[0]+'ほか':c; };   // 国が多い遺産は「7か国」「スペインほか」と短く
   const hst=e=>hqStat(HQ[e.k],cache);
-  const mcache={}, mrow=m=>{ const st=hqStat(m.ids.map(i=>['wb',i]),mcache); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-nk="m" data-nj="${m.j}">${esc(herWmLab(m))}</button><small>${hqNum(st)}${m.pg?`<span class="c">p.${esc(m.pg)}</span>`:''}</small>${hqBar(st)}</div>`; };
+  const mcache={}, mrow=m=>{ const st=hqStat(m.ids.map(i=>[m.d,i]),mcache); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-nk="m" data-nj="${m.j}">${esc(herWmLab(m))}</button><small>${hqNum(st)}${m.pg?`<span class="c">p.${esc(m.pg)}</span>`:''}</small>${hqBar(st)}</div>`; };
   const hrow=e=>{ const c=cshort(herCty(e)), st=hst(e); return `<div class="tocr hq${isFull(st)?' full':''}"><button type="button" class="t" data-hk="${esc(e.k)}">${rb(esc(e.t))}</button><small>${hqNum(st)}${c?`<span class="c">${esc(c)}</span>`:''}</small>${hqBar(st)}</div>`; };
   // v50：上は写真カードだけ。「◯級の目次」の枠と合格プランの枠は置かない（合格プランは、右上の「推定◯点」から開く）。公式動画は一覧のいちばん下
   let h=heroHtml()+`<div class="toc hs-nolink">`;
