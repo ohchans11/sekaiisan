@@ -3228,15 +3228,15 @@ function hs2Quiz(e){ const list=hqIndex(curGrade())[e.k]||[]; if(!list.length) r
 const PAMON_IMG={'オルホン渓谷の文化的景観':['2025/10/1081_001_AdobeStock_cbeibaoke.jpg','©beibaoke/Adobe Stock']};
 const pamonImg=e=>{ const x=e&&PAMON_IMG[e.k]; return x?{src:PAMON+'wp-content/uploads/'+x[0],cr:x[1]}:null; };
 // v58（試し）：pamon のギャラリーの写真も「地図・写真」に並べる。[ファイル, ひとこと, 出典]。写真は pamon から直接読む
-const PAMON_GAL={'オルホン渓谷の文化的景観':[   // [ファイル, 名前, 出典, ひとこと（このアプリで書いた短い説明。pamon の文の写しではない）]
-  ['2025/10/1081_002_AdobeStock_cPecold.jpg','ソボルガン塔','©Pecold/Adobe Stock','エルデネ・ゾー寺院の境内に立つ仏塔。'],
-  ['2025/10/1081_003_AdobeStock_cPecold.jpg','亀趺（きふ）','©Pecold/Adobe Stock','カラコルムの都の跡に残る、亀の形をした石。石碑をのせる台座だった。'],
-  ['2025/10/1081_004_オルホン川_AdobeStock_1560767785_cHortiguela-scaled.jpeg','オルホン川','©Hortigüela/Adobe Stock','モンゴル高原を流れる川。この流域に、遊牧民の遺跡が点在している。'],
-  ['2025/10/1081_005_Erdene-Zuu-Monastery_AdobeStock_1034220197_cPecold-scaled.jpeg','エルデネ・ゾー寺院','©Pecold/Adobe Stock','16世紀末、モンゴル帝国の都カラコルムの跡に建てられたチベット仏教の寺院。'],
-  ['2025/10/1081_006_Lavrin-temle-Buddhist-Erdene-Zuu-Monastery_AdobeStock_1034220397_Lavrin-temle-cPecold--scaled.jpeg','ラブラン・ゾー寺院','©Pecold/Adobe Stock','エルデネ・ゾー寺院の境内にある、チベット様式の建物。'],
-  ['2025/10/1081_007_オルホン碑文_AdobeStock_59150877_ckagemusha-scaled.jpeg','キョル・ティギン碑','©kagemusha/Adobe Stock','オルホン碑文のひとつ。8世紀に、突厥の王族キョル・ティギンをたたえて建てられた。']]};
+const PAMON_GAL={'オルホン渓谷の文化的景観':[   // [ファイル, 名前, 出典, ひとこと（pamon の説明にある事実を、このアプリの言葉で短くまとめたもの。文の写しではない）]
+  ['2025/10/1081_002_AdobeStock_cPecold.jpg','ソボルガン塔','©Pecold/Adobe Stock','エルデネ・ゾー寺院の仏塔。エルデネ・ゾーはモンゴル最古の寺院で、モンゴル仏教の中心地のひとつ。'],
+  ['2025/10/1081_003_AdobeStock_cPecold.jpg','亀趺（きふ）','©Pecold/Adobe Stock','亀の形をした台座。中国から伝わったとみられ、日本にも似た形のものがある。'],
+  ['2025/10/1081_004_オルホン川_AdobeStock_1560767785_cHortiguela-scaled.jpeg','オルホン川','©Hortigüela/Adobe Stock','登録範囲の中央を流れる川。'],
+  ['2025/10/1081_005_Erdene-Zuu-Monastery_AdobeStock_1034220197_cPecold-scaled.jpeg','エルデネ・ゾー寺院','©Pecold/Adobe Stock','モンゴル帝国の都だったカラコルムに残る寺院。「ゾー」はモンゴル語で「寺院」の意味。'],
+  ['2025/10/1081_006_Lavrin-temle-Buddhist-Erdene-Zuu-Monastery_AdobeStock_1034220397_Lavrin-temle-cPecold--scaled.jpeg','ラブラン・ゾー寺院','©Pecold/Adobe Stock','エルデネ・ゾー寺院の中にある。18世紀に、寄進によって建てられた。'],
+  ['2025/10/1081_007_オルホン碑文_AdobeStock_59150877_ckagemusha-scaled.jpeg','キョル・ティギン碑','©kagemusha/Adobe Stock','オルホン碑文のひとつ。原本は、ホショー・ツァイダム博物館にある。']]};
 function pamonGal(e){ const g=e&&PAMON_GAL[e.k]; if(!g||!g.length) return ''; const u=pamonUrl(e)||PAMON;
-  return `<div class="pmg hs-nolink"><p class="pmg-h">pamon の写真</p><div class="pmg-s">${g.map(x=>`<figure><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(PAMON+'wp-content/uploads/'+encodeURI(x[0]))}" alt="${esc(x[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><figcaption><b>${esc(x[1])}</b>${x[3]?`<span>${esc(x[3])}</span>`:''}<small>${esc(x[2])}</small></figcaption></figure>`).join('')}</div><p class="pmg-src">写真：<a href="${esc(u)}" target="_blank" rel="noopener">pamon</a>（押すと pamon のページが開きます）。写真の下の説明は、このアプリで書いたものです。</p></div>`; }
+  return `<div class="pmg hs-nolink"><p class="pmg-h">pamon の写真</p><div class="pmg-s">${g.map(x=>`<figure><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(PAMON+'wp-content/uploads/'+encodeURI(x[0]))}" alt="${esc(x[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><figcaption><b>${esc(x[1])}</b>${x[3]?`<span>${esc(x[3])}</span>`:''}<small>${esc(x[2])}</small></figcaption></figure>`).join('')}</div><p class="pmg-src">写真：<a href="${esc(u)}" target="_blank" rel="noopener">pamon</a>（押すと pamon のページが開きます）。写真の下の説明は、pamon の説明の内容を短くまとめたものです。</p></div>`; }
 function pamonHead(e){ const x=pamonImg(e); if(!x) return ''; return `<figure class="hs2-hero hs-nolink"><img src="${esc(x.src)}" alt="${esc(e.t)}" referrerpolicy="no-referrer" decoding="async"><figcaption>写真：<a href="${esc(pamonUrl(e)||PAMON)}" target="_blank" rel="noopener">pamon</a>（${esc(x.cr)}）</figcaption></figure>`; }
 function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?hqStat(list,{}):null, dot='<i>・</i>';
   const meta=P.chips.map(([l,v])=>rb(esc(v))).join(dot);
