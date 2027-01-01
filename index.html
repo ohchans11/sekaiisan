@@ -697,6 +697,7 @@ html.hs-lock{overflow:hidden}
 .tfj{display:inline-block;margin-left:.3em;padding:0 .75em;border:1px solid var(--line);border-radius:999px;background:var(--bluebg);color:var(--ai-t);font:inherit;font-size:12px;font-weight:700;line-height:1.9;white-space:nowrap;cursor:pointer;vertical-align:.08em}
 .hs-l li.tfj-src{background:var(--bluebg);border-radius:6px;box-shadow:0 0 0 4px var(--bluebg)}
 .hs-g .tfs li.tfj-hit{background:var(--goldbg);border-radius:6px;box-shadow:0 0 0 4px var(--goldbg);scroll-margin-top:14px}
+.hs-g .tfs li.tfj-hit::after{content:"📘 テキストの文";display:inline-block;margin-left:.5em;padding:0 .65em;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ai-t);font-size:11px;font-weight:700;line-height:1.8;white-space:nowrap;vertical-align:.12em}   /* v37：ボタンの行き先だと分かるように */
 .tfj-back{position:sticky;bottom:10px;z-index:5;display:block;margin:16px auto 0;padding:9px 16px;border:0;border-radius:999px;background:var(--ai);color:var(--ai-ink);font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer}
 .tfj-back[hidden]{display:none}
 .tfj-q{cursor:pointer}
@@ -2471,7 +2472,7 @@ function herHtml(e){ const H=herInit(), c3=e.s3>=0?DECKS.san3[e.s3]:null, nm=c3?
     ${(phKnown(nm)||hx)?photoHtml(nm):''}
     ${genHidesYomi(e)?'':yomiHtml(e)}
     ${genInlineHtml(e)}
-    ${f3&&f3.length?`<section class="hs-s"><h3>3つの説明文<small>赤字がキーワード${note&&tfjAny(e)?'。📘 を押すと、関係するテキストの文へ動く':''}</small></h3><ul class="hs-l tfj-l">${f3.map((x,j)=>`<li>${fq(x)}${note?tfjBtn(e,j):''}</li>`).join('')}</ul></section>`:''}
+    ${f3&&f3.length?`<section class="hs-s"><h3>3つの説明文<small>赤字がキーワード${note&&tfjAny(e)?'。📘 を押すと、下の「くわしいノート」で関係する文に色がつき、そこへ動く':''}</small></h3><ul class="hs-l tfj-l">${f3.map((x,j)=>`<li>${fq(x)}${note?tfjBtn(e,j):''}</li>`).join('')}</ul></section>`:''}
     ${jcHtml(e)}
     ${note?`<section class="hs-s"><h3>くわしいノート<small>${kbt?'基礎知識「'+esc(kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${note}</section>`:''}
     ${sib.length>1?`<section class="hs-s hs-nolink"><h3>同じまとまりの遺産<small>${esc(sibT)}（${sib.length}件）</small></h3><div class="hs-chips">${sib.map(x=>`<button type="button" class="hs-chip${x.k===e.k?' on':''}" data-hk="${esc(x.k)}"${x.k===e.k?' disabled':''}>${rb(esc(x.sh||x.hl||x.t))}</button>`).join('')}</div></section>`:''}
@@ -2634,7 +2635,10 @@ function tfjGo(j,smooth){ const body=$('hsBody'), key=HS[HS.length-1], e=key&&ke
   (tfjMatch(e).m[j]||[]).forEach(i=>{ const li=body.querySelector('.tfs li[data-ti="'+i+'"]'); if(li) li.classList.add('tfj-hit'); });
   const first=body.querySelector('.tfs li.tfj-hit'), n=body.querySelectorAll('.tfs li.tfj-hit').length;
   if(!first){ if(bk) bk.hidden=true; if(src) src.scrollIntoView({block:'center'}); return false; }
-  first.scrollIntoView({block:n>1?'start':'center',behavior:smooth?'smooth':'auto'});
+  // v37：scrollIntoView のなめらかな移動は、端末によってはシートの中で動かないことがある。行き先を計算して動かし、動いていなければ直接そこへ合わせる
+  const R=body.getBoundingClientRect(), r=first.getBoundingClientRect(), to=Math.max(0,Math.round(body.scrollTop+(r.top-R.top)-(n>1?14:Math.max(14,(R.height-r.height)/2))));
+  try{ body.scrollTo({top:to,behavior:smooth?'smooth':'auto'}); }catch(x){ body.scrollTop=to; }
+  if(smooth) setTimeout(()=>{ if(first.isConnected&&first.classList.contains('tfj-hit')&&Math.abs(body.scrollTop-to)>6) body.scrollTop=to; },600);
   if(bk){ bk.hidden=false; bk.dataset.j=j; bk.textContent='↑ 説明文にもどる'+(n>1?'（色のついた文は'+n+'つ）':''); } return true; }
 // 演習「文章4択」（『○○』の説明として正しいもの）：答えたあと、選択肢の説明文を押すと、その遺産のページの、関係するテキストの文へ
 function tfjOpts(box){ if(!box||!box.isConnected) return; const c=(typeof VIEW!=='undefined'&&VIEW==='drill'&&queue.length)?C()[queue[0]]:null; if(!c||c.kind!=='st') return;
