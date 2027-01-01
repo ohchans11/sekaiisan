@@ -604,6 +604,7 @@ html.hs-lock{overflow:hidden}
 .tocr.hq small .c{display:block;font-size:11.5px}
 .tocr.hq.full small b{color:var(--ok)}
 .gen-bt:empty{display:none}
+.ans .n b.bkw{color:var(--ink);font-weight:800}
 .tocsubh{margin:10px 14px 0;font-size:11.5px;font-weight:700;color:var(--gold);letter-spacing:.04em}
 .tocq{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px 2px;font:inherit;font-size:11.5px;line-height:1.5;color:var(--ai-t);white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 .tocr.hq small .tocq b{font-size:13.5px}
@@ -1282,7 +1283,7 @@ function start(m){
 }
 function badge(c){ return badge0(c)+(c.imp&&deck!=='san3'&&deck!=='must'&&!S3X.has(deck)&&!TFD.has(deck)?['','<span class="badge k3b">★★★</span>','<span class="badge k4">★★</span>','<span class="badge both">★</span>'][c.imp]:''); }
 function badge0(c){
-  if(c.kind==='red')return '<span class="badge k3b">テキストの赤字</span>';
+  if(c.kind==='red')return c._k==='b'?'<span class="badge k4">テキストの太字</span>':'<span class="badge k3b">テキストの赤字</span>';
   if(deck==='jiji')return '<span class="badge k3b">2026年の時事</span>';
   if(deck==='fuku')return '<span class="badge k3b">12月に落とした所</span>';
   if(deck==='jp2')return '<span class="badge k3b">本番形式</span>';
@@ -1911,7 +1912,7 @@ function render(){
   const stage=!s?'はじめて':PV(s)?'確かめ（前の回の分）':`${s.b>0?'復習'+s.b+'回目':'もう一度'}`;
   st.innerHTML=`<div class="meta"><span class="site">${rb(esc(siteLabel(c)))}</span>${badge(c)}<span class="count">${WEAK?`<span class="wk-tag">弱点強化 ${WEAK.step}/${WEAK.total}</span>`:''}${stage}　${mode==='m3'?'あと':'残り'} ${queue.length} 問</span></div>
     <p class="q">${fq(c.q)}</p>
-    <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a${c.kind==='st'||c.kind==='tf'?' along':''}">${c.kind==='tf'?fq(c.am||c.a):rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${c.kind==='tf'||c.kind==='red'?fq(c.n):rb(esc(c.n))}</p>${c.kind==='tf'&&!c.pg2?'<div class="pgref">📘 時事（2026年7月の世界遺産委員会までの内容。テキストには未掲載）</div>':pgLine(c.pg2)}${kotobaHtml(c)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
+    <div class="ans" id="ans">${siteLabel(c)!==c.site?`<div class="cardt">${rb(esc(c.site))}</div>`:''}<div class="a${c.kind==='st'||c.kind==='tf'?' along':''}">${c.kind==='tf'?fq(c.am||c.a):rb(esc(c.a))}</div>${c.img&&IMGS[c.img]?`<img src="${IMGS[c.img]}" alt="${rb(esc(c.site))}の写真">`:''}<p class="n">${c.kind==='red'?fq(c.n).replace(/〖(.+?)〗/g,'<b class="bkw">$1</b>'):c.kind==='tf'?fq(c.n):rb(esc(c.n))}</p>${c.kind==='tf'&&!c.pg2?'<div class="pgref">📘 時事（2026年7月の世界遺産委員会までの内容。テキストには未掲載）</div>':pgLine(c.pg2)}${kotobaHtml(c)}${c.k3?`<div class="k3"><b>3級ではこう出る</b>${esc(c.k3)}</div>`:''}</div>
     <div class="actions" id="act"><button class="btn reveal" id="rv">答えを見る</button></div>`;
   if(fmt==='mc'||deck==='san3'||c.kind){
     const ch=choices(i), opts=ch.opts, corr=opts.indexOf(ch.corr);
@@ -3077,8 +3078,8 @@ function dxCats(g){ const cs=dxCards(g), by=t=>cs.filter(x=>x[2].includes(t)), o
   [['base','基礎知識'],['jp','日本の遺産'],['wd','世界の遺産']].forEach(([t,l])=>out.push({id:t,sec:'分野',label:l,list:by(t)}));
   ['文化遺産','自然遺産','複合遺産','文化的景観','危機遺産','負の遺産'].forEach(x=>out.push({id:'t:'+x,sec:'遺産の種類',label:x,list:by('t:'+x)}));
   RG_LIST.forEach(([r])=>{ if(r!=='日本') out.push({id:'r:'+r,sec:'地域',label:r,list:by('r:'+r)}); });
-  if(g==='3'&&(DECKS.red3||[]).length){ const rl=DECKS.red3.map((c,i)=>['red3',i]); out.push({id:'red',sec:'テキストの赤字（穴埋め）',label:'全部の章',list:rl});   // v84
-    Object.keys(GEN_CH).forEach(ch=>out.push({id:'red:'+ch,sec:'テキストの赤字（穴埋め）',label:'第'+ch+'章 '+GEN_CH[ch],list:rl.filter(x=>DECKS.red3[x[1]]._ch===ch)})); }
+  if(g==='3'&&(DECKS.red3||[]).length){ const rl=DECKS.red3.map((c,i)=>['red3',i]); out.push({id:'red',sec:'テキストの赤字・太字（穴埋め）',label:'全部の章',list:rl});   // v84
+    Object.keys(GEN_CH).forEach(ch=>out.push({id:'red:'+ch,sec:'テキストの赤字・太字（穴埋め）',label:'第'+ch+'章 '+GEN_CH[ch],list:rl.filter(x=>DECKS.red3[x[1]]._ch===ch)})); }
   dxWh(g).forEach(c=>out.push(c));
   ['4','3','2'].forEach(x=>{ if(x===g) return; const l=[]; DX_OTHER[x].forEach(d=>(DECKS[d]||[]).forEach((c,i)=>l.push([d,i]))); out.push({id:'g:'+x,sec:'ほかの級',label:x+'級の問題',list:l}); });
   return out.filter(c=>c.list.length>=(c.sec==='top'?1:5)); }
@@ -3702,15 +3703,17 @@ function tocOpen(){ try{ const a=JSON.parse(ls.get(TOC_LS)||'null'); if(Array.is
 let HQ_C={};
 // v84：赤字の穴埋め（3級テキスト）。テキスト原文の赤字を穴にした4択を、原文を開けた端末の中でだけ、その場で作る（問題の文はリポジトリに入らない）。
 // 覚えた・まちがえたの記録は、ほかの問題と同じ（番号で残す）。DECKS.red3 は原文を開くまで空。
-DECKS.red3=[]; DFORM.red3='赤字の穴埋め'; let RED3_BY=null;
+DECKS.red3=[]; DFORM.red3='赤字・太字の穴埋め'; let RED3_BY=null;
 function redBuild(){ if(!GEN||!GEN.s||DECKS.red3.length) return; const fl=genFlat();
-  const plain=t=>String(t).replace(/\{([^{}|]+)\|[^{}|]+\}/g,'$1').replace(/\*\*(.+?)\*\*/g,'$1').replace(/★/g,''), un=t=>plain(t).replace(/\[\[(.+?)\]\]/g,'$1');
-  const cards=[], words={}, wtn={};
-  fl.forEach(x=>{ const it=GEN.s[x.i]; if(!it||!it.b) return; const ch=String(x.tn).split('-')[0], texts=[], seen=new Set();
+  const un=t=>String(t).replace(/\{([^{}|]+)\|[^{}|]+\}/g,'$1').replace(/\*\*(.+?)\*\*/g,'$1').replace(/★/g,'').replace(/\[\[(.+?)\]\]/g,'$1');
+  const cards=[], words={}, wtn={}, seenBy={};
+  // v88：赤字のあとに、太字（黒）も同じ形で問題にする。先に赤字を全部ならべ、太字はそのうしろ（赤字の問題の番号＝覚えた記録がずれないように）
+  [['r',/\[\[(.+?)\]\]/g,'【','】'],['b',/\*\*(.+?)\*\*/g,'〖','〗']].forEach(([kk,re0,mo,mc])=>{
+   fl.forEach(x=>{ const it=GEN.s[x.i]; if(!it||!it.b) return; const ch=String(x.tn).split('-')[0], texts=[], seen=seenBy[x.i]||(seenBy[x.i]=new Set());
     it.b.forEach(b=>{ if(b[0]==='P') texts.push(b[1]); else if(b[0]==='L') texts.push(b[3]); else if(b[0]==='U') (b[2]||[]).forEach(u=>texts.push(u)); });
-    texts.forEach(t=>{ (String(t||'').match(/[^。]+。?/g)||[]).forEach(sen=>{ const re=/\[\[(.+?)\]\]/g; let m;
-        while((m=re.exec(sen))){ const a=plain(m[1]).trim(), pre=un(sen.slice(0,m.index)), post=un(sen.slice(m.index+m[0].length)); if(!a||a.length>24||seen.has(a)||(pre+post).includes(a)||(pre+post).replace(/\s/g,'').length<12) continue; seen.add(a);
-          cards.push({site:String(x.n).includes(a)?x.tt:x.n, lv:'both', kind:'red', q:'（　　）に入る語句はどれか。\n'+(pre+'（　　）'+post).trim(), a, n:(pre+'【'+a+'】'+post).trim()+'\n（3級テキスト p.'+x.pg+'）', pool:[], _ch:ch, _gi:x.i, _tn:x.tn}); (words[ch]||(words[ch]=[])).push(a); wtn[a]=x.tn; } }); }); });
+    texts.forEach(t=>{ (String(t||'').match(/[^。]+。?/g)||[]).forEach(sen=>{ const re=new RegExp(re0.source,'g'); let m;
+        while((m=re.exec(sen))){ const a=un(m[1]).trim(), pre=un(sen.slice(0,m.index)), post=un(sen.slice(m.index+m[0].length)); if(!a||a.length>24||seen.has(a)||(pre+post).includes(a)||(pre+post).replace(/\s/g,'').length<12) continue; seen.add(a);
+          cards.push({site:String(x.n).includes(a)?x.tt:x.n, lv:'both', kind:'red', q:'（　　）に入る語句はどれか。\n'+(pre+'（　　）'+post).trim(), a, n:(pre+mo+a+mc+post).trim()+'\n（3級テキスト p.'+x.pg+'）', pool:[], _ch:ch, _gi:x.i, _tn:x.tn, _k:kk}); (words[ch]||(words[ch]=[])).push(a); wtn[a]=x.tn; } }); }); }); });
   // まちがいの選択肢：同じ章の赤字から、字の種類（カタカナ／数字入り／漢字まじり）と長さが近いもの、終わりの字が同じもの（〜山、〜造り など）、同じテーマのものを先に、7つまで。足りなければほかの章から
   const all=[...new Set(cards.map(c=>c.a))], kd=w=>/^[ァ-ヶー・＝=\s]+$/.test(w)?'k':/[0-9０-９]/.test(w)?'n':'j';
   cards.forEach(c=>{ const sc=w=>(kd(w)===kd(c.a)?0:3)+Math.abs(w.length-c.a.length)/Math.max(3,c.a.length)*2-(w.slice(-1)===c.a.slice(-1)&&kd(c.a)!=='k'?1.5:0)-(wtn[w]===c._tn?1:0), ok=w=>w!==c.a&&!w.includes(c.a)&&!c.a.includes(w)&&!c.q.includes(w);
