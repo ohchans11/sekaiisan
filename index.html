@@ -1293,7 +1293,10 @@ function drawMap(cv,plat,plon,span){
   const lat=plat,lon=plon; const cx=span>=360?0:lon, cy=span>=360?0:lat;
   const x0=cx-sx/2,y0=cy+sy/2; const P=(x,y)=>[(x-x0)/sx*W,(y0-y)/sy*H];
   const cs=getComputedStyle(document.body); ctx.fillStyle='#cfe3f3'; ctx.fillRect(0,0,W,H);
-  WORLD.forEach(rings=>{ const hit=rings.some(r=>pip(lon,lat,r)||pip(lon+360,lat,r)||pip(lon-360,lat,r));
+  // v57：点が海の上（小さな島など、地図の形に入っていない所）のときは、いちばん近い国に色をつける（4度以内）
+  let hi=WORLD.findIndex(rings=>rings.some(r=>pip(lon,lat,r)||pip(lon+360,lat,r)||pip(lon-360,lat,r)));
+  if(hi<0){ let best=16; WORLD.forEach((rings,n)=>{ rings.forEach(r=>{ for(let k=0;k<r.length;k+=2){ const dy=r[k+1]-lat; if(dy>4||dy<-4) continue; let dx=Math.abs(r[k]-lon); if(dx>180) dx=360-dx; const d=dx*dx+dy*dy; if(d<best){ best=d; hi=n; } } }); }); }
+  WORLD.forEach((rings,wn)=>{ const hit=wn===hi;
     ctx.beginPath(); rings.forEach(r=>{ for(const off of [-360,0,360]){ for(let k=0;k<r.length;k+=2){ const [px,py]=P(r[k]+off,r[k+1]); k?ctx.lineTo(px,py):ctx.moveTo(px,py);} ctx.closePath(); } });
     ctx.fillStyle=hit?'#f3c46b':'#eae6dc'; ctx.fill('evenodd'); ctx.strokeStyle='#9a958a'; ctx.lineWidth=0.6; ctx.stroke(); });
   const [px,py]=P(lon,lat); ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle='#c0392b'; ctx.fill(); ctx.lineWidth=2.5; ctx.strokeStyle='#fff'; ctx.stroke();
