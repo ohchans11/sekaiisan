@@ -27,8 +27,13 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-size:var(--fs);line-height:1.75;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .min{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
 button{font:inherit;color:inherit;cursor:pointer}
-.bar{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff}
-.bar::before{content:"";display:block;height:env(safe-area-inset-top,0px);background:var(--bar)}
+/* 上の帯。ホーム画面のアプリでは、iPhone が時計の下 32px ほどまで画面をぼかすので、
+   そこまでを濃い色の帯（.safetop、上に貼り付く）でおおい、題字やボタンはその下に置く（題字の行は貼り付けない） */
+:root{--topz:env(safe-area-inset-top,0px)}
+html.sa{--topz:calc(env(safe-area-inset-top,0px) + 32px)}
+@media (display-mode: standalone){:root{--topz:calc(env(safe-area-inset-top,0px) + 32px)}}
+.safetop{position:sticky;top:0;z-index:6;height:var(--topz);background:var(--bar)}
+.bar{background:var(--bar);color:#fff}
 .bar .in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
 .bar h1{flex:1;margin:0;font-size:18px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar button{background:none;border:0;color:#fff;min-width:44px;min-height:44px;font-size:17px;border-radius:10px;padding:0 6px}
@@ -104,9 +109,16 @@ input[type=text],input[type=search]{font:inherit;font-size:16px;width:100%;paddi
 .nav2{display:flex;gap:10px;margin-top:4px}
 .nav2 button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:56px;padding:6px 10px;font-size:13.5px;line-height:1.35;color:var(--sub)}
 .nav2 button b{display:block;color:var(--ink);font-size:14.5px}
+.ph{margin:0 0 14px;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--line)}
+.ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--line)}
+.ph figcaption{font-size:12px;line-height:1.5;color:var(--sub);padding:6px 10px 8px}
+.ph figcaption b{color:var(--ink);font-size:13.5px;display:block}
+.ph a{color:var(--sub)}
+.wl2{display:inline-block;font-size:13.5px;color:var(--acc);margin:0 0 14px}
 </style>
 </head>
 <body>
+<div class="safetop" aria-hidden="true"></div>
 <div class="bar"><div class="in"><button id="back" aria-label="もどる" hidden>‹ もどる</button><h1 class="min" id="ttl">京都検定3級</h1><button id="srch" aria-label="さがす">🔎</button></div></div>
 <main id="stage"><div class="card"><p>読み込んでいます…</p></div></main>
 <nav class="tabs" id="tabs"><div class="in">
@@ -116,7 +128,7 @@ input[type=text],input[type=search]{font:inherit;font-size:16px;width:100%;paddi
 </div></nav>
 <script>
 'use strict';
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PFX = 'kyoto3-';
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -135,6 +147,7 @@ function applyLook() {
   document.documentElement.style.setProperty('--fs', ({ s: '15.5px', m: '17px', l: '19px' })[ls.get('fs') || 'm']);
 }
 applyLook();
+if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('sa');
 
 // ===== データ（合言葉で開く） =====
 let D = null, SECRET = null;
@@ -292,10 +305,11 @@ function feedback(ok, self) {
   const last = SES.i >= SES.ids.length;
   $('fb').innerHTML = `<p class="res ${ok ? 'ok' : 'ng'}">${ok ? (self ? '◯ 覚えていた' : '◯ 正解') : (self ? '△ もう一度出します' : '✕ 正解は「' + esc(q.a) + '」')}</p>
     <p style="margin-bottom:12px">${qText(q, true)}</p>
-    <div class="note"><b>解説</b>${esc(q.t.note)}</div>
+    <figure class="ph" id="qph" hidden></figure><div class="note"><b>解説</b>${esc(q.t.note)}</div>
     <p class="sm" style="margin-top:8px">「${esc(q.t.name)}」 虎の巻 p.${q.t.page}　<a href="#/t/${q.t.page}" style="color:var(--acc)">要点を見る</a></p>
     <button class="btn" data-next="1">${last ? '結果を見る' : '次の問題へ'}</button>`;
   $('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  showPhoto(q.t, $('qph'));
 }
 function viewEnd() {
   head('結果', true);
@@ -307,6 +321,60 @@ function viewEnd() {
   if (w.length) h += `<h3>まちがえた問題</h3><div class="card wl">` + w.map(q => `<button data-go="#/t/${q.t.page}">${qText(q, true)}<span class="sm">　${esc(q.t.name)} ›</span></button>`).join('') + `</div>`;
   $('stage').innerHTML = h; scrollTo(0, 0);
 }
+
+// ===== 写真 =====
+// 写真はアプリに入れず、表示するときにウィキメディア・コモンズから読む。
+// 取り方: ①決めてあるコモンズのファイル ②日本語版ウィキペディアの記事の代表写真（自由に使えるもの） ③コモンズを名前でさがした先頭の横長写真。
+// 見つけた結果はこの端末に覚えておく。見つからないときは何も出さない。
+const WP = 'https://ja.wikipedia.org/w/api.php?format=json&formatversion=2&origin=*&', CM = 'https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&origin=*&';
+const FP = (f, w) => 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=' + w;
+let PH = jget('ph', {});
+const plain = h => ((new DOMParser().parseFromString(String(h || ''), 'text/html').body.textContent) || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+const api = async u => { const r = await fetch(u); if (!r.ok) throw new Error('http'); return r.json(); };
+const meta = ii => { const m = (ii && ii.extmetadata) || {}; return [plain(m.Artist && m.Artist.value), plain(m.LicenseShortName && m.LicenseShortName.value)].filter(Boolean).join('／'); };
+async function findPhoto(t) {
+  const p = t.ph || {};
+  if (p.f) return { f: p.f, u: FP(p.f, 900), cr: p.cr || '', cap: p.cap || '' };
+  let net = false;
+  for (const w of p.w || []) {
+    try {
+      const d = await api(WP + 'action=query&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pithumbsize=900&pilicense=free&titles=' + encodeURIComponent(w));
+      const pg = ((d.query || {}).pages || [])[0];
+      if (pg && pg.thumbnail && pg.pageimage && /\.jpe?g$/i.test(pg.pageimage) && pg.thumbnail.width >= pg.thumbnail.height * 0.8) {
+        let cr = '';
+        try { const c = await api(CM + 'action=query&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=Artist%7CLicenseShortName&titles=' + encodeURIComponent('File:' + pg.pageimage)); cr = meta((((c.query || {}).pages || [])[0] || {}).imageinfo && c.query.pages[0].imageinfo[0]); } catch (e) {}
+        return { f: pg.pageimage, u: pg.thumbnail.source, cr, wp: pg.title };
+      }
+    } catch (e) { net = true; }
+  }
+  if (p.q) try {
+    const d = await api(CM + 'action=query&generator=search&gsrnamespace=6&gsrlimit=6&gsrsearch=' + encodeURIComponent(p.q + ' filetype:bitmap') + '&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=900&iiextmetadatafilter=Artist%7CLicenseShortName');
+    const pgs = (((d.query || {}).pages) || []).sort((a, b) => a.index - b.index);
+    for (const pg of pgs) { const ii = (pg.imageinfo || [])[0]; if (ii && ii.mime === 'image/jpeg' && ii.width >= ii.height && ii.width >= 800 && ii.thumburl) return { f: pg.title.replace(/^File:/, ''), u: ii.thumburl, cr: meta(ii) }; }
+  } catch (e) { net = true; }
+  if (net) throw new Error('net');
+  return null;
+}
+async function showPhoto(t, el) {
+  if (!el || !t.ph) return;
+  const key = JSON.stringify(t.ph), now = Date.now();
+  let c = PH[t.page];
+  if (!c || c.k !== key || now - c.t > (c.f ? 90 : 7) * 864e5) {
+    try { const r = await findPhoto(t); c = PH[t.page] = Object.assign({ k: key, t: now }, r || {}); ls.set('ph', JSON.stringify(PH)); } catch (e) { return; }
+  }
+  if (!c.f || !el.isConnected) return;
+  const img = new Image(); img.alt = c.cap || t.name; img.decoding = 'async';
+  img.onload = () => {
+    if (!el.isConnected) return;
+    el.innerHTML = ''; el.appendChild(img);
+    const fc = document.createElement('figcaption');
+    fc.innerHTML = (c.cap ? `<b>${esc(c.cap)}</b>` : '') + `写真：${esc(c.cr || '作者はリンク先')}（<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(c.f.replace(/ /g, '_'))}?uselang=ja" target="_blank" rel="noopener">ウィキメディア・コモンズ</a>）`;
+    el.appendChild(fc); el.hidden = false;
+  };
+  img.onerror = () => { delete PH[t.page]; ls.set('ph', JSON.stringify(PH)); };
+  img.src = c.u;
+}
+const wpLink = t => { const w = ((t.ph || {}).w || [])[0]; return w ? `<a class="wl2" href="https://ja.wikipedia.org/wiki/${encodeURIComponent(w.replace(/ /g, '_'))}" target="_blank" rel="noopener">ウィキペディアで「${esc(w.replace(/ \(.*\)$/, ''))}」を読む ›</a>` : ''; };
 
 // ===== 画面 =====
 function head(title, back) { $('ttl').textContent = title; $('back').hidden = !back; }
@@ -332,15 +400,15 @@ function viewTopic(page) {
   const t = TOPICS.find(x => x.page === page); if (!t) return go('#/');
   head(t.name, true); tabOn('#/');
   const sheet = ls.get('sheet') === '1', c = cnt(t.qs), pv = TOPICS[t.idx - 1], nx = TOPICS[t.idx + 1];
-  $('stage').innerHTML = `<div class="card"><span class="chip">${esc(D.secs[t.si].name)}</span><span class="chip g">虎の巻 p.${t.page}</span>
+  $('stage').innerHTML = `<figure class="ph" id="ph" hidden></figure><div class="card"><span class="chip">${esc(D.secs[t.si].name)}</span><span class="chip g">虎の巻 p.${t.page}</span>
     <h2 class="min" style="margin-top:8px">${esc(t.name)}</h2>
     <div class="tog"><span class="sm">赤字を${sheet ? 'かくしています。押すと1つずつ見えます' : '表示しています'}</span><button id="sheetb" class="${sheet ? 'on' : ''}">赤シート</button></div>
     <ul class="pts${sheet ? ' sheet' : ''}" id="pts">${t.items.map(it => `<li>${itemHtml(it)}</li>`).join('')}</ul></div>
-    <div class="note" style="margin-bottom:14px"><b>解説</b>${esc(t.note)}</div>
+    <div class="note" style="margin-bottom:10px"><b>解説</b>${esc(t.note)}</div>${wpLink(t)}
     ${t.qs.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>問題</b><span class="sm">覚えた ${c} / ${t.qs.length}</span></div><div class="prog" style="margin:8px 0 2px"><i style="width:${pct(c, t.qs.length)}%"></i></div>
     <button class="btn" data-tq="${t.page}">このテーマの問題を解く（${t.qs.length}問）</button></div>` : ''}
     <div class="nav2">${pv ? `<button data-go="#/t/${pv.page}">‹ 前のテーマ<b>${esc(pv.name)}</b></button>` : '<span style="flex:1"></span>'}${nx ? `<button data-go="#/t/${nx.page}">次のテーマ ›<b>${esc(nx.name)}</b></button>` : '<span style="flex:1"></span>'}</div>`;
-  scrollTo(0, 0);
+  scrollTo(0, 0); showPhoto(t, $('ph'));
 }
 function viewPractice() {
   head('演習', false); tabOn('#/p');
