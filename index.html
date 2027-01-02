@@ -1770,7 +1770,20 @@ function san3MapDraw(root,c){ root.querySelectorAll('.s3map canvas').forEach(cv=
 // ---- 文章4択（基礎知識・日本の遺産）：同じテーマの文を4つ並べる。[正|誤|誤] の部分を入れ替えて誤りの文を作る ----
 const TFRE=/\[([^\[\]]+)\]/g;
 function tfForm(c,j,k,mark){ let n=-1; return c.s.replace(TFRE,(m,g)=>{ n++; const a=g.split('|'); return n===j?(mark?'【'+a[0]+'】':a[k]):a[0]; }); }
-function tfInfo(c){ if(!c._t){ const al=[]; c.s.replace(TFRE,(m,g)=>{ al.push(g.split('|')); return m; }); c._al=al; c._t=tfForm(c,-1,0);
+// v130：ありえない誤答（10倍・10分の1、100分の1、「すべて」など）を、近い値に入れ替える。答えと同じ書き方の数字だけが対象（年・世紀・％・小数はそのまま）
+function tfNear(v){ if(v<=12) return [v-3,v-2,v-1,v+1,v+2,v+3].filter(x=>x>=1);
+  const sig=String(v).replace(/0+$/,'').length, p=Math.pow(10,Math.max(0,String(Math.round(v)).length-Math.max(sig,2))), r=x=>Math.round(x/p)*p;
+  return [v*0.5,v*2,v*1.5,v*0.7,v*3,v*0.3].map(r).filter((x,i,a)=>x>=1&&x!==v&&a.indexOf(x)===i); }
+function tfFix(a){ if(a.length<2) return a; const ans=a[0];
+  if(/^\d+分の\d+$/.test(ans)){ const val=w=>{ const f=/^(\d+)分の(\d+)$/.exec(w); return f[2]/f[1]; }, v=val(ans), pool=['2分の1','3分の1','4分の1','5分の1','3分の2','4分の3'].filter(w=>w!==ans).sort((x,y)=>Math.abs(val(x)-v)-Math.abs(val(y)-v)); return [ans].concat(pool.slice(0,a.length-1)); }
+  const re=/\d[\d,]*(?:\.\d+)?/g, one=w=>{ const m=w.match(re); return m&&m.length===1?m[0]:null; }, raw=one(ans);
+  if(!raw||raw.includes('.')||/年|世紀|[%％]|億|第|[〜～]/.test(ans)) return a;
+  const v=+raw.replace(/,/g,''); if(!isFinite(v)||v<=0) return a; const skel=w=>w.replace(re,'#'), sk=skel(ans), out=[ans]; let near=null;
+  a.slice(1).forEach(w=>{ const r2=one(w); if(!r2||r2.includes('.')||skel(w)!==sk){ out.push(w); return; } const q=(+r2.replace(/,/g,''))/v; if(q<8&&q>0.125){ out.push(w); return; }
+    near=near||shuffle(tfNear(v)); let nw=null; while(near.length){ const x=near.shift(), t=ans.replace(raw,(raw.includes(',')||x>=10000)?x.toLocaleString('en-US'):String(x)); if(!out.includes(t)&&!a.includes(t)){ nw=t; break; } } out.push(nw||w); });
+  return out; }
+function tfInfo(c){ if(!c._fx){ c._fx=1; try{ c.s=c.s.replace(TFRE,(m,g)=>{ const a=g.split('|'), b=tfFix(a); return b===a?m:m.replace(g,b.join('|')); }); }catch(e){} }
+  if(!c._t){ const al=[]; c.s.replace(TFRE,(m,g)=>{ al.push(g.split('|')); return m; }); c._al=al; c._t=tfForm(c,-1,0);
     c._w=al.map(a=>a[0]).filter(w=>w.length>=2&&/[一-龥ァ-ヶA-Za-z0-9]/.test(w)); } return c; }
 function tfHit(w,t){ if(/^[\d,.]+$/.test(w)){ let p=-1; while((p=t.indexOf(w,p+1))>=0){ if(!/[\d,.]/.test(t[p-1]||'')&&!/[\d,.]/.test(t[p+w.length]||'')) return true; } return false; } return t.includes(w); }
 // 並べると答えのヒントになる組：一方の「正しい語」が、もう一方の文の中に出てくる
@@ -1805,7 +1818,7 @@ function tfNum(ans,taken){ const ms=ans.match(/\d[\d,]*/g)||[]; if(ms.length!==1
   if(/世紀/.test(ans)) cand=[n-3,n-2,n-1,n+1,n+2,n+3].filter(v=>v>=1&&v<=21);
   else if(/年/.test(ans)&&n>=1000&&n<=2100&&!raw.includes(',')&&!/年間|万年|年前/.test(ans)) cand=[-120,-70,-40,-20,-10,10,20,40,70,120].map(d=>n+d).filter(v=>v<=2026);
   else if(/^第\d+回$/.test(ans)||n<=12) cand=[n-3,n-2,n-1,n+1,n+2,n+3,n*2].filter(v=>v>=1);
-  else cand=[n*2,n*3,n*5,Math.round(n/2),Math.round(n/5),n*10].filter(v=>v>=1);
+  else cand=tfNear(n);   // v130：近い値（半分・2倍・1.5倍など）
   if(/[%％]/.test(ans)) cand=[n-40,n-25,n-10,n+10,n+25,Math.round(n/2)].filter(v=>v>=1&&v<=99);   // v129：％は100をこえない
   for(const v of shuffle(cand)){ const w=fmt(v); if(v!==n&&!taken.includes(w)) return w; } return null; }
 // v129：4つ目の選択肢を作る補い。①分数（3分の1 など） ②数字が2つ以上ある語・小数（45〜60度、1816年から1855年、31.6m など）
@@ -1992,7 +2005,7 @@ function reveal(){
 function mark(ok,quiet){
   const i=queue.shift(), t=today();
   if(mode==='m3') sessList.push([i,ok?1:0]);
-  if(ok){ const s0=srs[i], c0=C()[i], help=!WEAK&&((c0&&c0.kind==='tf'&&c0._w3)||preHas(i));
+  if(ok){ const s0=srs[i], c0=C()[i], help=!WEAK&&preHas(i);   // v130：穴埋め（4択）の正解は、そのまま覚えたことにする。前は、同じ文を「正しい文を選ぶ形」でもう一度聞いていた
     if(help) srs[i]={b:1,d:t,e:1}; else { const b=Math.min(((s0&&!s0.e&&s0.b)||0)+1,INT.length); srs[i]={b,d:t+INT[b-1]*DAY}; }
     sessOk++; }
   else{ if(mode==='m3'){srs[i]={b:0,d:t,w:Date.now()}; sessNg++;} else {srs[i]={b:0,d:t+DAY,w:Date.now()}; queue.splice(Math.min(3,queue.length),0,i);} }
