@@ -1665,9 +1665,13 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
     f.appendChild(im); f.appendChild(c); return f; };
   const stat=()=>{ if(kw||!el.isConnected) return; const its=R.items.filter(x=>!x.bad); if(!its.length) return; const c={}; its.forEach(x=>{ const t=PH_TAG[x.tag]||'コモンズ'; c[t]=(c[t]||0)+1; });
     src.innerHTML='写真 <b>'+its.length+'枚</b>（'+Object.keys(c).map(t=>t+' '+c[t]).join('・')+'）'+(R.done?'':'　さらに読み込み中…')+'<br>出典：'+(R.url?'<a href="'+esc(R.url)+'" target="_blank" rel="noopener">ウィキペディア「'+esc(R.title)+'」</a>':'ウィキペディア')+'、ウィキメディア・コモンズ。写真を押すと大きく表示します（作者・ライセンスも出ます）。'; };
+  // v138：pamon に説明つきの写真がない遺産（data-jf）では、記事の写真のうち、日本語の説明がついた最初の1枚を先頭に出す
+  let front=-1;
+  const bring=()=>{ if(kw||!el.dataset.jf||front>=0||!el.isConnected) return; const i=R.items.findIndex(x=>!x.bad&&phJaCap(x)); if(i<=0) return;
+    let f=[...S.querySelectorAll('figure')].find(g=>g._i===i); if(!f) f=fig(i); front=i; S.insertBefore(f,S.firstChild); load(f.querySelector('img')); };
   const draw=()=>{ if(!el.isConnected) return false; const its=R.items;
     if(its.length&&!n) S.textContent='';
-    for(;n<its.length&&n<lim;n++) S.insertBefore(fig(n),more);
+    for(;n<its.length&&n<lim;n++){ if(n===front) continue; S.insertBefore(fig(n),more); }
     const rest=its.length-n;
     if(rest>0){ if(!more){ more=document.createElement('button'); more.type='button'; more.className='ph-more'; more.onclick=()=>{ lim=999; draw(); }; S.appendChild(more); } more.innerHTML='＋ あと'+rest+'枚<small>タップで表示</small>'; }
     else if(more){ more.remove(); more=null; }
@@ -1678,7 +1682,7 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
       else { S.innerHTML='<span class="ph-load" title="'+esc(PH_STAT.err||'')+'">写真を読み込めませんでした。</span>'; src.innerHTML='<button type="button" class="ph-btn" data-a="retry">写真をもう一度読み込む</button>';
         src.querySelector('.ph-btn').onclick=()=>{ delete PHC[R.name]; const p=el.parentNode; el.removeAttribute('data-on'); S.innerHTML='<span class="ph-load">写真を読み込んでいます…</span>'; src.textContent=''; photoLoad(p); }; } } };
   if(!R.done) R.subs.push(draw); draw();
-  const jc=()=>phJaCaps(R).then(m=>{ if(!m||!el.isConnected) return; phJaApply(R,m); S.querySelectorAll('figure').forEach(f=>{ if(f._x){ const c=f.querySelector('figcaption'); if(c) capSet(c,f._x,f._i); } }); }).catch(()=>{});   // v129：日本語版の記事の説明がとれたら、題を入れ替える
+  const jc=()=>phJaCaps(R).then(m=>{ if(!m||!el.isConnected) return; phJaApply(R,m); S.querySelectorAll('figure').forEach(f=>{ if(f._x){ const c=f.querySelector('figcaption'); if(c) capSet(c,f._x,f._i); } }); }).catch(()=>{}).then(()=>{ try{ bring(); }catch(e){} });   // v129：日本語版の記事の説明がとれたら、題を入れ替える
   (R.fin||Promise.resolve()).then(jc,jc); }
 // 大きく表示（左右にスワイプ・下にスワイプで閉じる）
 function phView(list,i,R){ let v=$('phv');
@@ -3574,7 +3578,7 @@ const PAMON_GAL={
   ['2025/10/1081_005_Erdene-Zuu-Monastery_AdobeStock_1034220197_cPecold-scaled.jpeg','エルデネ・ゾー寺院','©Pecold/Adobe Stock','モンゴル帝国の都だったカラコルムに残る寺院。「ゾー」はモンゴル語で「寺院」の意味。'],
   ['2025/10/1081_006_Lavrin-temle-Buddhist-Erdene-Zuu-Monastery_AdobeStock_1034220397_Lavrin-temle-cPecold--scaled.jpeg','ラブラン・ゾー寺院','©Pecold/Adobe Stock','エルデネ・ゾー寺院の中にある。18世紀に、寄進によって建てられた。'],
   ['2025/10/1081_007_オルホン碑文_AdobeStock_59150877_ckagemusha-scaled.jpeg','キョル・ティギン碑','©kagemusha/Adobe Stock','オルホン碑文のひとつ。原本は、ホショー・ツァイダム博物館にある。']]};
-function pamonGal(e){ const m=e&&PAMON_IMG[e.k], g=((m&&m[2])?[[m[0],m[2],m[1],m[3]||'']]:[]).concat((e&&PAMON_GAL[e.k])||[]); if(!g.length) return ''; const u=pamonUrl(e)||PAMON;   // v67：1枚目は見出しの写真（地図・写真のタブでは、地図の次にここから並べる）
+function pamonGal(e){ const m=e&&PAMON_IMG[e.k], g=((m&&(m[2]||m[3]))?[[m[0],m[2]||String(e.sh||e.hl||e.t||''),m[1],m[3]||'']]:[]).concat((e&&PAMON_GAL[e.k])||[]); if(!g.length) return ''; const u=pamonUrl(e)||PAMON;   // v67：1枚目は見出しの写真（地図・写真のタブでは、地図の次にここから並べる）
   return `<div class="pmg hs-nolink"><div class="pmg-s">${g.map(x=>`<figure><a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(pamonSrc(x[0]))}" alt="${esc(x[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a><figcaption><b>${esc(x[1])}</b>${x[3]?`<span>${esc(x[3])}</span>`:''}<small>${esc(x[2])}</small></figcaption></figure>`).join('')}</div></div>`; }
 function pamonHead(e){ const x=pamonImg(e); if(!x) return ''; return `<figure class="hs2-hero hs-nolink"><img src="${esc(x.src)}" alt="${esc(e.t)}" referrerpolicy="no-referrer" decoding="async" onerror="this.parentNode.remove()"><figcaption>${esc(x.cr)}</figcaption></figure>`; }
 function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?hqStat(list,{}):null, dot='<i>・</i>';
@@ -3587,7 +3591,7 @@ function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?
     +(P.note?`<details class="hs2-more"><summary>くわしく<small>テキストの内容を1文ずつ（${nNote}文・問題になる文）</small></summary><section class="hs-s"><h3>重要ポイント<small>${P.kbt?'基礎知識「'+esc(P.kbt.h)+'」のテキストの記述。':'テキストの記述。'}<b class="tfstar">★</b>は最重要</small></h3>${P.note}</section></details>`:'')
     +(genHidesYomi(e)?'':yomiHtml(e))
     +jcHtml(e);   // v52：登録基準は最後
-  const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3,1):(P.hx?san3MapHtml(P.hx,1):''))+pamonGal(e)+((phKnown(P.nm)||P.hx)?photoHtml(P.nm).replace('<div class="ph" ','<div class="ph" data-t="'+esc(e.sh||e.hl||e.t)+'" '):'')+(pamonGal(e)?`<p class="pmg-src hs-nolink">写真：<a href="${esc(pamonUrl(e)||PAMON)}" target="_blank" rel="noopener">pamon</a>、<a data-wiki="${esc(P.nm)}" href="${esc(wikiUrl(P.nm))}" target="_blank" rel="noopener">ウィキペディア</a></p>`:'');   // v67：出どころは、いちばん下に1回だけ
+  const map=(P.c3&&P.c3.cty&&P.c3.lat!=null?san3MapHtml(P.c3,1):(P.hx?san3MapHtml(P.hx,1):''))+pamonGal(e)+((phKnown(P.nm)||P.hx)?photoHtml(P.nm).replace('<div class="ph" ','<div class="ph" '+(pamonGal(e)?'':'data-jf="1" ')+'data-t="'+esc(e.sh||e.hl||e.t)+'" '):'')+(pamonGal(e)?`<p class="pmg-src hs-nolink">写真：<a href="${esc(pamonUrl(e)||PAMON)}" target="_blank" rel="noopener">pamon</a>、<a data-wiki="${esc(P.nm)}" href="${esc(wikiUrl(P.nm))}" target="_blank" rel="noopener">ウィキペディア</a></p>`:'');   // v67：出どころは、いちばん下に1回だけ
   const tabs=[['gen','原文',gen],['pts','要点',pts],['map','地図・写真',map],['hq','問題'+(st?'<small>'+st.k+'/'+st.n+'</small>':''),hs2Quiz(e)]].filter(t=>t[2].trim());
   const kw0=[]; (P.f3||[]).forEach(x=>String(x).replace(/【(.+?)】/g,(m,w)=>{ kw0.push(w); return m; }));
   return `<h2 class="hs-h hs2-h">${rb(esc(e.t))}${P.imp?`<small class="s${P.imp}">${STARS[P.imp]}</small>`:''}</h2>
