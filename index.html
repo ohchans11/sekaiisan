@@ -1328,6 +1328,9 @@ const yv=t=>{const s=String(t); let m=s.match(/^(紀元前)?(\d{2,4})年/); if(m
   if(m){ const f={'初頭':5,'初め':5,'前半':25,'半ば':50,'中頃':50,'後半':75,'末':95}[m[3]]||50, c=+m[2]; return /前/.test(m[1]||'')?-(c*100-f):(c-1)*100+f; }
   return null;};
 const ordYears=o=>o.every(x=>yv(x)!=null)?o.slice().sort((a,b)=>yv(a)-yv(b)):o;
+// v129：数字だけがちがう選択肢（19・5・190・300、3分の1・10分の1、30〜80m など）は、小さい順に並べる
+const nv=x=>{ x=String(x); const f=/^(\d+)分の(\d+)$/.exec(x); if(f) return (+f[2])/(+f[1]); if(x==='すべて'||x==='全部') return 1; if(x==='半数'||x==='半分') return 0.5; const m=x.match(/\d[\d,]*(?:\.\d+)?/g); if(!m||/[ぁ-ん]{3,}|[ァ-ヶ]{3,}/.test(x)) return null; let v=+m[0].replace(/,/g,''); if(!isFinite(v)) return null; if(/^[\d,.]*万/.test(x.slice(x.indexOf(m[0])))) v*=10000; if(/紀元前|^前/.test(x)) v=-v; return v; };
+const ordNums=o=>{ const y=ordYears(o); if(y!==o) return y; return o.every(x=>nv(x)!=null)?o.slice().sort((a,b)=>nv(a)-nv(b)):o; };
 const EXACTK=new Set(["イタイプ・ダム", "ラメセス2世", "ツタンカーメン", "クフ王", "アメンホテプ4世", "ネフェルタリ", "クレオパトラ", "ネフェルティティ", "ハトシェプスト", "フィラエ島", "エレファンティネ島", "ロードス島", "デロス島", "エクアドル", "ペルー", "チリ", "コロンビア", "ダーウィン", "フンボルト", "メンデル", "リンネ", "ダーウィンフィンチ", "ガラパゴスコバネウ", "ガラパゴスゾウガメ", "夢殿", "鳳凰堂", "薬師寺", "興福寺", "アーチ", "ドーム", "フライング・バットレス", "文化財保護法", "古社寺保存法", "景観法", "自然公園法", "平等院", "高山寺", "藤原頼通", "藤原道長", "足利義満", "足利義政", "八坂神社", "二条城", "本願寺", "天龍寺", "仁和寺", "慈照寺", "鹿苑寺", "龍安寺", "西芳寺", "教王護国寺", "チェコ", "ドイツ", "イギリス", "アメリカ", "広島県産業奨励館", "国の史跡", "国宝", "特別名勝", "文化遺産", "自然遺産", "複合遺産", "三保松原", "忍野八海", "白糸ノ滝", "富士五湖", "富士講", "伊勢講", "修験道", "熊野詣", "葛飾北斎", "歌川広重", "喜多川歌麿", "東洲斎写楽", "ビザンツ様式", "ゴシック様式", "バロック様式", "ロマネスク様式", "アックア・アルタ", "シロッコ", "ミストラル", "ボーラ", "ナポレオン", "カール大帝", "メフメト2世", "ユスティニアヌス", "ドゥカーレ宮殿", "ヴェルサイユ宮殿", "ピッティ宮殿", "アルハンブラ宮殿", "パンテオン", "コロッセウム", "パルテノン神殿", "カラカラ浴場", "フォロ・ロマーノ", "サン・ピエトロ広場", "使徒パウロ", "使徒ペテロ", "バチカン市国", "フィレンツェ歴史地区", "ヴェネツィアとその潟", "ポーランド", "オーストリア", "ソ連軍", "働けば自由になる", "すべての道はローマに通ず", "インカ帝国", "アステカ王国", "マヤ文明", "ナスカ文化", "ハイラム・ビンガム", "ハワード・カーター", "ハインリヒ・シュリーマン", "アレクサンダー・フォン・フンボルト", "インティワタナ", "モアイ", "オベリスク", "メンヒル", "アンデスイワドリ", "コンドル", "ケツァール", "ヴァティカン市国", "コンスタンティヌス帝", "アタワルパ", "パチャクテク", "モクテスマ2世", "アウグストゥス", "ティトゥス帝", "ハドリアヌス帝"]);
 const GTITLE={"ケルン": "ケルンの大聖堂", "ウィーン": "ウィーンの歴史地区", "バーミヤン渓谷": "バーミヤン渓谷の文化的景観と古代遺跡群", "ヴェルサイユ宮殿": "ヴェルサイユ宮殿と庭園", "首長ロイ・マタ": "首長ロイ・マタの旧所領", "パリ": "パリ（2025年の世界遺産委員会の開催地）"};
 const GKEYS=Object.keys(GLOSS).sort((a,b)=>b.length-a.length);
@@ -1627,20 +1630,38 @@ async function phKwRun(R){ const H=phGet(R.name), kw=R.kw, geo=phGeo(R.name); aw
 function photoHtml(name,kw){ const g=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
   const k=phKwOk(kw)?`<div class="ph phk" data-h="${esc(name)}" data-k="${esc(kw)}"><div class="ph-h">📷 「${rb(esc(kw))}」の写真<small></small></div><div class="ph-s"><span class="ph-load">写真をさがしています…</span></div><div class="ph-src"></div></div>`:'';
   return k+`<div class="ph" data-h="${esc(name)}"><div class="ph-h">📷 『${rb(esc(name))}』の写真</div><div class="ph-s"><span class="ph-load">写真を読み込んでいます…</span></div><div class="ph-src"></div><div class="ph-l">${kw?`<a href="${g(kw+' '+name)}" target="_blank" rel="noopener">🔎「${esc(kw)}」の画像をさがす</a>`:''}<a href="${g(name+' 世界遺産')}" target="_blank" rel="noopener">🔎 この遺産の画像をさがす</a></div></div>`; }
+// v129：写真の説明は日本語で出す。①日本語版ウィキペディアの記事についている説明（キャプション）②コモンズの日本語の説明 ③どちらもなければ、語や遺産の名前。英語だけの説明は出さない
+const phIsJa=t=>/[ぁ-んァ-ヶ一-龠]/.test(String(t||''));
+function phJaCap(x){ const a=String((x&&x.ja)||'').trim(); if(a) return a; const c=String((x&&x.cap)||'').trim(); return phIsJa(c)?c:''; }
+function phJaName(R){ return String((R&&(R.kw||(phIsJa(R.title)?R.title:'')||R.label||R.name))||''); }
+function phJaCapsParse(html){ const m={}; try{ const d=new DOMParser().parseFromString(String(html||''),'text/html');
+    const put=(a,c)=>{ if(!a||!c) return; let h=a.getAttribute('href')||''; const i=h.indexOf('/wiki/'); if(i<0) return; try{ h=decodeURIComponent(h.slice(i+6)); }catch(e){ return; }
+      if(!/^(ファイル|File|画像|Image):/i.test(h)) return; const nm=h.replace(/^[^:]+:/,'').replace(/_/g,' '); const t=(c.textContent||'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim(); if(t&&phIsJa(t)&&!m[nm]) m[nm]=t.length>120?t.slice(0,118)+'…':t; };
+    d.querySelectorAll('figure').forEach(f=>put(f.querySelector('a[href]'),f.querySelector('figcaption')));
+    d.querySelectorAll('.gallerybox').forEach(g=>put(g.querySelector('a[href]'),g.querySelector('.gallerytext')));
+    d.querySelectorAll('.thumb').forEach(g=>put(g.querySelector('a[href]'),g.querySelector('.thumbcaption'))); }catch(e){} return m; }
+const PH_JC={};
+function phJaCaps(R){ const u=String((R&&R.url)||''), i=u.indexOf('ja.wikipedia.org/wiki/'); if(i<0) return Promise.resolve(null); let t=''; try{ t=decodeURIComponent(u.slice(i+22).split(/[?#]/)[0]); }catch(e){ return Promise.resolve(null); }
+  if(!t) return Promise.resolve(null); if(PH_JC[t]) return PH_JC[t];
+  return (PH_JC[t]=(async()=>{ try{ const c=await phDbGet('jc|'+t); if(c&&c.m&&Date.now()-c.t<PH_KEEP) return c.m; }catch(e){}
+    try{ const r=await fetch('https://ja.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&origin=*&prop=text&redirects=1&disabletoc=1&page='+encodeURIComponent(t)); if(!r.ok) return null; const j=await r.json(), h=j&&j.parse&&j.parse.text, m=phJaCapsParse(typeof h==='string'?h:(h&&h['*'])||'');
+      try{ phDbPut('jc|'+t,{t:Date.now(),m}); }catch(e){} return m; }catch(e){ return null; } })()); }
+function phJaApply(R,m){ if(!R||!m) return 0; let n=0; (R.items||[]).forEach(x=>{ if(!x.ja&&m[x.nm]){ x.ja=m[x.nm]; n++; } }); return n; }
 function photoLoad(root){ if(!root) return; root.querySelectorAll('div.ph:not([data-on])').forEach(el=>{ el.dataset.on='1'; phBind(el, el.dataset.k?phKwGet(el.dataset.h,el.dataset.k):phGet(el.dataset.h)); }); }
 function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.querySelector('.ph-src'), kw=!!el.dataset.k; let n=0, lim=kw?8:12, more=null;
   // 写真は、画面に近づいたものと、その右どなり2枚だけを読み込む（通信量をおさえる）
   const load=im=>{ if(im&&im.dataset.src){ im.src=im.dataset.src; delete im.dataset.src; } };
   const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; io.unobserve(e.target); load(e.target);
     let g=e.target.parentNode; for(let k=0;k<2&&g;k++){ g=g.nextElementSibling; if(g&&g.tagName==='FIGURE') load(g.querySelector('img')); } }),{rootMargin:'500px 0px 500px 0px'}):null;
-  const fig=i=>{ const x=R.items[i], f=document.createElement('figure'), im=document.createElement('img'), c=document.createElement('figcaption');
-    im.alt=x.cap||x.nm; im.decoding='async'; im.width=x.tw; im.height=x.th; im.onerror=()=>{ if(im.dataset.src) return; x.bad=1; f.remove(); stat(); };
+  const capSet=(c,x,i)=>{ const T=el.dataset.t, by='<small>'+esc((x.by||'作者は出典に記載')+(x.lic?'／'+x.lic:''))+'</small>', cap=phJaCap(x);
+    if(T){ const ttl=(!kw&&cap&&cap.length<=22)?cap:T, d=(i===0&&el.dataset.d)?el.dataset.d:((cap&&cap!==ttl)?cap:'');   // v68：題は語（または短い日本語の説明）。英語だけの説明は出さない
+      c.innerHTML='<b>'+rb(esc(ttl))+'</b>'+(d?'<span>'+rb(esc(d))+'</span>':'')+by; }
+    else c.innerHTML='<b>'+rb(esc(cap||phJaName(R)))+'</b>'+by; };   // v129：英語だけの説明は出さず、日本語の名前にする
+  const fig=i=>{ const x=R.items[i], f=document.createElement('figure'), im=document.createElement('img'), c=document.createElement('figcaption'); f._x=x; f._i=i;
+    im.alt=phJaCap(x)||phJaName(R); im.decoding='async'; im.width=x.tw; im.height=x.th; im.onerror=()=>{ if(im.dataset.src) return; x.bad=1; f.remove(); stat(); };
     if(!io) im.src=x.src; else { im.src=PH_BLANK; im.dataset.src=x.src; io.observe(im); }
     im.onclick=()=>phView(R.items,i,R);
-    const T=el.dataset.t;
-    if(T){ const cap=/[ぁ-んァ-ヶ一-龠]/.test(x.cap||'')?String(x.cap).trim():'', ttl=(!kw&&cap&&cap.length<=22)?cap:T, d=(i===0&&el.dataset.d)?el.dataset.d:((cap&&cap!==ttl)?cap:'');   // v68：題は語（または短い日本語の説明）。英語だけの説明は出さない
-      c.innerHTML='<b>'+rb(esc(ttl))+'</b>'+(d?'<span>'+rb(esc(d))+'</span>':'')+'<small>'+esc((x.by||'作者は出典に記載')+(x.lic?'／'+x.lic:''))+'</small>'; }
-    else c.innerHTML=(x.cap?'<b>'+esc(x.cap)+'</b>':'')+'<small>'+esc((x.by||'作者は出典に記載')+(x.lic?'／'+x.lic:''))+'</small>';
+    capSet(c,x,i);
     f.appendChild(im); f.appendChild(c); return f; };
   const stat=()=>{ if(kw||!el.isConnected) return; const its=R.items.filter(x=>!x.bad); if(!its.length) return; const c={}; its.forEach(x=>{ const t=PH_TAG[x.tag]||'コモンズ'; c[t]=(c[t]||0)+1; });
     src.innerHTML='写真 <b>'+its.length+'枚</b>（'+Object.keys(c).map(t=>t+' '+c[t]).join('・')+'）'+(R.done?'':'　さらに読み込み中…')+'<br>出典：'+(R.url?'<a href="'+esc(R.url)+'" target="_blank" rel="noopener">ウィキペディア「'+esc(R.title)+'」</a>':'ウィキペディア')+'、ウィキメディア・コモンズ。写真を押すと大きく表示します（作者・ライセンスも出ます）。'; };
@@ -1656,7 +1677,9 @@ function phBind(el,R){ R.shown=true; const S=el.querySelector('.ph-s'), src=el.q
       if(!net){ el.classList.add('ph-none'); S.textContent=''; src.textContent=''; }
       else { S.innerHTML='<span class="ph-load" title="'+esc(PH_STAT.err||'')+'">写真を読み込めませんでした。</span>'; src.innerHTML='<button type="button" class="ph-btn" data-a="retry">写真をもう一度読み込む</button>';
         src.querySelector('.ph-btn').onclick=()=>{ delete PHC[R.name]; const p=el.parentNode; el.removeAttribute('data-on'); S.innerHTML='<span class="ph-load">写真を読み込んでいます…</span>'; src.textContent=''; photoLoad(p); }; } } };
-  if(!R.done) R.subs.push(draw); draw(); }
+  if(!R.done) R.subs.push(draw); draw();
+  const jc=()=>phJaCaps(R).then(m=>{ if(!m||!el.isConnected) return; phJaApply(R,m); S.querySelectorAll('figure').forEach(f=>{ if(f._x){ const c=f.querySelector('figcaption'); if(c) capSet(c,f._x,f._i); } }); }).catch(()=>{});   // v129：日本語版の記事の説明がとれたら、題を入れ替える
+  (R.fin||Promise.resolve()).then(jc,jc); }
 // 大きく表示（左右にスワイプ・下にスワイプで閉じる）
 function phView(list,i,R){ let v=$('phv');
   if(!v){ v=document.createElement('div'); v.id='phv'; v.setAttribute('role','dialog'); v.setAttribute('aria-label','写真を大きく表示');
@@ -1681,9 +1704,9 @@ function phJaLink(R){ if(!R) return ''; const q=R.kw||R.name||''; if(!q) return 
   const ja=!R.kw&&/^https:\/\/ja\.wikipedia\.org\//.test(R.url||''), u=ja?R.url:'https://ja.wikipedia.org/w/index.php?search='+encodeURIComponent(q);
   return '<a href="'+esc(u)+'" target="_blank" rel="noopener">日本語のウィキペディアで「'+esc(ja&&R.title?R.title:q)+'」を読む</a>'; }
 function phViewShow(v){ const x=v._l[v._i], im=v.querySelector('img'), c=v.querySelector('.phv-c');
-  im.src=x.src; im.alt=x.cap||x.nm;
+  im.src=x.src; im.alt=phJaCap(x)||phJaName(v._r);
   if(x.big&&x.big!==x.src){ const b=new Image(); b.onload=()=>{ if(v._l&&v._l[v._i]===x) im.src=x.big; }; b.src=x.big; }
-  c.innerHTML='<b>'+esc(x.desc||x.cap||x.nm)+'</b><span>作者：'+esc(x.by||'出典のページに記載')+(x.lic?'　／　ライセンス：'+esc(x.lic):'')+'</span>'+phJaLink(v._r)+(x.page?'<a class="phv-s" href="'+esc(x.page+(x.page.indexOf('?')<0?'?uselang=ja':''))+'" target="_blank" rel="noopener">写真の出典（ウィキメディア・コモンズ）</a>':'');
+  c.innerHTML='<b>'+esc(x.ja||(phIsJa(x.desc)?x.desc:'')||phJaCap(x)||phJaName(v._r))+'</b><span>作者：'+esc(x.by||'出典のページに記載')+(x.lic?'　／　ライセンス：'+esc(x.lic):'')+'</span>'+phJaLink(v._r)+(x.page?'<a class="phv-s" href="'+esc(x.page+(x.page.indexOf('?')<0?'?uselang=ja':''))+'" target="_blank" rel="noopener">写真の出典（ウィキメディア・コモンズ）</a>':'');
   c.scrollTop=0; const ok=v._l.filter(y=>!y.bad); v.querySelector('.phv-k').textContent=(ok.indexOf(x)+1)+' / '+ok.length;
   const one=ok.length<2; v.querySelector('.phv-p').hidden=one; v.querySelector('.phv-n').hidden=one; }
 // 写真が出ない遺産をまとめて調べる（結果をコピーして知らせてもらうためのもの）
@@ -1783,7 +1806,19 @@ function tfNum(ans,taken){ const ms=ans.match(/\d[\d,]*/g)||[]; if(ms.length!==1
   else if(/年/.test(ans)&&n>=1000&&n<=2100&&!raw.includes(',')&&!/年間|万年|年前/.test(ans)) cand=[-120,-70,-40,-20,-10,10,20,40,70,120].map(d=>n+d).filter(v=>v<=2026);
   else if(/^第\d+回$/.test(ans)||n<=12) cand=[n-3,n-2,n-1,n+1,n+2,n+3,n*2].filter(v=>v>=1);
   else cand=[n*2,n*3,n*5,Math.round(n/2),Math.round(n/5),n*10].filter(v=>v>=1);
+  if(/[%％]/.test(ans)) cand=[n-40,n-25,n-10,n+10,n+25,Math.round(n/2)].filter(v=>v>=1&&v<=99);   // v129：％は100をこえない
   for(const v of shuffle(cand)){ const w=fmt(v); if(v!==n&&!taken.includes(w)) return w; } return null; }
+// v129：4つ目の選択肢を作る補い。①分数（3分の1 など） ②数字が2つ以上ある語・小数（45〜60度、1816年から1855年、31.6m など）
+function tfFrac(ans,taken){ if(!/^\d+分の\d+$/.test(ans)) return null; for(const w of shuffle(['2分の1','3分の1','4分の1','5分の1','10分の1','3分の2','4分の3'])){ if(w!==ans&&!taken.includes(w)) return w; } return null; }
+function tfNumMulti(ans,taken){ if(/億|兆|紀元前|前\d|[（(]/.test(ans)) return null; const re=/\d[\d,]*(?:\.\d+)?/g, ms=ans.match(re)||[]; if(!ms.length||(ms.length===1&&!ms[0].includes('.'))) return null;
+  const vs=ms.map(x=>+x.replace(/,/g,'')); if(vs.some(v=>!isFinite(v))) return null;
+  const fmt=(raw,v)=>{ const dp=raw.includes('.')?raw.split('.')[1].length:0; let t=dp?v.toFixed(dp):String(Math.round(v)); if(raw.includes(',')) t=(+t).toLocaleString('en-US'); return t; };
+  const make=f=>{ let i=0, bad=false; const w=ans.replace(re,raw=>{ const v=f(vs[i++],raw); if(v==null) bad=true; return bad?raw:fmt(raw,v); }); return bad?null:w; };
+  let fs=[];
+  if(/世紀/.test(ans)) fs=[-3,-2,2,3].map(d=>v=>(v+d>=1&&v+d<=21)?v+d:null);
+  else if(/年/.test(ans)&&vs.every(v=>v>=1000&&v<=2100)&&!/,/.test(ans)) fs=[-200,-100,-50,50,100].map(d=>v=>(v+d<=2026)?v+d:null);
+  else fs=[2,3,0.5,10,5].map(k=>(v,raw)=>{ const r=v*k; return (raw.includes('.')||Number.isInteger(r))&&r>0?r:null; });
+  for(const f of shuffle(fs)){ const w=make(f); if(w&&w!==ans&&!taken.includes(w)) return w; } return null; }
 // v78：ほかのセット（基礎・日本・海外の文章4択）の語もあわせた語の集まり。2択・3択を減らすために使う
 let TF_ALLW=null;
 function tfAllWords(){ if(TF_ALLW) return TF_ALLW; const seen={}, out=[]; ['kb','jb','wb'].forEach(d=>(DECKS[d]||[]).forEach(x=>{ if(!x||!x.s) return; String(x.s).replace(TFRE,(m,g)=>{ const a=g.split('|'); if(a.length>1) a.forEach(w=>{ if(!/\d/.test(w)&&!seen[w]){ seen[w]=1; out.push(w); } }); return m; }); })); return (TF_ALLW=out); }
@@ -1795,7 +1830,8 @@ function tfPad(c,j,cs){ const A=c._al[j].slice(); if(A.length>=4) return A; cons
   if(A.some(w=>(w.length>12&&!herKey(w))||/(した|する|である|れる|ない|って|的に|ように)/.test(w))) return A;   // 言い回しの入れ替えは、そのまま（遺産の名前は長くても対象）
   const P=tfPool(cs), own=cs.filter(x=>x.h===c.h).map(x=>String(x.s||'').replace(/[\[\]]/g,'')).join('｜')+'｜'+(c.h||'')+'｜'+(c.hl||''), has=w=>A.includes(w)||own.includes(w)||A.some(v=>v.includes(w)||w.includes(v));
   const out=A.slice(), add=list=>{ for(const w of shuffle(list.slice())){ if(out.length>=4) break; if(!has(w)&&!out.includes(w)) out.push(w); } };
-  if(/\d/.test(ans)){ for(let k=0;k<6&&out.length<4;k++){ const w=tfNum(ans,out); if(w&&!own.includes(w)) out.push(w); else if(!w) break; } return out; }
+  if(/\d/.test(ans)){ for(let k=0;k<6&&out.length<4;k++){ const w=tfNum(ans,out); if(w&&!own.includes(w)) out.push(w); else if(!w) break; }
+    for(let k=0;k<6&&out.length<4;k++){ const w=tfFrac(ans,out)||tfNumMulti(ans,out); if(w&&!own.includes(w)) out.push(w); else if(!w) break; } return out; }   // v129
   let B=null; try{ B=rgBy(); }catch(e){}
   if(B&&B[ans]) add(Object.keys(B).filter(x=>B[x]===B[ans]));                                   // 国名：同じ地域の国
   TF_SETS.forEach(S=>{ if(out.length<4&&S.includes(ans)) add(S); });                           // 民族・王朝・宗教・様式
@@ -1805,15 +1841,17 @@ function tfPad(c,j,cs){ const A=c._al[j].slice(); if(A.length>=4) return A; cons
   if(out.length<4) add(P.words.filter(w=>ok(w)&&sameKind(w)));                                   // 終わりの字が同じ語（…王国、…大聖堂、…語 など）
   if(out.length<4){ const hc=tfHerCands(ans); if(hc){ const fit=w=>w.length<=Math.max(16,ans.length+6); add(hc[0].filter(fit)); if(out.length<4) add(hc[1].filter(fit)); } }   // v78：遺産の名前 → 同じ国・同じ地域の遺産
   if(out.length<4) add(tfAllWords().filter(w=>ok(w)&&sameKind(w)));                             // v78：ほかのセットの、終わりの字が同じ語
+  if(out.length<4&&ans.length>=2&&/[一-龠]/.test(e1)){ const k2=w=>w.length>=2&&w.slice(-1)===e1&&ok(w); add(P.words.filter(k2)); if(out.length<4) add(tfAllWords().filter(k2)); }   // v129：終わりの漢字が同じ語（…県、…寺、…法 など）
   return out; }
 function tfPrep(c,cs){
   cs=cs||C(); tfInfo(c); c._w3=false;
   if(TF_W3&&c._al.some(a=>a.length>1)){   // 語を1つ選ぶ形：同じ文の中で、語だけがちがう
-    const js=[], pads={}; c._al.forEach((a,j)=>{ if(a.length>1){ const o=tfPad(c,j,cs); if(o.length>=3){ js.push(j); pads[j]=o; } } });   // v78：2択にしかならない文（言い回しの入れ替えなど）は、この形では出さず、下の「正しい文を4つから選ぶ」形で出す
+    let js=[]; const js3=[], pads={}; c._al.forEach((a,j)=>{ if(a.length>1){ const o=tfPad(c,j,cs); if(o.length>=4){ js.push(j); pads[j]=o; } else if(o.length===3){ js3.push(j); pads[j]=o; } } });
+    if(!js.length&&js3.length&&cs.filter(x=>x.h===c.h&&x!==c).length<3) js=js3;   // v129：3択にしかならない文は、下の「文を4つから選ぶ」形で出す（同じ見出しの文が足りないときだけ3択）   // v78：2択にしかならない文（言い回しの入れ替えなど）は、この形では出さず、下の「正しい文を4つから選ぶ」形で出す
     if(js.length){ const j=js[Math.floor(Math.random()*js.length)], br=c.jp||c.wq, nm=(br?'『':'「')+(c.hl||c.h)+(br?'』':'」'); let n=-1;
     const A=c._al[j], hint=A[0].length>=2&&nm.includes(A[0])&&!A.slice(1).every(x=>nm.includes(x));   // 見出しの名前が答えのヒントになる文は、名前を出さない
     c.q=(hint?'次の文の':nm+'について、')+'（　　）に当てはまるものはどれか。\n「'+c.s.replace(TFRE,(m,g)=>{ n++; return n===j?'（　　）':g.split('|')[0]; })+'」';
-    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordYears(shuffle(pads[j])); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; } }
+    c.am=tfForm(c,j,0,true); c.n=''; c.rv='正しい文：'+c._t; c._o=ordNums(shuffle(pads[j])); c._c=c._al[j][0]; c._fresh=true; c._w3=true; return; } }
   const all=cs.filter(x=>x.h===c.h&&x!==c).map(tfInfo), lim=Math.max(2,c.imp||2);
   const pick=pool=>{ const out=[]; for(const x of shuffle(pool.slice())){ if(out.length>=3) break; if(!tfConf(c,x)&&out.every(y=>!tfConf(x,y))) out.push(x); } return out; };
   let sib=pick(all.filter(x=>(x.imp||2)<=lim));        // ★★★の文には、細かすぎる文を並べない
@@ -3567,13 +3605,18 @@ document.addEventListener('click',ev=>{ const T=ev.target&&ev.target.closest?ev.
   if(k==='map'){ try{ const e=herInit().by[HS[HS.length-1]], c3=e&&e.s3>=0?DECKS.san3[e.s3]:null; if(c3&&c3.cty&&c3.lat!=null) san3MapDraw(body,c3); else if(e&&HER_EXTRA[e.k]) san3MapDraw(body,HER_EXTRA[e.k]); hs2KwPhotos(body,e); }catch(x){} try{ photoLoad(body); }catch(x){} }
   const bar=body.querySelector('.hs2-tabs'); if(bar&&body.scrollTop>bar.offsetTop) body.scrollTop=bar.offsetTop; });
 // ---- v43：地図・写真タブに、その遺産のキーワード（赤字・太字の語）の写真も並べる。タブを開いたときにだけ探しに行く
+const HS2_KWX={'シミエン国立公園':['ゲラダヒヒ','ラスダシャン山']};
+const HS2_KWNG=/^(アフリカ|ヨーロッパ|アジア|アメリカ|オセアニア|キリスト|イスラム|ユネスコ|カトリック|プロテスタント|ロマネスク|ゴシック|バロック|ルネサンス|ビザンツ|ヘレニズム|メートル|キロメートル|ヘクタール|ユダヤ|ヒンドゥー|オアシス|シンボル|プレート|マグマ|ホットスポット|カルデラ)|様式$|主義$|遺産$|リスト$|^(世界|危機|文化|自然|登録|固有種|絶滅|氷河|真正性|完全性)/;
 function hs2Kws(e,base){ const out=[], add=w=>{ w=String(w||'').replace(/\{([^{}|]+)\|[^{}|]+\}/g,'$1').replace(/[★「」『』]/g,'').replace(/（[^）]*）/g,'').trim();
     if(w.length<2||w.length>13||/[をがはでにや]|する|した|こと$/.test(w)||out.includes(w)||w===e.k||!phKwOk(w)) return; out.push(w); };
   const scan=b=>{ if(b&&b[0]==='P') String(b[1]).replace(/\[\[(.+?)\]\]|\*\*(.+?)\*\*/g,(m,a,c)=>{ add(a||c); return m; }); };
   (base||[]).forEach(add);
+  (HS2_KWX[e.k]||[]).forEach(add);   // v129：手で足した語
+  try{ ((typeof SAN3_FULL!=='undefined'&&SAN3_FULL[e.k])||[]).forEach(t=>String(t).replace(/[【】]/g,'').replace(/[ァ-ヶー・]{4,}(?:国立公園|山|川|湖|島|寺院|神殿|宮殿|大聖堂|聖堂|教会|城)?/g,w=>{ if(!HS2_KWNG.test(w)) add(w.replace(/・$/,'')); return w; })); }catch(x){}   // 3文に出てくるカタカナの名前（動物・建物など）
+  try{ const d=e.wb?'wb':e.jb?'jb':'', h=e.wb||e.jb; if(d) (DECKS[d]||[]).filter(c=>c.h===h&&(c.imp||2)<=2).sort((a,b)=>(a.imp||2)-(b.imp||2)).forEach(c=>String(c.s).replace(/\[([^|\]]+)\|/g,(m,w)=>{ if(!/[\dぁ-ん（(]/.test(w)&&!/(県|州|的|不足|問題|時代|世紀)$/.test(w)&&!HS2_KWNG.test(w)) add(w); return m; })); }catch(x){}   // 要点の赤字のうち、名前らしい語（数字・ひらがな入り・県名などは除く）
   try{ const g2=GEN2&&GEN2.s[e.k]; if(g2) g2.b.forEach(scan); }catch(x){}
   try{ const gi=genBy()[e.k]; if(GEN&&gi!=null) GEN.s[gi].b.forEach(scan); }catch(x){}
-  return out.slice(0,6); }
+  return out.slice(0,10); }
 // その語が出てくる、この遺産の要点の文（最重要のものから2つまで）。写真の説明に使う
 function hs2KwDesc(e,kw){ try{ const d=e.wb?'wb':e.jb?'jb':'', h=e.wb||e.jb; if(!d) return ''; const k=String(kw).replace(/\s/g,'');
     const xs=(DECKS[d]||[]).filter(c=>c.h===h&&c.a&&String(c.a).replace(/\s/g,'').includes(k)).sort((a,b)=>(a.imp||2)-(b.imp||2)).slice(0,2).map(c=>String(c.a).replace(/[。\s]+$/,''));
