@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="京都検定">
+<meta name="theme-color" content="#4A2545">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+<title>京都検定3級 虎の巻ノート</title>
+<style>
+:root{
+  --bar:#4A2545; --paper:#F5F1EA; --card:#FFFFFF; --ink:#22202A; --sub:#6A6472; --line:#E0D9CE;
+  --red:#C0392B; --redbg:#FBE9E6; --ok:#2F7D4F; --okbg:#E3F3E9; --ng:#B23A48; --ngbg:#FAE6E8;
+  --gold:#9A7420; --goldbg:#F6EED9; --acc:#6B3A63; --accbg:#F0E6EE;
+  --fs:17px; color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--paper:#17151B;--card:#221F28;--ink:#ECE9F0;--sub:#A9A3B3;--line:#37323F;--red:#FF8A7A;--redbg:#40211E;--ok:#7CC79A;--okbg:#1D3527;--ng:#F0909B;--ngbg:#40202A;--gold:#E0BC66;--goldbg:#3A3220;--acc:#D3A6CB;--accbg:#35263A;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#17151B;--card:#221F28;--ink:#ECE9F0;--sub:#A9A3B3;--line:#37323F;--red:#FF8A7A;--redbg:#40211E;--ok:#7CC79A;--okbg:#1D3527;--ng:#F0909B;--ngbg:#40202A;--gold:#E0BC66;--goldbg:#3A3220;--acc:#D3A6CB;--accbg:#35263A;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;font-size:var(--fs);line-height:1.75;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.min{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+button{font:inherit;color:inherit;cursor:pointer}
+.bar{position:sticky;top:0;z-index:5;background:var(--bar);color:#fff}
+.bar::before{content:"";display:block;height:env(safe-area-inset-top,0px);background:var(--bar)}
+.bar .in{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+.bar h1{flex:1;margin:0;font-size:18px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{background:none;border:0;color:#fff;min-width:44px;min-height:44px;font-size:17px;border-radius:10px;padding:0 6px}
+.bar button:active{background:rgba(255,255,255,.18)}
+main{max-width:600px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .in{max-width:600px;margin:0 auto;display:flex}
+.tabs button{flex:1;background:none;border:0;min-height:56px;font-size:12px;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.2}
+.tabs button b{font-size:20px;font-weight:400}
+.tabs button.on{color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 8px;line-height:1.4}
+h3{font-size:15px;margin:18px 0 8px;color:var(--sub);font-weight:700;letter-spacing:.05em}
+p{margin:0 0 10px}
+.sm{font-size:13.5px;color:var(--sub);line-height:1.6}
+.btn{display:block;width:100%;min-height:50px;border-radius:12px;border:1.5px solid var(--acc);background:var(--acc);color:#fff;font-weight:700;font-size:16.5px;padding:8px 14px;margin-top:10px;line-height:1.35}
+:root[data-theme="dark"] .btn,.dk .btn{color:#1b1520}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{color:#1b1520}}
+.btn.ghost{background:transparent;color:var(--acc)!important}
+.btn:disabled{opacity:.45}
+.row2{display:flex;gap:10px}.row2 .btn{flex:1}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.sec{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:12px;overflow:hidden}
+.sec>button{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;padding:12px 14px;min-height:60px;text-align:left}
+.sec>button .nm{flex:1;font-weight:700;font-size:17px}
+.sec>button .ct{font-size:13px;color:var(--sub);white-space:nowrap}
+.sec>button .ar{color:var(--sub);transition:transform .15s}
+.sec.open>button .ar{transform:rotate(90deg)}
+.sec .prog{margin:0 14px 10px}
+.tl{display:none;border-top:1px solid var(--line)}
+.sec.open .tl{display:block}
+.tl button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;min-height:52px;text-align:left}
+.tl button:last-child{border-bottom:0}
+.tl .nm{flex:1;line-height:1.35}
+.tl .ct{font-size:12.5px;color:var(--sub);white-space:nowrap;text-align:right}
+.tl .ct.done{color:var(--ok);font-weight:700}
+.chip{display:inline-block;font-size:12.5px;border-radius:999px;padding:2px 10px;background:var(--accbg);color:var(--acc);font-weight:700;margin-right:6px;line-height:1.6}
+.chip.g{background:var(--goldbg);color:var(--gold)}
+ul.pts{list-style:none;margin:0;padding:0}
+ul.pts li{padding:10px 0 10px 16px;border-bottom:1px dashed var(--line);position:relative}
+ul.pts li:last-child{border-bottom:0}
+ul.pts li::before{content:"";position:absolute;left:2px;top:1.32em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.k{color:var(--red);font-weight:700}
+.sheet .k{background:var(--red);color:transparent;border-radius:4px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.sheet .k.show{background:var(--redbg);color:var(--red)}
+.note{background:var(--goldbg);border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.7}
+.note b{color:var(--gold);font-size:13px;display:block;margin-bottom:2px;letter-spacing:.05em}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 6px}
+.tog button{flex:none;white-space:nowrap;border:1.5px solid var(--red);color:var(--red);background:transparent;border-radius:999px;min-height:40px;padding:0 14px;font-size:14px;font-weight:700}
+.tog button.on{background:var(--red);color:#fff}
+.q{font-size:18px;line-height:1.8;margin:6px 0 14px}
+.q .bl{display:inline-block;min-width:4.5em;border-bottom:2.5px solid var(--acc);color:var(--acc);text-align:center;font-weight:700;margin:0 2px;line-height:1.3}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 14px;margin-bottom:10px;text-align:left;font-size:17px;line-height:1.4}
+.opt .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--accbg);color:var(--acc);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok .n{background:var(--ok);color:#fff}
+.opt.ng{border-color:var(--ng);background:var(--ngbg)}.opt.ng .n{background:var(--ng);color:#fff}
+.opt:disabled{color:var(--ink);opacity:1}
+.res{font-weight:700;font-size:18px;margin:4px 0 8px}.res.ok{color:var(--ok)}.res.ng{color:var(--ng)}
+.qh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--sub);margin-bottom:6px}
+.end{text-align:center}
+.wl button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;min-height:48px;font-size:15px;line-height:1.5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;text-align:left;min-height:86px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .nm{font-weight:700;font-size:15.5px;line-height:1.35}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;min-height:44px;background:none;border:0;border-right:1px solid var(--line);font-size:14.5px}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--acc);color:#fff;font-weight:700}
+input[type=text],input[type=search]{font:inherit;font-size:16px;width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:9;background:var(--bar);color:#fff;border:0;border-radius:999px;min-height:44px;padding:0 18px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ver{text-align:center;font-size:12px;color:var(--sub);margin-top:18px}
+.nav2{display:flex;gap:10px;margin-top:4px}
+.nav2 button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:56px;padding:6px 10px;font-size:13.5px;line-height:1.35;color:var(--sub)}
+.nav2 button b{display:block;color:var(--ink);font-size:14.5px}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in"><button id="back" aria-label="もどる" hidden>‹ もどる</button><h1 class="min" id="ttl">京都検定3級</h1><button id="srch" aria-label="さがす">🔎</button></div></div>
+<main id="stage"><div class="card"><p>読み込んでいます…</p></div></main>
+<nav class="tabs" id="tabs"><div class="in">
+<button data-go="#/"><b>📖</b>目次</button>
+<button data-go="#/p"><b>✏️</b>演習</button>
+<button data-go="#/r"><b>📊</b>記録</button>
+</div></nav>
+<script>
+'use strict';
+const VERSION = 'v1';
+const PFX = 'kyoto3-';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MEM = {};
+const ls = {
+  get(k) { if (k in MEM) return MEM[k]; try { const v = localStorage.getItem(PFX + k); MEM[k] = v; return v; } catch (e) { return null; } },
+  set(k, v) { MEM[k] = v; try { localStorage.setItem(PFX + k, v); } catch (e) {} },
+  del(k) { delete MEM[k]; try { localStorage.removeItem(PFX + k); } catch (e) {} }
+};
+const jget = (k, d) => { try { const v = ls.get(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+
+// ===== 見た目の設定 =====
+function applyLook() {
+  const th = ls.get('theme') || 'auto';
+  if (th === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', th);
+  document.documentElement.style.setProperty('--fs', ({ s: '15.5px', m: '17px', l: '19px' })[ls.get('fs') || 'm']);
+}
+applyLook();
+
+// ===== データ（合言葉で開く） =====
+let D = null, SECRET = null;
+let TOPICS = [], QS = [], QMAP = {}, POOL = {}, GROUP = {};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unlock(pass) {
+  try {
+    const dec = async k => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(SECRET.iv) }, k, b64(SECRET.ct))));
+    const imp = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    // 合言葉から鍵を作る計算はわざと重くしてあるので、1回できたら鍵をこの端末に覚えておく
+    const ck = ls.get('key') || '', tag = SECRET.salt + ':';
+    let d = null;
+    if (ck.startsWith(tag) && pass === ls.get('pass')) try { d = await dec(await imp(b64(ck.slice(tag.length)))); } catch (e) { d = null; }
+    if (!d) {
+      const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+      const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: b64(SECRET.salt), iterations: SECRET.iter, hash: 'SHA-256' }, km, 256));
+      d = await dec(await imp(raw));
+      ls.set('key', tag + btoa(String.fromCharCode(...raw)));
+    }
+    ls.set('pass', pass); setData(d); return true;
+  } catch (e) { return false; }
+}
+function lockForm() {
+  $('tabs').hidden = true; $('srch').hidden = true; $('back').hidden = true;
+  $('stage').innerHTML = `<div class="card"><h2 class="min">合言葉を入れてください</h2>
+    <p>中身は合言葉で守っています。この端末で一度入れれば、次からは自動で開きます。</p>
+    <form id="lf"><input id="lpass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="合言葉" placeholder="合言葉（カタカナ）">
+    <button class="btn" type="submit">開く</button><p id="lerr" style="color:var(--ng);margin-top:10px"></p></form></div>`;
+  $('lf').onsubmit = async ev => {
+    ev.preventDefault(); $('lerr').textContent = '確認しています…';
+    const raw = $('lpass').value.normalize('NFKC').trim().replace(/\s+/g, ''), kata = raw.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+    if (await unlock(kata) || (kata !== raw && await unlock(raw))) { $('tabs').hidden = false; $('srch').hidden = false; route(); }
+    else $('lerr').textContent = '合言葉が違います。';
+  };
+}
+
+// 文を「ふつうの文字」と「赤字（答え）」に分ける
+const parts = t => t.split(/\{([^}]*)\}/);   // 奇数番目が赤字
+function setData(d) {
+  D = d; TOPICS = []; QS = []; QMAP = {}; POOL = {}; GROUP = {};
+  (d.groups || []).forEach((g, i) => g.forEach(a => GROUP[a] = i));
+  d.secs.forEach((s, si) => s.topics.forEach(t => {
+    t.si = si; t.idx = TOPICS.length; t.qs = []; TOPICS.push(t);
+    t.items.forEach((it, ii) => {
+      const ps = parts(it.t), answers = ps.filter((_, i) => i % 2);
+      if (it.s) return;   // 読むだけの行
+      let b = 0;
+      for (let i = 1; i < ps.length; i += 2, b++) {
+        const a = ps[i], after = ps[i + 1] || '';
+        let kind = d.kinds[a] || null;
+        if (kind === '数') kind = after[0] === '月' ? '月' : after[0] === '日' ? '日' : '数';
+        const q = { id: 'p' + t.page + '-' + ii + '-' + b, t, it, pi: i, a, kind, answers };
+        QS.push(q); QMAP[q.id] = q; t.qs.push(q);
+        if (kind && !/^(数|月|日|漢数)$/.test(kind)) {
+          const name = a in d.dn ? d.dn[a] : a;
+          if (name) { (POOL[kind] = POOL[kind] || {}); if (!(name in POOL[kind])) POOL[kind][name] = { name, si, key: a }; }
+        }
+      }
+    });
+  }));
+}
+
+// ===== 記録 =====
+// S[id] = { c: 続けて正解した回数, n: 解いた回数, w: まちがえた回数, t: 最後に解いた時刻 }
+let S = jget('srs', {});
+const saveS = () => ls.set('srs', JSON.stringify(S));
+const known = q => (S[q.id] || {}).c >= 1;
+const cnt = qs => { let k = 0; for (const q of qs) if (known(q)) k++; return k; };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function mark(q, ok) {
+  const r = S[q.id] = S[q.id] || { c: 0, n: 0, w: 0, t: 0 };
+  r.n++; r.t = Date.now(); if (ok) r.c++; else { r.c = 0; r.w++; }
+  saveS();
+  const day = new Date().toLocaleDateString('sv'), log = jget('log', {});
+  log[day] = (log[day] || 0) + 1; ls.set('log', JSON.stringify(log));
+}
+
+// ===== 問題づくり =====
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
+const KANJI = '一二三四五六七八九十';
+function numOpts(n, kind) {
+  const c = new Set();
+  const lim = kind === '月' ? 12 : kind === '日' ? 31 : 1e9;
+  const add = v => { if (v > 0 && v <= lim && v !== n) c.add(v); };
+  if (n >= 100) [n - 100, n - 10, n + 10, n + 100, n - 20, n + 20].forEach(add);
+  else if (n > 12) { for (let d = 1; d <= 7; d++) { add(n - d); add(n + d); } add(n - 10); add(n + 10); }
+  else for (let d = 1; d <= 3; d++) { add(n - d); add(n + d); }
+  return shuffle([...c]).slice(0, 3);
+}
+function makeOpts(q) {
+  const k = q.kind;
+  if (!k) return null;
+  let wrong;
+  if (k === '数' || k === '月' || k === '日') { wrong = numOpts(+q.a, k).map(String); if (wrong.length < 3) return null; return [q.a, ...wrong].sort((x, y) => x - y); }
+  if (k === '漢数') { const n = KANJI.indexOf(q.a) + 1; return [n, ...numOpts(n, k)].sort((x, y) => x - y).map(v => KANJI[v - 1]); }
+  const pool = Object.values(POOL[k] || {}), ban = new Set([...q.answers, ...(q.it.x || [])]);
+  const gban = new Set([...ban].map(a => GROUP[a]).filter(g => g !== undefined));
+  const full = q.it.t.replace(/[{}]/g, '');
+  const cand = shuffle(pool.filter(p => !ban.has(p.key) && !ban.has(p.name) && !gban.has(GROUP[p.key]) && !full.includes(p.name)));
+  const near = cand.filter(p => p.si === q.t.si), far = cand.filter(p => p.si !== q.t.si);
+  wrong = []; const used = new Set();
+  for (const p of [...near, ...far]) {
+    const g = GROUP[p.key]; if (g !== undefined) { if (used.has(g)) continue; used.add(g); }
+    wrong.push(p.name); if (wrong.length === 3) break;
+  }
+  if (wrong.length < 3) return null;
+  const o = [q.a, ...wrong];
+  return k === '時刻' ? o.sort() : shuffle(o);
+}
+// 問題文：答えの所を空欄に。同じ語が文のほかの所に出てくるときも空欄にする
+function qText(q, reveal) {
+  const ps = parts(q.it.t), a = q.a, hideAll = a.length >= 3 && !/^\d+$/.test(a);
+  const bl = reveal ? `<span class="k">${esc(a)}</span>` : '<span class="bl">　　　</span>';
+  return ps.map((p, i) => {
+    if (i % 2) return (i === q.pi || (hideAll && p === a)) ? bl : (reveal ? `<b>${esc(p)}</b>` : esc(p));
+    return hideAll && !reveal ? esc(p).split(esc(a)).join(bl) : esc(p);
+  }).join('');
+}
+// 出す順：まちがえたまま → まだ解いていない → 1回正解（古い順） → それ以上（古い順）
+function order(qs) {
+  const rank = q => { const r = S[q.id]; return !r ? 1 : r.c === 0 ? 0 : r.c === 1 ? 2 : 3; };
+  return shuffle(qs.slice()).sort((a, b) => rank(a) - rank(b) || ((S[a.id] || {}).t || 0) - ((S[b.id] || {}).t || 0));
+}
+
+// ===== 出題 =====
+let SES = jget('ses', null);   // { ids, i, ok, wrong:[], title }
+const saveSes = () => SES ? ls.set('ses', JSON.stringify(SES)) : ls.del('ses');
+function start(qs, title, n) {
+  const ids = (n ? qs.slice(0, n) : qs).map(q => q.id);
+  if (!ids.length) return;
+  SES = { ids, i: 0, ok: 0, wrong: [], title }; saveSes(); go('#/q');
+}
+let CUR = null;
+function viewQuiz() {
+  if (!SES || !SES.ids.length) return go('#/p');
+  if (SES.i >= SES.ids.length) return viewEnd();
+  const q = QMAP[SES.ids[SES.i]];
+  if (!q) { SES.i++; saveSes(); return viewQuiz(); }
+  const opts = makeOpts(q); CUR = { q, opts, done: false };
+  head(SES.title, true);
+  const r = S[q.id];
+  let h = `<div class="qh"><span>${SES.i + 1} / ${SES.ids.length} 問</span><span>${r ? (r.c ? '前回 正解' : '前回 まちがい') : 'はじめての問題'}</span></div>
+    <div class="prog" style="margin-bottom:12px"><i style="width:${pct(SES.i, SES.ids.length)}%"></i></div>
+    <div class="card"><span class="chip">${esc(D.secs[q.t.si].name)}</span><span class="chip g">${opts ? '4択' : '思い出す'}</span>
+    <p class="q">${qText(q, false)}</p><div id="ans">`;
+  if (opts) h += opts.map((o, i) => `<button class="opt" data-o="${i}"><span class="n">${i + 1}</span><span>${esc(o)}</span></button>`).join('');
+  else h += `<p class="sm">空欄に入る語を思い出してから、答えを見てください。</p><button class="btn" data-show="1">答えを見る</button>`;
+  h += `</div><div id="fb"></div></div>`;
+  $('stage').innerHTML = h; scrollTo(0, 0);
+}
+function feedback(ok, self) {
+  const q = CUR.q; CUR.done = true; mark(q, ok);
+  if (ok) SES.ok++; else SES.wrong.push(q.id);
+  SES.i++; saveSes();
+  const last = SES.i >= SES.ids.length;
+  $('fb').innerHTML = `<p class="res ${ok ? 'ok' : 'ng'}">${ok ? (self ? '◯ 覚えていた' : '◯ 正解') : (self ? '△ もう一度出します' : '✕ 正解は「' + esc(q.a) + '」')}</p>
+    <p style="margin-bottom:12px">${qText(q, true)}</p>
+    <div class="note"><b>解説</b>${esc(q.t.note)}</div>
+    <p class="sm" style="margin-top:8px">「${esc(q.t.name)}」 虎の巻 p.${q.t.page}　<a href="#/t/${q.t.page}" style="color:var(--acc)">要点を見る</a></p>
+    <button class="btn" data-next="1">${last ? '結果を見る' : '次の問題へ'}</button>`;
+  $('fb').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function viewEnd() {
+  head('結果', true);
+  const n = SES.ids.length, w = [...new Set(SES.wrong)].map(id => QMAP[id]).filter(Boolean);
+  let h = `<div class="card end"><p class="sm">${esc(SES.title)}</p><p class="big">${SES.ok} <span style="font-size:17px;font-weight:400">/ ${n} 問 正解</span></p>
+    <div class="prog" style="margin:12px 0"><i style="width:${pct(SES.ok, n)}%"></i></div>
+    ${w.length ? `<button class="btn" data-retry="1">まちがえた ${w.length} 問をもう一度</button>` : '<p>全問正解です。</p>'}
+    <div class="row2"><button class="btn ghost" data-go="#/p">演習へ</button><button class="btn ghost" data-go="#/">目次へ</button></div></div>`;
+  if (w.length) h += `<h3>まちがえた問題</h3><div class="card wl">` + w.map(q => `<button data-go="#/t/${q.t.page}">${qText(q, true)}<span class="sm">　${esc(q.t.name)} ›</span></button>`).join('') + `</div>`;
+  $('stage').innerHTML = h; scrollTo(0, 0);
+}
+
+// ===== 画面 =====
+function head(title, back) { $('ttl').textContent = title; $('back').hidden = !back; }
+function tabOn(h) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === h)); }
+const secQs = si => QS.filter(q => q.t.si === si);
+function viewHome() {
+  head('京都検定3級', false); tabOn('#/');
+  const k = cnt(QS), open = jget('open', [0]);
+  let h = `<div class="card"><div style="display:flex;align-items:flex-end;justify-content:space-between;gap:10px"><div><div class="sm">覚えた問題</div><div class="big">${k} <span style="font-size:16px;font-weight:400;color:var(--sub)">/ ${QS.length}</span></div></div><div class="big" style="color:var(--ok)">${pct(k, QS.length)}<span style="font-size:16px">%</span></div></div>
+    <div class="prog" style="margin:10px 0 2px"><i style="width:${pct(k, QS.length)}%"></i></div>
+    ${SES && SES.i < SES.ids.length ? `<button class="btn" data-go="#/q">つづきから（${esc(SES.title)} ${SES.i + 1}/${SES.ids.length}）</button>` : `<button class="btn" data-mix="1">おまかせ10問を解く</button>`}</div>`;
+  D.secs.forEach((s, si) => {
+    const qs = secQs(si), kk = cnt(qs);
+    h += `<div class="sec${open.includes(si) ? ' open' : ''}" data-sec="${si}"><button data-tog="${si}"><span class="nm min">${esc(s.name)}</span><span class="ct">${kk}/${qs.length}</span><span class="ar">›</span></button>
+      <div class="prog"><i style="width:${pct(kk, qs.length)}%"></i></div><div class="tl">` +
+      s.topics.map(t => { const c = cnt(t.qs), dn = t.qs.length && c === t.qs.length; return `<button data-go="#/t/${t.page}"><span class="nm">${esc(t.name)}</span><span class="ct${dn ? ' done' : ''}">${dn ? '✓ ' : ''}${c}/${t.qs.length}</span></button>`; }).join('') + `</div></div>`;
+  });
+  h += `<p class="ver">『京都検定3級虎の巻』（京都新聞出版センター）p.6〜122 をもとにした自分用の学習ノート<br>版 ${VERSION}</p>`;
+  $('stage').innerHTML = h;
+}
+function itemHtml(it) { return parts(it.t).map((p, i) => i % 2 ? `<span class="k">${esc(p)}</span>` : esc(p)).join(''); }
+function viewTopic(page) {
+  const t = TOPICS.find(x => x.page === page); if (!t) return go('#/');
+  head(t.name, true); tabOn('#/');
+  const sheet = ls.get('sheet') === '1', c = cnt(t.qs), pv = TOPICS[t.idx - 1], nx = TOPICS[t.idx + 1];
+  $('stage').innerHTML = `<div class="card"><span class="chip">${esc(D.secs[t.si].name)}</span><span class="chip g">虎の巻 p.${t.page}</span>
+    <h2 class="min" style="margin-top:8px">${esc(t.name)}</h2>
+    <div class="tog"><span class="sm">赤字を${sheet ? 'かくしています。押すと1つずつ見えます' : '表示しています'}</span><button id="sheetb" class="${sheet ? 'on' : ''}">赤シート</button></div>
+    <ul class="pts${sheet ? ' sheet' : ''}" id="pts">${t.items.map(it => `<li>${itemHtml(it)}</li>`).join('')}</ul></div>
+    <div class="note" style="margin-bottom:14px"><b>解説</b>${esc(t.note)}</div>
+    ${t.qs.length ? `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>問題</b><span class="sm">覚えた ${c} / ${t.qs.length}</span></div><div class="prog" style="margin:8px 0 2px"><i style="width:${pct(c, t.qs.length)}%"></i></div>
+    <button class="btn" data-tq="${t.page}">このテーマの問題を解く（${t.qs.length}問）</button></div>` : ''}
+    <div class="nav2">${pv ? `<button data-go="#/t/${pv.page}">‹ 前のテーマ<b>${esc(pv.name)}</b></button>` : '<span style="flex:1"></span>'}${nx ? `<button data-go="#/t/${nx.page}">次のテーマ ›<b>${esc(nx.name)}</b></button>` : '<span style="flex:1"></span>'}</div>`;
+  scrollTo(0, 0);
+}
+function viewPractice() {
+  head('演習', false); tabOn('#/p');
+  const wrong = QS.filter(q => S[q.id] && S[q.id].c === 0), fresh = QS.filter(q => !S[q.id]);
+  let h = `<div class="card"><h2 class="min">おまかせ</h2><p class="sm">まちがえたままの問題、まだ解いていない問題、前に正解した問題の順に出します。</p>
+    ${SES && SES.i < SES.ids.length ? `<button class="btn" data-go="#/q">つづきから（${esc(SES.title)} ${SES.i + 1}/${SES.ids.length}）</button>` : ''}
+    <div class="row2"><button class="btn${SES && SES.i < SES.ids.length ? ' ghost' : ''}" data-mix="10">10問</button><button class="btn ghost" data-mix="20">20問</button></div></div>
+    <div class="grid" style="margin-bottom:14px"><button class="tile" data-wrong="1" ${wrong.length ? '' : 'disabled'}><span class="nm">まちがえた問題</span><span class="sm">${wrong.length} 問</span></button>
+    <button class="tile" data-fresh="1" ${fresh.length ? '' : 'disabled'}><span class="nm">まだ解いていない問題</span><span class="sm">${fresh.length} 問</span></button></div>
+    <h3>分野ごとに10問</h3><div class="grid">`;
+  D.secs.forEach((s, si) => { const qs = secQs(si), k = cnt(qs); h += `<button class="tile" data-secq="${si}"><span class="nm">${esc(s.name)}</span><span><span class="sm">覚えた ${k}/${qs.length}</span><div class="prog" style="margin-top:4px"><i style="width:${pct(k, qs.length)}%"></i></div></span></button>`; });
+  h += `</div>`;
+  $('stage').innerHTML = h; scrollTo(0, 0);
+}
+function viewRecord() {
+  head('記録', false); tabOn('#/r');
+  const log = jget('log', {}), today = new Date().toLocaleDateString('sv');
+  let streak = 0; for (let d = new Date(); ; d.setDate(d.getDate() - 1)) { const k = d.toLocaleDateString('sv'); if (log[k]) streak++; else if (k !== today) break; if (streak > 3650) break; }
+  const solved = QS.filter(q => S[q.id]).length, k = cnt(QS), th = ls.get('theme') || 'auto', fs = ls.get('fs') || 'm';
+  let h = `<div class="grid" style="margin-bottom:14px"><div class="tile"><span class="sm">今日解いた数</span><span class="big">${log[today] || 0}</span></div><div class="tile"><span class="sm">続けている日数</span><span class="big">${streak}<span style="font-size:15px;font-weight:400"> 日</span></span></div>
+    <div class="tile"><span class="sm">覚えた問題</span><span class="big">${k}<span style="font-size:15px;font-weight:400"> / ${QS.length}</span></span></div><div class="tile"><span class="sm">一度は解いた問題</span><span class="big">${solved}<span style="font-size:15px;font-weight:400"> / ${QS.length}</span></span></div></div>
+    <div class="card"><b>分野ごとの進み具合</b>`;
+  D.secs.forEach((s, si) => { const qs = secQs(si), kk = cnt(qs); h += `<div style="margin-top:12px"><div style="display:flex;justify-content:space-between"><span>${esc(s.name)}</span><span class="sm">${kk}/${qs.length}（${pct(kk, qs.length)}%）</span></div><div class="prog"><i style="width:${pct(kk, qs.length)}%"></i></div></div>`; });
+  h += `</div><div class="card"><b>文字の大きさ</b><div class="seg" style="margin:8px 0 14px" id="fsseg">${[['s', '小'], ['m', '標準'], ['l', '大']].map(([v, n]) => `<button data-fs="${v}" class="${fs === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <b>画面の色</b><div class="seg" style="margin-top:8px">${[['auto', '自動'], ['light', '明るい'], ['dark', '暗い']].map(([v, n]) => `<button data-th="${v}" class="${th === v ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+    <div class="card"><p class="sm">記録はこの端末の中だけに保存されます。ホーム画面のアプリと Safari では別々です。</p><button class="btn ghost" data-reset="1" style="border-color:var(--ng);color:var(--ng)!important">記録をすべて消す</button></div>
+    <p class="ver">版 ${VERSION}</p>`;
+  $('stage').innerHTML = h; scrollTo(0, 0);
+}
+function viewSearch() {
+  head('さがす', true); tabOn('');
+  $('stage').innerHTML = `<input id="sq" type="search" placeholder="寺社の名前、人物、ことばなど" autocomplete="off" autocorrect="off" spellcheck="false"><div id="sr" style="margin-top:12px"></div>`;
+  const run = () => {
+    const w = $('sq').value.trim(); if (!w) { $('sr').innerHTML = '<p class="sm">テーマ名と要点、解説の中からさがします。</p>'; return; }
+    const hit = TOPICS.filter(t => (t.name + '\n' + t.items.map(i => i.t.replace(/[{}]/g, '')).join('\n') + '\n' + t.note).includes(w));
+    $('sr').innerHTML = hit.length ? `<p class="sm">${hit.length} 件</p><div class="sec open"><div class="tl">` + hit.map(t => {
+      const line = [...t.items.map(i => i.t.replace(/[{}]/g, '')), t.note].find(x => x.includes(w)) || '';
+      return `<button data-go="#/t/${t.page}"><span class="nm">${esc(t.name)}<span class="sm" style="display:block">${esc(line.length > 60 ? '…' + line.substr(Math.max(0, line.indexOf(w) - 20), 60) + '…' : line)}</span></span><span class="ct">p.${t.page}</span></button>`;
+    }).join('') + `</div></div>` : '<p class="sm">見つかりませんでした。</p>';
+  };
+  $('sq').oninput = run; run(); $('sq').focus();
+}
+
+// ===== 画面の切り替え =====
+function go(h) { if (location.hash === h) route(); else location.hash = h; }
+function route() {
+  if (!D) return;
+  const h = location.hash || '#/', m = h.match(/^#\/t\/(\d+)$/);
+  if (m) viewTopic(+m[1]);
+  else if (h === '#/p') viewPractice();
+  else if (h === '#/r') viewRecord();
+  else if (h === '#/q') { tabOn('#/p'); viewQuiz(); }
+  else if (h === '#/s') viewSearch();
+  else viewHome();
+}
+addEventListener('hashchange', route);
+$('back').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
+$('srch').onclick = () => go('#/s');
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('button,a,.k'); if (!t) return; const d = t.dataset || {};
+  if (t.classList.contains('k')) { if (t.closest('.sheet')) t.classList.toggle('show'); return; }
+  if (d.go) return go(d.go);
+  if (d.tog) { const el = t.parentNode; el.classList.toggle('open'); ls.set('open', JSON.stringify([...document.querySelectorAll('.sec.open')].map(e => +e.dataset.sec))); return; }
+  if (t.id === 'sheetb') { const on = ls.get('sheet') !== '1'; ls.set('sheet', on ? '1' : '0'); return route(); }
+  if (d.mix) return start(order(QS), 'おまかせ', +d.mix === 1 ? 10 : +d.mix);
+  if (d.wrong) return start(order(QS.filter(q => S[q.id] && S[q.id].c === 0)), 'まちがえた問題', 10);
+  if (d.fresh) return start(QS.filter(q => !S[q.id]), 'まだ解いていない問題', 10);
+  if (d.secq) return start(order(secQs(+d.secq)), D.secs[+d.secq].name, 10);
+  if (d.tq) { const tp = TOPICS.find(x => x.page === +d.tq); return start(order(tp.qs), tp.name); }
+  if (d.retry) return start([...new Set(SES.wrong)].map(id => QMAP[id]).filter(Boolean), 'まちがえた問題をもう一度');
+  if (d.o !== undefined && CUR && !CUR.done) {
+    const pick = CUR.opts[+d.o], ok = pick === CUR.q.a;
+    document.querySelectorAll('.opt').forEach((b, i) => { b.disabled = true; if (CUR.opts[i] === CUR.q.a) b.classList.add('ok'); else if (i === +d.o) b.classList.add('ng'); });
+    return feedback(ok, false);
+  }
+  if (d.show && CUR && !CUR.done) { $('ans').innerHTML = `<p class="res" style="color:var(--acc)">答え：${esc(CUR.q.a)}</p><div class="row2"><button class="btn ghost" data-self="0">まだ</button><button class="btn" data-self="1">覚えていた</button></div>`; return; }
+  if (d.self !== undefined && CUR && !CUR.done) { $('ans').innerHTML = ''; return feedback(d.self === '1', true); }
+  if (d.next) return viewQuiz();
+  if (d.fs) { ls.set('fs', d.fs); applyLook(); return route(); }
+  if (d.th) { ls.set('theme', d.th); applyLook(); return route(); }
+  if (d.reset) { if (confirm('解いた記録をすべて消します。よろしいですか。')) { S = {}; saveS(); ls.del('log'); SES = null; saveSes(); route(); } return; }
+  if (d.reload) location.reload();
+});
+
+// ===== 新しい版が出ていたら読み直す =====
+const T0 = Date.now();
+async function checkVersion() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.json()).v; if (!v || v === VERSION) return;
+    if (Date.now() - T0 < 8000 && sessionStorage.getItem(PFX + 'rl') !== v) { sessionStorage.setItem(PFX + 'rl', v); location.reload(); return; }
+    if (!document.querySelector('.toast')) { const b = document.createElement('button'); b.className = 'toast'; b.dataset.reload = '1'; b.textContent = '新しい版があります。押すと読み直します'; document.body.appendChild(b); }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
+
+(async function init() {
+  try {
+    const r = await fetch('secret.json?v=' + VERSION); SECRET = await r.json();
+  } catch (e) { $('stage').innerHTML = '<div class="card"><p>読み込めませんでした。電波のよい所で開き直してください。</p><button class="btn" data-reload="1">読み直す</button></div>'; return; }
+  const p = ls.get('pass');
+  if (p && await unlock(p)) route(); else lockForm();
+  checkVersion();
+})();
+</script>
+</body>
+</html>
