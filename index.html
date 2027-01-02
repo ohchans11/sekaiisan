@@ -1064,6 +1064,17 @@ html.gen-sheet .gen b.blkw.show rt,html.gen-sheet .gen2 b.blkw.show rt{visibilit
 .gen-t tbody th{min-width:7.5em}
 .gen-n p{font-size:13.5px;line-height:1.85;margin:0 0 .5em}
 .gen-n2,.gen-mate{margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+/* v147：原文タブ。本（3級テキスト／2級テキスト）ごとに色つきの帯の見出しをつけて、どこからどこまでがどの本かをはっきりさせる */
+#hsBody .hs-s>h3.gen-bk{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;font-size:0;min-height:42px;margin:0 0 12px;padding:4px 6px 4px 12px;border:0;border-left:6px solid var(--ai);border-radius:6px;background:var(--bluebg)}
+#hsBody .hs-s>h3.gen-bk.gb3{border-left-color:var(--gold);background:var(--goldbg)}
+#hsBody .hs-s>h3.gen-bk .gen-bkn{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-size:16px;font-weight:700;line-height:1.3;color:var(--ink);white-space:nowrap}
+#hsBody .hs-s>h3.gen-bk small{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-size:12.5px;font-weight:400;color:var(--sub);min-width:0;overflow-wrap:anywhere}
+#hsBody .hs-s>h3.gen-bk .gen-tg{background:var(--card)}
+#hsBody .hs-s>h3.gen-bk .gen-tg[aria-pressed="true"]{background:var(--hi)}
+#hsBody .hs2-pane>.hs-s+.hs-s.gen2,#hsBody .hs2-pane>.hs-s+.hs-s.gen{margin-top:20px}
+.hs.dock.dkc #hsBody .hs2-pane>.hs-s+.hs-s.gen2,.hs.dock.dkc #hsBody .hs2-pane>.hs-s+.hs-s.gen{margin-top:34px}
+.hs.dock.dkc #hsBody .hs-s.gen-mt{margin-top:30px;padding-top:14px;border-top:1px solid var(--line)}
+.gen-mt .gen-lab{margin-bottom:8px}
 .gen .gen-x{font-size:13px;line-height:1.8;color:var(--sub);border:1px dashed var(--sub);border-radius:8px;padding:6px 10px}
 .gen-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
 .gen-nav .hs-chip{min-height:42px;text-align:center}
@@ -3494,11 +3505,14 @@ function genShow(j){ const el=herEl(), body=$('hsBody'), key='@g:'+j, cur=()=>HS
   body.innerHTML='<p class="hs-ch hs-nolink">読みこんでいます…</p>'; genLoad().then(ok=>{ if(!cur()) return; if(ok) draw(); else genAsk(body,draw); }); }
 // ---- 遺産ページ：その遺産の原文をそのまま出す（鍵がまだなら、あけるボタン）。同じテーマの遺産へのボタンも出す
 function genInlineHtml(e){ const i=genBy()[e.k]; if(i==null) return ''; const f=genFlat(), s=f[i];
-  if(!GEN) return `<section class="hs-s hs-nolink"><h3>テキスト原文<small>${esc(GEN_BOOK)} p.${esc(s.pg)}</small></h3><button type="button" class="gen-open" data-gg="${i}"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(s.tn)} ${esc(s.tt)}</small></button></section>`;
-  const P=genParts(i), mates=f.filter(x=>x.ti===s.ti&&x.i!==i).map(x=>{ const k=genOf(x.i); return `<button type="button" class="hs-chip" ${k?`data-hk="${esc(k)}"`:`data-gg="${x.i}"`}>${esc(x.n)}</button>`; }).join('');
-  return `<section class="hs-s gen hs-nolink"><h3>テキスト原文<small>${esc(GEN_BOOK)} p.${esc(s.pg)}</small>${genTg()}</h3>${P.body}
-    ${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}
-    ${mates?`<div class="gen-mate"><b class="gen-lab">同じテーマ「${esc(s.tn)} ${esc(s.tt)}」の遺産</b><div class="hs-chips">${mates}</div></div>`:''}</section>`; }
+  if(!GEN) return `<section class="hs-s hs-nolink gen-lk"><h3 class="gen-bk gb3"><span class="gen-bkn">${esc(GEN_BOOK)}</span><small>p.${esc(s.pg)}</small></h3><button type="button" class="gen-open" data-gg="${i}"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(s.tn)} ${esc(s.tt)}</small></button></section>`;
+  const P=genParts(i);
+  return `<section class="hs-s gen hs-nolink"><h3 class="gen-bk gb3"><span class="gen-bkn">${esc(GEN_BOOK)}</span><small>p.${esc(s.pg)}</small>${genTg()}</h3>${P.body}
+    ${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}</section>`; }
+// v147：3級テキストで同じテーマの遺産へのボタン。原文のいちばん下に、別のかたまりとして出す（3級と2級の原文の間にはさまると、区切りがわかりにくいため）
+function genMateHtml(e){ const i=genBy()[e.k]; if(i==null) return ''; const f=genFlat(), s=f[i];
+  const mates=f.filter(x=>x.ti===s.ti&&x.i!==i).map(x=>{ const k=genOf(x.i); return `<button type="button" class="hs-chip" ${k?`data-hk="${esc(k)}"`:`data-gg="${x.i}"`}>${esc(x.n)}</button>`; }).join('');
+  return mates?`<section class="hs-s hs-nolink gen-mt"><b class="gen-lab">${esc(GEN_BOOK)}で同じテーマ「${esc(s.tn)} ${esc(s.tt)}」の遺産</b><div class="hs-chips">${mates}</div></section>`:''; }
 // ===== v41（試し）：遺産ページをすっきりさせる新しい形 =====
 // 上は3行（名前／基本データ／章・ページ・覚えた数）。中身は「原文・要点・地図・問題」のタブで1つずつ見せる。リンクはいちばん下に小さく。
 // 「📘 テキストの文」と「↑ 説明文にもどる」は出さない（原文そのものが読めるので）。
@@ -3601,7 +3615,7 @@ function pamonHead(e){ const x=pamonImg(e); if(!x) return ''; return `<figure cl
 function herHtml2(e,P){ const list=hqIndex(curGrade())[e.k]||[], st=list.length?hqStat(list,{}):null, dot='<i>・</i>';
   const meta=P.chips.map(([l,v])=>rb(esc(v))).join(dot);
   const sub=[P.ch?esc(P.ch):'', P.pg&&P.pg!=='x'?'2級テキスト p.'+esc(P.pg):''].filter(Boolean).join('・');   // v47：下の「関連」の見出しに出す
-  const gen=genInlineHtml(e)+gen2InlineHtml(e);
+  const gen=genInlineHtml(e)+gen2InlineHtml(e)+genMateHtml(e);
   const red=(typeof GEN2_RED!=='undefined'&&GEN2_RED[e.k])||[], nNote=P.note?(String(P.note).match(/<li/g)||[]).length:0;
   const pts=(red.length?`<section class="hs-s hs-nolink"><h3>テキストの赤字・太字<small>2級テキスト${P.pg&&P.pg!=='x'?' p.'+esc(P.pg):''}で強調されている語</small></h3><p class="hs2-red">${red.map(x=>`<b class="${x[1]==='r'?'r':'k'}">${esc(x[0])}</b>`).join('')}</p></section>`:'')
     +(P.f3&&P.f3.length?`<section class="hs-s"><h3>3つの説明文<small>赤字がキーワード</small></h3><ul class="hs-l">${P.f3.map(x=>`<li>${fq(x)}</li>`).join('')}</ul></section>`:'')
@@ -3758,7 +3772,7 @@ function gen2Body(d){ const notes=[];
     return ''; }).join('');
   return {body,notes:notes.map(b=>`<p><b>${genInl(b[1])}</b>：${genInl(b[2])}</p>`).join('')}; }
 function gen2InlineHtml(e){ const pg=GEN2_IX[e.k]; if(pg==null) return '';
-  const hd=`<h3>テキスト原文<small>${esc(GEN2_BOOK)} p.${esc(pg)}</small>${GEN2?genTg():''}</h3>`;
+  const hd=`<h3 class="gen-bk gb2"><span class="gen-bkn">${esc(GEN2_BOOK)}</span><small>p.${esc(pg)}</small>${GEN2?genTg():''}</h3>`;
   if(!GEN2) return `<section class="hs-s hs-nolink gen2" data-g2="${esc(e.k)}">${hd}<button type="button" class="gen-open" data-g2open="1"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(GEN2_BOOK)}</small></button></section>`;
   const d=GEN2.s[e.k]; if(!d) return ''; const P=gen2Body(d);
   return `<section class="hs-s gen hs-nolink gen2" data-g2="${esc(e.k)}">${hd}
@@ -3766,9 +3780,9 @@ function gen2InlineHtml(e){ const pg=GEN2_IX[e.k]; if(pg==null) return '';
     ${P.body}${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}</section>`; }
 // v117：基礎知識（2級テキスト p.24〜43）。テキストの見出し（［世界遺産条約］など）ごとの原文を、関係するテーマのページに出す。GEN2K_IX＝[見出し, ページ, [テーマ名…]]
 function gen2KHtml(tk){ const t=herTf().list[+String(tk).slice(3)]; if(!t) return ''; const secs=GEN2K_IX.map((x,i)=>[x,i]).filter(([x])=>x[2].includes(t.h)); if(!secs.length) return '';
-  if(!GEN2) return `<section class="hs-s hs-nolink gen2" data-g2="${esc(tk)}"><h3>テキスト原文<small>${esc(GEN2_BOOK)} p.${esc(secs.map(([x])=>x[1]).join('、'))}</small></h3><button type="button" class="gen-open" data-g2open="1"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(secs.map(([x])=>'［'+x[0]+'］').join(' '))}</small></button></section>`;
+  if(!GEN2) return `<section class="hs-s hs-nolink gen2" data-g2="${esc(tk)}"><h3 class="gen-bk gb2"><span class="gen-bkn">${esc(GEN2_BOOK)}</span><small>p.${esc(secs.map(([x])=>x[1]).join('、'))}</small></h3><button type="button" class="gen-open" data-g2open="1"><span aria-hidden="true">🔒</span> 鍵をあけて原文を読む<small>${esc(secs.map(([x])=>'［'+x[0]+'］').join(' '))}</small></button></section>`;
   return secs.map(([x,i],n)=>{ const d=(GEN2.k||[])[i]; if(!d) return ''; const P=gen2Body(d);
-    return `<section class="hs-s gen hs-nolink gen2" data-g2="${esc(tk)}"><h3>テキスト原文<small>${esc(GEN2_BOOK)} p.${esc(x[1])}</small>${n?'':genTg()}</h3><h3 class="gen-h">［${genInl(x[0])}］</h3>
+    return `<section class="hs-s gen hs-nolink gen2" data-g2="${esc(tk)}"><h3 class="gen-bk gb2"><span class="gen-bkn">${esc(GEN2_BOOK)}</span><small>p.${esc(x[1])}</small>${n?'':genTg()}</h3><h3 class="gen-h">［${genInl(x[0])}］</h3>
     ${P.body}${P.notes?`<div class="gen-n gen-n2"><b class="gen-lab">脚注（★の語）</b>${P.notes}</div>`:''}</section>`; }).join(''); }
 // 遺産ページを出したあと：端末に鍵が残っていれば、あけて原文に入れ替える
 function gen2Fill(body){ const sec=body&&body.querySelector('.gen2'); if(!sec||GEN2) return;
