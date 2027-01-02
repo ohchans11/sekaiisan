@@ -1672,9 +1672,9 @@ function phView(list,i,R){ let v=$('phv');
   v._l=list; v._i=i; v._r=R||null; phViewShow(v); v.classList.add('on'); document.documentElement.classList.add('phv-lock'); }
 // v60：写真から、日本語版ウィキペディアへ。遺産の写真＝その遺産の記事（見つかっていればその記事、なければ日本語版の中を名前でさがす）、キーワードの写真＝その語
 // v68：日本語のウィキペディアの、その遺産の記事へ。記事が分かっていればそこへ、まだなら検索（名前がぴったりなら記事が開く）
-function gmapUrl(e,P){ const g=(P&&P.c3&&P.c3.lat!=null&&isFinite(+P.c3.lat)&&isFinite(+P.c3.lon))?P.c3:((P&&P.hx&&isFinite(+P.hx.lat))?P.hx:null);   // v119
-  const q=g?(+g.lat)+','+(+g.lon):String((e&&(e.t||e.k))||'').split('：')[0].replace(/（[^）]*）/g,'').trim()+' 世界遺産';
-  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q); }
+function gmapName(e){ let n=String((e&&(e.t||e.k))||'').replace(/^「([^」]*)」/,'$1'); if(/^オリーヴとワインの土地/.test(n)) return 'バッティール';
+  n=n.split('：')[0].split('―')[0].split('、')[0].split('／')[0].split(/[ 　]/)[0].replace(/（[^）]*）/g,'').replace(/[“”]/g,'').trim(); return n||String(e.k); }   // v124：地図でさがす名前（副題・年・2つ目以降の名前を落とす）
+function gmapUrl(e,P){ return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(gmapName(e)); }   // v124：遺産名でさがす（場所のカードと写真が出る）。v119 は緯度・経度だった
 function wikiUrl(nm){ try{ const R=(typeof PHC!=='undefined'&&PHC[nm])||null; if(R&&/^https:\/\/ja\.wikipedia\.org\//.test(R.url||'')) return R.url; }catch(x){} return 'https://ja.wikipedia.org/w/index.php?search='+encodeURIComponent(nm); }
 document.addEventListener('click',ev=>{ const a=ev.target&&ev.target.closest?ev.target.closest('a[data-wiki]'):null; if(a) a.href=wikiUrl(a.dataset.wiki); },true);
 function phJaLink(R){ if(!R) return ''; const q=R.kw||R.name||''; if(!q) return '';
