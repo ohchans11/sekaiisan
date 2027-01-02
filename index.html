@@ -1489,7 +1489,7 @@ function phItem(f,tag){ const ii=f&&f.imageinfo&&f.imageinfo[0]; if(!ii||ii.mime
 function phNew(name){ const R={name,items:[],by:{},pend:[],subs:[],done:false,step:'',title:'',url:'',w:'',q:'',ja:'',en:'',max:60,label:''};
   R.ready=new Promise(r=>{ R.res=r; }); R.enReady=new Promise(r=>{ R.enres=r; }); return R; }
 function phPut(R,fs,tag,lead){ const base={wd:100,ja:80,en:70,dep:60,cat:45}[tag]||50;
-  (fs||[]).forEach(f=>{ const it=phItem(f,tag); if(!it||R.by[it.nm]) return; it.sc=base+it.as+((lead&&it.nm===lead)?15:0); it.tag=tag; R.by[it.nm]=it; R.pend.push(it); }); }
+  (fs||[]).forEach(f=>{ const it=phItem(f,tag); if(!it||R.by[it.nm]) return; it.sc=base+it.as+((lead&&it.nm===lead)?15:0)+((R.kw&&PH_KWBY[R.kw]&&String(it.by||'').indexOf(PH_KWBY[R.kw])>=0)?500:0); it.tag=tag; R.by[it.nm]=it; R.pend.push(it); }); }
 function phFlush(R){ R.pend.sort((a,b)=>b.sc-a.sc); for(const it of R.pend){ if(R.items.length<R.max) R.items.push(it); } R.pend=[];
   R.subs=R.subs.filter(f=>{ try{ return f()!==false; }catch(e){ return false; } }); }
 function phGeo(name){ const i=san3Idx(name); if(i<0) return null; const c=DECKS.san3[i]; return (c.lat!=null&&c.lon!=null&&isFinite(+c.lat)&&isFinite(+c.lon))?[+c.lat,+c.lon]:null; }
@@ -1562,6 +1562,8 @@ async function phRun(R){ const geo=phGeo(R.name), P=await phResolve(R,geo); if(!
   if(!R.items.length&&!R.pend.length){ const q=R.en||cat; if(q) phPut(R,await phSearch(q,24),'cat'); } }   // v49   // 少ないときは、カテゴリの下の階層までさがす
 // ----- キーワードの写真（「遺産の記事とリンクでつながる」か「場所が近い」記事だけを使う） -----
 const PH_KNO=new Set(['ホロコースト','イスラム国','タリバン政権','汚い戦争','ツチ族']);
+const PH_KWBY={'法隆寺の金堂と五重塔':'Nekosuki'};   // v142：この語では、この撮影者の写真を先頭に出す（利用者が選んだ写真）
+const PH_KWX={'法隆寺の金堂と五重塔':['法隆寺の仏像']};   // v142：この語では、この記事についている写真も足す
 const PH_KWOK=new Set();   // v140：手で選んだ語（HS2_KWX）。その遺産に関係があると分かっているので、記事どうしのリンクや距離の確かめを省く
 const PH_KJ={"法隆寺の金堂と五重塔":"法隆寺","那智大滝":"那智滝","南島":"南島 (東京都)","マリアンスキー・ラズニェ":"マリアーンスケー・ラーズニェ","納西族":"ナシ族","コンク":"コンク (アヴェロン県)","ペチェルーシク大修道院":"キエフ・ペチェールシク大修道院","アントニヌスの浴場":"アントニヌス浴場","クセルクセス門":"万国の門","チットルガル城塞":"チットールガル城","聖ヨハネ大聖堂":"聖ヨハネ准司教座聖堂","清浄寺":"清浄寺 (泉州市)","アルカサル":"アルカサル (セビリア)","エカチェリーナ宮殿":"エカテリーナ宮殿","セルメク・クジャレク氷河":"ヤコブスハブン氷河","テーブルマウンテン":"テプイ","プレ山":"プレー山","キウイ":"キーウィ (鳥)","アンヘルの滝":"エンジェルフォール","ヘリアンフォラ":"ヘリアンフォラ属","マナティ":"マナティー","ジャイアントセコイア":"セコイアデンドロン","ニシカオムラサキラングール":"カオムラサキラングール","アダムス・ピーク":"スリー・パーダ","ナンキョクブナ":"ナンキョクブナ属","ヒガシチンパンジー":"チンパンジー","チベットカモシカ":"チルー","チクシュルーブ":"チクシュルーブ・クレーター","フォグスタンドビートル":"キリアツメゴミムシダマシ","フタゴヤシ":"オオミヤシ","ブルー・ホール":"グレート・ブルーホール","リュウケツジュ":"ベニイロリュウケツジュ",'仁徳天皇陵古墳':'大仙陵古墳','サン・マルコ大聖堂':'サン・マルコ寺院','コロッセウム':'コロッセオ','闘雞神社':'闘鶏神社','ノートル・ダム大聖堂':'ノートルダム大聖堂 (パリ)'};
 // キーワード → 英語版ウィキペディアの記事名（日本語版で見つからないときだけ使う。使う前に、遺産の記事とのリンクか場所の近さで確かめる）
@@ -1626,6 +1628,7 @@ async function phKwRun(R){ const H=phGet(R.name), kw=R.kw, geo=phGeo(R.name); aw
   const w=P._w; R.w=w; R.title=P.title; R.url=phPg(P.fullurl)?P.fullurl:''; R.step='ok'; R.label='ウィキペディア'+PH_TAG[w]+'「'+P.title+'」';
   const q=String((P.pageprops||{}).wikibase_item||''), lead=String(P.pageimage||'').replace(/_/g,' ');
   const st=[phImgs(w,P.title).then(fs=>phPut(R,fs,w,lead))]; if(/^Q\d+$/.test(q)) st.push(phSearch('haswbstatement:P180='+q,24).then(fs=>phPut(R,fs,'dep')));
+  (PH_KWX[kw]||[]).forEach(t=>st.push(phImgs('ja',t).then(fs=>phPut(R,fs,'ja')).catch(()=>{})));
   await Promise.all(st); }
 // ----- 表示 -----
 function photoHtml(name,kw){ const g=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
