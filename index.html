@@ -3679,7 +3679,7 @@ function heroFill(){ const el=$('thero'); if(!el) return; const [O,i]=heroOf(), 
   const c3=e.s3>=0?DECKS.san3[e.s3]:null, hx=(!c3&&HER_EXTRA[e.k])||null, g=(c3&&c3.lat!=null)?c3:hx, cv=el.querySelector('canvas');
   try{ if(g&&g.lat!=null) drawMap(cv,g.lat,g.lon,Math.abs(g.lat)>55?60:34); else cv.hidden=true; }catch(x){ cv.hidden=true; }
   const nm=c3?c3.a:(e.wb||e.jb||e.k); clearTimeout(HERO_T);
-  const pi=pamonImg(e); if(pi){ const im=el.querySelector('.thero-img'), cr=el.querySelector('.thero-cr'); im.referrerPolicy='no-referrer'; im.onload=()=>{ im.hidden=false; if(cr){ cr.textContent=pi.ext?'写真：'+pi.cr:'写真：pamon（'+pi.cr+'）'; cr.hidden=false; } }; im.onerror=()=>{ im.onerror=null; im.removeAttribute('src'); heroCommons(el,e,nm,hx); }; im.src=pi.src; return; }
+  const pi=pamonImg(e); if(pi){ const im=el.querySelector('.thero-img'), cr=el.querySelector('.thero-cr'); im.referrerPolicy='no-referrer'; im.onload=()=>{ im.hidden=false; if(cr){ cr.textContent=pi.ext?'写真：'+pi.cr:'写真：pamon（'+pi.cr+'）'; cr.hidden=false; } }; im.onerror=()=>{ im.onerror=null; im.hidden=true; im.removeAttribute('src'); heroCommons(el,e,nm,hx); }; im.src=pi.src; im.hidden=false; return; }   // v136：読み込みの途中から写真を見せる（大きい写真でも、届いた分から上から順に出る）
   heroCommons(el,e,nm,hx); }
 function heroCommons(el,e,nm,hx){ if(!(phKnown(nm)||hx)) return;
   const show=R=>{ const x=((R&&R.items)||[]).find(x=>!x.bad), im=el.isConnected?el.querySelector('.thero-img'):null; if(!x||!im) return; im.onload=()=>{ im.hidden=false; }; im.onerror=()=>{ x.bad=1; }; im.src=x.src; };
